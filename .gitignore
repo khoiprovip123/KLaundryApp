@@ -1,0 +1,17 @@
+# Bỏ qua thư mục Visual Studio
+.vs/
+
+# (Tuỳ chọn) Bỏ qua thêm các file build của .NET
+bin/
+obj/
+
+# Cursor IDE
+.cursor/
+
+# Node modules
+node_modules/
+**/node_modules/
+.gitnexus
+.claude
+AGENTS.md
+CLAUDE.md
