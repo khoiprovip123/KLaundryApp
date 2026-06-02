@@ -25,7 +25,7 @@ namespace Infrastucture.Persistence
                 entity.Property(t => t.Hostname).HasMaxLength(300).IsRequired();
                 entity.HasIndex(t => t.Hostname).IsUnique();
                 entity.Property(t => t.ConnectionString).HasMaxLength(1000).IsRequired();
-                entity.Property(t => t.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+                entity.Property(t => t.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             });
 
             base.OnModelCreating(builder);
@@ -38,9 +38,7 @@ namespace Infrastucture.Persistence
         public AppTenantDbContext CreateDbContext(string[] args)
         {
             var options = new DbContextOptionsBuilder<AppTenantDbContext>()
-                .UseSqlServer(
-                    "Server=.\\;User Id=sa;Password=123123;Initial Catalog=LaundrySharedDB;" +
-                    "Trusted_Connection=True;Encrypt=True;TrustServerCertificate=True;")
+                .UseNpgsql("Host=localhost;Port=5432;Database=LaundrySharedDB;Username=postgres;Password=123123")
                 .Options;
 
             return new AppTenantDbContext(options);

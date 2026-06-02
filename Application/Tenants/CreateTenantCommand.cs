@@ -2,7 +2,7 @@ using Infrastucture.Data;
 using Infrastucture.MultiTenancy;
 using Infrastucture.Persistence;
 using MediatR;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -109,7 +109,7 @@ namespace Application.Tenants
         {
             // Tạo LaundryDbContext trỏ thẳng vào database của tenant (bypass DI)
             var options = new DbContextOptionsBuilder<LaundryDbContext>()
-                .UseSqlServer(tenant.ConnectionString)
+                .UseNpgsql(tenant.ConnectionString)
                 .Options;
 
             await using var tenantDb = new LaundryDbContext(options);
@@ -126,7 +126,7 @@ namespace Application.Tenants
                 cancellationToken: cancellationToken);
         }
 
-        /// <summary>Đào sâu InnerException để lấy message gốc từ SQL Server.</summary>
+        /// <summary>Đào sâu InnerException để lấy message gốc từ PostgreSQL.</summary>
         private static string GetDeepestMessage(Exception ex)
         {
             var current = ex;
@@ -136,13 +136,13 @@ namespace Application.Tenants
         }
 
         /// <summary>
-        /// Thay Initial Catalog trong base connection string bằng tên DB của tenant.
+        /// Thay Database trong base connection string bằng tên DB của tenant.
         /// </summary>
         private static string BuildTenantConnectionString(string baseConnStr, string dbName)
         {
-            var builder = new SqlConnectionStringBuilder(baseConnStr)
+            var builder = new NpgsqlConnectionStringBuilder(baseConnStr)
             {
-                InitialCatalog = dbName
+                Database = dbName
             };
             return builder.ConnectionString;
         }

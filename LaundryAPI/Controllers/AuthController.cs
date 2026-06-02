@@ -118,7 +118,7 @@ namespace LaundryAPI.Controllers
                 return Unauthorized();
 
             var user = await _userManager.Users
-                .Where(x => x.Id.ToString() == userId)
+                .Where(x => x.Id == userId)
                 .Include(x => x.Company)
                 .FirstOrDefaultAsync();
 

@@ -31,16 +31,21 @@ namespace Infrastucture
             this IServiceCollection services,
             IConfiguration configuration)
         {
-            // 1. CurrentTenant phải đăng ký trước để LaundryDbContext có thể resolve
             services.AddScoped<CurrentTenant>();
             services.AddScoped<ICurrentTenant>(sp => sp.GetRequiredService<CurrentTenant>());
 
-            // 2. Shared DB (cố định) — dùng để tra cứu danh sách tenant
             var sharedConnStr = configuration.GetConnectionString("TenantSharedConnection")
                 ?? throw new InvalidOperationException("Thiếu connection string 'TenantSharedConnection'.");
 
             services.AddDbContext<AppTenantDbContext>(options =>
-                options.UseSqlServer(sharedConnStr));
+                options.UseNpgsql(sharedConnStr)
+                       .ConfigureWarnings(warnings =>
+                       {
+                           warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning);
+                           warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.QueryPossibleUnintendedUseOfEqualsWarning);
+                       })
+                       .EnableSensitiveDataLogging()
+                       .EnableDetailedErrors());
 
             // 3. LaundryDbContext — dynamic theo tenant hiện tại
             //    - MultiTenancy:Enabled = true  → dùng connection string của tenant (per-tenant DB)
@@ -62,7 +67,14 @@ namespace Infrastucture
                     connStr = configuration.GetConnectionString("DefaultConnection")!;
                 }
 
-                options.UseSqlServer(connStr);
+                options.UseNpgsql(connStr)
+                       .ConfigureWarnings(warnings =>
+                       {
+                           warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning);
+                           warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.QueryPossibleUnintendedUseOfEqualsWarning);
+                       })
+                       .EnableSensitiveDataLogging()
+                       .EnableDetailedErrors();
             });
 
             // 4. TenantStore — load tenant từ AppTenantDbContext theo subdomain/header/querystring

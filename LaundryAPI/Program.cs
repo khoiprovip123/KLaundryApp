@@ -175,16 +175,17 @@ try
 
     services.AddHealthChecks();
 
-    // Đăng ký RoleSeederService để seed roles khi app khởi động
-    services.AddHostedService<RoleSeederService>();
+    // RoleSeederService temporarily disabled - causing migration conflicts
+    // services.AddHostedService<RoleSeederService>();
 
     var app = builder.Build();
 
-    using (var scope = app.Services.CreateScope())
-    {
-        var db = scope.ServiceProvider.GetRequiredService<LaundryDbContext>();
-        db.Database.Migrate();
-    }
+    // Migrations are already applied via SQL scripts
+    // using (var scope = app.Services.CreateScope())
+    // {
+    //     var db = scope.ServiceProvider.GetRequiredService<LaundryDbContext>();
+    //     db.Database.Migrate();
+    // }
     // Pipeline
     if (environment.IsDevelopment())
     {

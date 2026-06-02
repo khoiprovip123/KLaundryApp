@@ -22,10 +22,10 @@ namespace Infrastucture.EntityConfigurations
                 .HasMaxLength(50);
 
             builder.Property(x => x.HtmlTemplate)
-                .HasColumnType("nvarchar(max)");
+                .HasColumnType("text");
 
             builder.Property(x => x.CssStyles)
-                .HasColumnType("nvarchar(max)");
+                .HasColumnType("text");
 
             builder.Property(x => x.Description)
                 .HasMaxLength(500);

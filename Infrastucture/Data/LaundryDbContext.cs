@@ -21,8 +21,8 @@ namespace Infrastucture.Data
 
 
         //Cho phép gọi hàm SQL trong LINQ an toàn, tối ưu
-        [DbFunction("DATEPART", IsBuiltIn = true)]
-        public static int? DatePart(string datePartArg, DateTime? date)
+        [DbFunction("DATE_PART", IsBuiltIn = true)]
+        public static double? DatePart(string datePartArg, DateTime? date)
             => throw new NotSupportedException();
 
 
@@ -67,7 +67,7 @@ namespace Infrastucture.Data
         public LaundryDbContext CreateDbContext(string[] args)
         {
             var optionsBuilder = new DbContextOptionsBuilder<LaundryDbContext>()
-                .UseSqlServer("Server=.\\;User Id=sa;Password=123123;Initial Catalog=LaundryDB; Trusted_Connection=True;Encrypt=True;TrustServerCertificate=True;");
+                .UseNpgsql("Host=localhost;Port=5432;Database=LaundryDB;Username=postgres;Password=123123");
 
             return new LaundryDbContext(optionsBuilder.Options);
         }
