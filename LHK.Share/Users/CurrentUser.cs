@@ -33,7 +33,7 @@ public class CurrentUser : ICurrentUser
         {
             get
             {
-                var value = this.FindClaimValue("company_id");
+                var value = this.FindClaimValue("companyId");
                 return Guid.TryParse(value, out var id) ? id : null;
             }
         }

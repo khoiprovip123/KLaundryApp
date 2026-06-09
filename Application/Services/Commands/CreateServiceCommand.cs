@@ -42,7 +42,7 @@ namespace Domain.Services.Commands
 			if (companyId == null)
 			{
 				var ctx = _httpContextAccessor.HttpContext;
-				var companyClaim = ctx?.User?.FindFirst("company_id");
+				var companyClaim = ctx?.User?.FindFirst("companyId");
 				if (companyClaim == null || !Guid.TryParse(companyClaim.Value, out var parsedCompanyId))
 					throw new Exception("Không xác định được cửa hàng của người dùng.");
 				companyId = parsedCompanyId;

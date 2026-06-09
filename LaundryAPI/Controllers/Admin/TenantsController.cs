@@ -1,15 +1,17 @@
 using Application.Tenants;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace LaundryAPI.Controllers
+namespace LaundryAPI.Controllers.Admin
 {
     /// <summary>
     /// Quản lý Tenant (Platform-level API).
     /// Chỉ nên được gọi từ internal hoặc SuperAdmin.
     /// </summary>
     [ApiController]
-    [Route("api/[controller]")]
+    [Authorize(AuthenticationSchemes = "AdminScheme")]
+    [Route("api/admin/[controller]")]
     public class TenantsController : ControllerBase
     {
         private readonly IMediator _mediator;
@@ -21,7 +23,7 @@ namespace LaundryAPI.Controllers
 
         /// <summary>
         /// Tạo tenant mới: tạo database riêng, migrate schema và seed dữ liệu cơ bản.
-        /// POST /api/tenants
+        /// POST /api/admin/tenants
         /// </summary>
         [HttpPost]
         public async Task<IActionResult> CreateTenant(

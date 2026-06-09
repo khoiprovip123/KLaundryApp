@@ -22,6 +22,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text;
 
 
@@ -83,20 +84,20 @@ try
 
 
 
-    var jwtSettings = builder.Configuration.GetSection("Jwt");
-    // Giải mã Base64 để lấy key thực (tránh dùng bytes của chuỗi Base64)
-    var key = Convert.FromBase64String(jwtSettings["Key"]);
-
     builder.Services.AddAuthentication(options =>
     {
-        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultAuthenticateScheme = null; // No default - controllers specify scheme
+        options.DefaultChallengeScheme = null;
     })
-    .AddJwtBearer(options =>
+    .AddJwtBearer("AdminScheme", options =>
     {
-        options.RequireHttpsMetadata = false; // chỉ bật false khi dev
+        var adminJwtSettings = builder.Configuration.GetSection("Jwt:Admin");
+        var key = Convert.FromBase64String(adminJwtSettings["Key"]);
+
+        options.RequireHttpsMetadata = environment.IsProduction();
         options.SaveToken = true;
-        options.IncludeErrorDetails = true; // Hiện chi tiết lỗi khi dev
+        options.IncludeErrorDetails = !environment.IsProduction();
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -105,29 +106,53 @@ try
             ValidateIssuerSigningKey = true,
             ClockSkew = TimeSpan.Zero,
 
-            ValidIssuer = jwtSettings["Issuer"],
-            ValidAudience = jwtSettings["Audience"],
+            ValidIssuer = adminJwtSettings["Issuer"],
+            ValidAudience = adminJwtSettings["Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(key)
         };
 
-        // Nhật ký lỗi xác thực để debug 401
-        options.Events = new JwtBearerEvents
+        options.Events = new LaundryAPI.Authentication.AdminScheme.AdminJwtBearerEvents();
+    })
+    .AddJwtBearer("AppScheme", options =>
+    {
+        var appJwtSettings = builder.Configuration.GetSection("Jwt:App");
+        var key = Convert.FromBase64String(appJwtSettings["Key"]);
+
+        options.RequireHttpsMetadata = environment.IsProduction();
+        options.SaveToken = true;
+        options.IncludeErrorDetails = !environment.IsProduction();
+
+        options.TokenValidationParameters = new TokenValidationParameters
         {
-            OnAuthenticationFailed = context =>
-            {
-                context.Response.Headers.Append("Token-Error", context.Exception.Message);
-                if (context.Exception is SecurityTokenExpiredException expired)
-                {
-                    context.Response.Headers.Append("Token-Expired", expired.Expires.ToUniversalTime().ToString("o"));
-                }
-                return Task.CompletedTask;
-            }
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ClockSkew = TimeSpan.Zero,
+
+            ValidIssuer = appJwtSettings["Issuer"],
+            ValidAudience = appJwtSettings["Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(key)
         };
+
+        options.Events = new LaundryAPI.Authentication.AppScheme.AppJwtBearerEvents();
     });
 
     builder.Services.AddAuthorization(options =>
     {
-        LaundryAPI.Authorization.Policies.ConfigurePolicies(options);
+        // Admin policy - requires AdminScheme and SuperAdmin
+        options.AddPolicy("AdminOnly", policy =>
+            policy.RequireAuthenticatedUser()
+                  .AddAuthenticationSchemes("AdminScheme")
+                  .RequireClaim("tokenType", "admin")
+                  .RequireClaim(ClaimTypes.Role, "SuperAdmin"));
+
+        // App policy - requires AppScheme and CompanyId
+        options.AddPolicy("AppOnly", policy =>
+            policy.RequireAuthenticatedUser()
+                  .AddAuthenticationSchemes("AppScheme")
+                  .RequireClaim("tokenType", "app")
+                  .RequireClaim("companyId"));
     });
 
     // Đăng ký Resource Authorization Handler
@@ -177,6 +202,9 @@ try
 
     // RoleSeederService temporarily disabled - causing migration conflicts
     // services.AddHostedService<RoleSeederService>();
+
+    // Register JWT service
+    services.AddScoped<LaundryAPI.Services.IJwtService, LaundryAPI.Services.JwtService>();
 
     var app = builder.Build();
 
