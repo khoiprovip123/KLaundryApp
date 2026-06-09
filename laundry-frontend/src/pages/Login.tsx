@@ -124,9 +124,9 @@ const Login: React.FC = () => {
             </div>
           </Heading>
           <Box display="flex" alignItems="center" gap={3} mb={4}>
-            <Button size="sm" variant="outline" onClick={handleTestGetEvn} isLoading={evnLoading}>
+            {/* <Button size="sm" variant="outline" onClick={handleTestGetEvn} isLoading={evnLoading}>
               Test Get Evn
-            </Button>
+            </Button> */}
             {evnLoading && <Spinner size="sm" />}
             {!evnLoading && evnValue !== null && (
               <Badge

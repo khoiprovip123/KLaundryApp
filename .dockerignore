@@ -1,0 +1,21 @@
+# Git & VS IDE files
+.git
+.gitignore
+.github
+.vs
+*.sln.docstates
+
+# Build artifacts
+**/bin
+**/obj
+**/dist
+**/out
+
+# Frontend dependencies
+**/node_modules
+laundry-frontend/node_modules
+laundry-frontend/dist
+
+# Temp or local settings
+**/*.user
+**/appsettings.Development.json

@@ -1,0 +1,66 @@
+services:
+  laundry-postgres:
+    image: postgres:alpine
+    container_name: laundry-postgres
+    environment:
+      - POSTGRES_DB=LaundryDB
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=Laundry@Str0ng2024!
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+  laundry-redis:
+    image: redis:alpine
+    container_name: laundry-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+
+  laundry-api:
+    image: ghcr.io/khoiprovip123/laundry-api:latest
+    # To build locally from source code instead of pulling from GHCR, uncomment the following block:
+    # build:
+    #   context: .
+    #   dockerfile: LaundryAPI/Dockerfile
+    container_name: laundry-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Host=laundry-postgres;Port=5432;Database=LaundryDB;Username=postgres;Password=Laundry@Str0ng2024!
+      - ConnectionStrings__TenantSharedConnection=Host=laundry-postgres;Port=5432;Database=LaundrySharedDB;Username=postgres;Password=Laundry@Str0ng2024!
+      - ConnectionStrings__TenantBase=Host=laundry-postgres;Port=5432;Username=postgres;Password=Laundry@Str0ng2024!
+      - Redis__ConnectionString=laundry-redis:6379
+      - Jwt__Key=d4adV7b7r+6Dh1F8pD2hT4fP6x4cM9v+uQpUzUzXlSM=
+      - Jwt__Issuer=LaundryAPI
+      - Jwt__Audience=LaundryClient
+      - AdminKey=change-me-in-production
+    ports:
+      - "8080:8080"
+    depends_on:
+      - laundry-postgres
+      - laundry-redis
+    restart: always
+
+  laundry-frontend:
+    image: ghcr.io/khoiprovip123/laundry-frontend:latest
+    # To build locally from source code instead of pulling from GHCR, uncomment the following block:
+    # build:
+    #   context: ./laundry-frontend
+    #   dockerfile: Dockerfile
+    container_name: laundry-frontend
+    environment:
+      - NGINX_BACKEND_HOST=laundry-api:8080
+    ports:
+      - "80:80"
+    depends_on:
+      - laundry-api
+    restart: always
+
+volumes:
+  postgres_data:
+  redis_data:
