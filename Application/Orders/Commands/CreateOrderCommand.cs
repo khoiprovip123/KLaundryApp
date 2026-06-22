@@ -16,6 +16,7 @@ namespace Application.Orders.Commands
 {
     public class CreateOrderCommand : IRequest<Guid>
     {
+        public Guid CompanyId { get; set; }
         public Guid PartnerId { get; set; }
         public List<CreateOrderItemRequest> OrderItems { get; set; } = new List<CreateOrderItemRequest>();
         public string? Notes { get; set; }
@@ -59,20 +60,15 @@ namespace Application.Orders.Commands
 
         public async Task<Guid> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
         {
-            // Lấy CompanyId từ WorkContext
-            var companyId = _workContext.CompanyId;
-            var isSuperAdmin = _workContext.IsSuperAdmin;
-            if (companyId == null && !isSuperAdmin)
-            {
-                    throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-            }
+            // Sử dụng CompanyId từ request
+            var companyId = request.CompanyId;
 
             // Validate Partner
             var partner = await _partnerService.GetByIdAsync(request.PartnerId);
             if (partner == null)
                 throw new UserFriendlyException("Khách hàng không tồn tại.", "PARTNER_NOT_FOUND");
 
-            if (partner.CompanyId != companyId)
+            if (partner.CompanyId != null && partner.CompanyId != companyId)
                 throw new UserFriendlyException("Khách hàng không thuộc cửa hàng này.", "PARTNER_COMPANY_MISMATCH");
 
             // Validate và lấy thông tin Services

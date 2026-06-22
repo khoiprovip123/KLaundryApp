@@ -4,25 +4,25 @@ import { AppLayout } from './AppLayout';
 import { Permissions } from '../../constants/permissions';
 
 // Lazy load pages
-const AppDashboard = lazy(() => import('../../pages/app/dashboard/Dashboard'));
-const OrdersList = lazy(() => import('../../pages/app/orders/List'));
-const OrderCreate = lazy(() => import('../../pages/app/orders/Create'));
-const OrderDetail = lazy(() => import('../../pages/app/orders/Detail'));
-const CustomersList = lazy(() => import('../../pages/app/customers/List'));
-const CustomerCreate = lazy(() => import('../../pages/app/customers/Create'));
-const CustomerDetail = lazy(() => import('../../pages/app/customers/Detail'));
-const CustomerEdit = lazy(() => import('../../pages/app/customers/Edit'));
-const ServicesList = lazy(() => import('../../pages/app/services/List'));
-const ServiceCreate = lazy(() => import('../../pages/app/services/Create'));
-const ServiceEdit = lazy(() => import('../../pages/app/services/Edit'));
-const EmployeesList = lazy(() => import('../../pages/app/employees/List'));
-const EmployeeCreate = lazy(() => import('../../pages/app/employees/Create'));
-const EmployeeEdit = lazy(() => import('../../pages/app/employees/Edit'));
-const PermissionGroupsList = lazy(() => import('../../pages/app/permissionGroups/List'));
-const PermissionGroupCreate = lazy(() => import('../../pages/app/permissionGroups/Create'));
-const PermissionGroupEdit = lazy(() => import('../../pages/app/permissionGroups/Edit'));
-const ManageEmployees = lazy(() => import('../../pages/app/permissionGroups/ManageEmployees'));
-const Reports = lazy(() => import('../../pages/app/reports/Reports'));
+const AppDashboard = lazy(() => import('../../pages/dashboard/Dashboard'));
+const OrdersList = lazy(() => import('../../pages/orders/List'));
+const OrderCreate = lazy(() => import('../../pages/orders/Create'));
+const OrderDetail = lazy(() => import('../../pages/orders/Detail'));
+const CustomersList = lazy(() => import('../../pages/customers/List'));
+const CustomerCreate = lazy(() => import('../../pages/customers/Create'));
+const CustomerDetail = lazy(() => import('../../pages/customers/Detail'));
+const CustomerEdit = lazy(() => import('../../pages/customers/Edit'));
+const ServicesList = lazy(() => import('../../pages/services/List'));
+const ServiceCreate = lazy(() => import('../../pages/services/Create'));
+const ServiceEdit = lazy(() => import('../../pages/services/Edit'));
+const EmployeesList = lazy(() => import('../../pages/employees/List'));
+const EmployeeCreate = lazy(() => import('../../pages/employees/Create'));
+const EmployeeEdit = lazy(() => import('../../pages/employees/Edit'));
+const PermissionGroupsList = lazy(() => import('../../pages/permissionGroups/List'));
+const PermissionGroupCreate = lazy(() => import('../../pages/permissionGroups/Create'));
+const PermissionGroupEdit = lazy(() => import('../../pages/permissionGroups/Edit'));
+const ManageEmployees = lazy(() => import('../../pages/permissionGroups/ManageEmployees'));
+const Reports = lazy(() => import('../../pages/reports/Reports'));
 const AppUnauthorized = lazy(() => import('../../pages/app/Unauthorized'));
 
 export const appRoutes = [

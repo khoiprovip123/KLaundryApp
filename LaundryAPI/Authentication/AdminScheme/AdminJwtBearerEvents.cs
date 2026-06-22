@@ -2,48 +2,55 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Net;
 using System.Security.Claims;
+using LaundryAPI.Extensions;
 
 namespace LaundryAPI.Authentication.AdminScheme;
 
 public class AdminJwtBearerEvents : JwtBearerEvents
 {
-    public override Task OnTokenValidated(TokenValidatedContext context)
+    public AdminJwtBearerEvents()
     {
-        // Validate tokenType is "admin"
-        var tokenType = context.Principal?.GetTokenType();
-        if (tokenType != "admin")
+        // Subscribe to the OnTokenValidated event
+        OnTokenValidated = async (TokenValidatedContext context) =>
         {
-            context.Fail("Invalid token type for Admin scheme");
-            return Task.CompletedTask;
-        }
+            // Validate tokenType is "admin"
+            var tokenType = context.Principal?.GetTokenType();
+            if (tokenType != "admin")
+            {
+                context.Fail("Invalid token type for Admin scheme");
+                return;
+            }
 
-        // Validate role is SuperAdmin
-        var role = context.Principal?.FindFirst(ClaimTypes.Role)?.Value;
-        if (role != "SuperAdmin")
+            // Validate role is SuperAdmin
+            var role = context.Principal?.FindFirst(ClaimTypes.Role)?.Value;
+            if (role != "SuperAdmin")
+            {
+                context.Fail("Access denied: SuperAdmin only");
+                return;
+            }
+
+            await Task.CompletedTask;
+        };
+
+        // Subscribe to the OnAuthenticationFailed event
+        OnAuthenticationFailed = async (AuthenticationFailedContext context) =>
         {
-            context.Fail("Access denied: SuperAdmin only");
-            return Task.CompletedTask;
-        }
+            context.Response.Headers.Append("Token-Error", context.Exception.Message);
 
-        return Task.CompletedTask;
-    }
+            if (context.Exception is SecurityTokenExpiredException expired)
+            {
+                context.Response.Headers.Append("Token-Expired", expired.Expires.ToUniversalTime().ToString("o"));
+            }
 
-    public override Task OnAuthenticationFailed(AuthenticationFailedContext context)
-    {
-        context.Response.Headers.Append("Token-Error", context.Exception.Message);
+            await Task.CompletedTask;
+        };
 
-        if (context.Exception is SecurityTokenExpiredException expired)
+        // Subscribe to the OnChallenge event
+        OnChallenge = async (JwtBearerChallengeContext context) =>
         {
-            context.Response.Headers.Append("Token-Expired", expired.Expires.ToUniversalTime().ToString("o"));
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public override Task OnChallenge(JwtBearerChallengeContext context)
-    {
-        context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
-        context.Response.Headers.Append("WWW-Authenticate", $"Bearer scheme=\"AdminScheme\"");
-        return Task.CompletedTask;
+            context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+            context.Response.Headers.Append("WWW-Authenticate", $"Bearer scheme=\"AdminScheme\"");
+            await Task.CompletedTask;
+        };
     }
 }

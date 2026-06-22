@@ -12,6 +12,7 @@ namespace Application.Orders.Queries
 {
     public class GetOrderPrintQuery : IRequest<OrderPrintDto>
     {
+        public Guid CompanyId { get; set; }
         public Guid OrderId { get; set; }
         public string PrintType { get; set; } = "Receive"; // "Receive" hoặc "Delivery"
     }

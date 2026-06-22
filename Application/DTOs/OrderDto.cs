@@ -9,6 +9,7 @@ namespace Application.DTOs
     public class OrderDto
     {
         public Guid Id { get; set; }
+        public Guid CompanyId { get; set; }
         public string Code { get; set; }
         public Guid? PartnerId { get; set; }
         public string PartnerName { get; set; }

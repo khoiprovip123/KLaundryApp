@@ -14,6 +14,7 @@ namespace Application.Dashboard.Queries
 {
     public class GetRevenueForTheDayQuery : IRequest<object>
     {
+        public Guid CompanyId { get; set; }
     }
 
     public class GetRevenueForTheDayQueryHandler : IRequestHandler<GetRevenueForTheDayQuery, object>
@@ -31,8 +32,7 @@ namespace Application.Dashboard.Queries
 
         public async Task<object> Handle(GetRevenueForTheDayQuery request, CancellationToken cancellationToken)
         {
-            var companyId = _workContext.CompanyId;
-            if (companyId == null) throw new UserFriendlyException("Không tìm thấy chi nhánh của người dùng");
+            var companyId = request.CompanyId;
             var today = DateTime.Today;
 
             var revenue = await _paymentOrderService.SearchQuery(x => x.CompanyId == companyId)

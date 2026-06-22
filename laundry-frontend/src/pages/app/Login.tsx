@@ -54,7 +54,7 @@ export const AppLogin = () => {
           <FormControl mb="4" isRequired>
             <FormLabel>Email</FormLabel>
             <Input
-              type="email"
+              type="text"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />

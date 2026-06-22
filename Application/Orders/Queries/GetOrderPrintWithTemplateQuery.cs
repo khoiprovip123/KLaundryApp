@@ -8,6 +8,7 @@ namespace Application.Orders.Queries
 {
     public class GetOrderPrintWithTemplateQuery : IRequest<PrintTemplatePreviewDto>
     {
+        public Guid CompanyId { get; set; }
         public Guid OrderId { get; set; }
         public string PrintType { get; set; } = "Receive";
         public Guid? TemplateId { get; set; }

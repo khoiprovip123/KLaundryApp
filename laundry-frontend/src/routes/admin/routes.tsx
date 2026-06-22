@@ -3,10 +3,10 @@ import { Navigate } from 'react-router-dom';
 import { AdminLayout } from './AdminLayout';
 
 // Lazy load pages
-const AdminDashboard = lazy(() => import('../../pages/admin/Dashboard'));
-const CompaniesList = lazy(() => import('../../pages/admin/companies/List'));
-const CompanyCreate = lazy(() => import('../../pages/admin/companies/Create'));
-const CompanyEdit = lazy(() => import('../../pages/admin/companies/Edit'));
+const AdminDashboard = lazy(() => import('../../pages/dashboard/Dashboard'));
+const CompaniesList = lazy(() => import('../../pages/companies/List'));
+const CompanyCreate = lazy(() => import('../../pages/companies/Create'));
+const CompanyEdit = lazy(() => import('../../pages/companies/Edit'));
 const AdminUnauthorized = lazy(() => import('../../pages/admin/Unauthorized'));
 
 export const adminRoutes = [

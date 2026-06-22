@@ -6,6 +6,7 @@ import { Spinner, Box } from '@chakra-ui/react';
 import './style.css';
 import { AdminRoutes } from './routes/admin';
 import { AppRoutes } from './routes/app';
+import { legacyRedirectRoutes } from './routes/common';
 import { AdminLogin } from './pages/admin/Login';
 import { AppLogin } from './pages/app/Login';
 import { useAuthStore } from './store/auth';
@@ -60,6 +61,11 @@ const RootApp: React.FC = () => {
 
                 {/* Default redirect */}
                 <Route path="/" element={<DefaultRedirect />} />
+
+                {/* Legacy redirects for backward compatibility */}
+                {legacyRedirectRoutes.map((route) => (
+                  <Route key={route.path} path={route.path} element={route.element} />
+                ))}
 
                 {/* Catch all */}
                 <Route path="*" element={<Navigate to="/" replace />} />

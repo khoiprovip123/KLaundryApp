@@ -48,7 +48,8 @@ public class AuthController : BaseApiController
         }
 
         // 3. Get user permissions
-        var permissions = await GetUserPermissions(user.Id);
+        var userId = Guid.TryParse(user.Id, out var guid) ? guid : Guid.Empty;
+        var permissions = await GetUserPermissions(userId);
 
         // 4. Generate Admin JWT
         var token = _jwtService.GenerateAdminToken(user, permissions);

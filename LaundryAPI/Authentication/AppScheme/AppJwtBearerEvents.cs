@@ -1,55 +1,62 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Net;
+using LaundryAPI.Extensions;
 
 namespace LaundryAPI.Authentication.AppScheme;
 
 public class AppJwtBearerEvents : JwtBearerEvents
 {
-    public override Task OnTokenValidated(TokenValidatedContext context)
+    public AppJwtBearerEvents()
     {
-        // Validate tokenType is "app"
-        var tokenType = context.Principal?.GetTokenType();
-        if (tokenType != "app")
+        // Subscribe to the OnTokenValidated event
+        OnTokenValidated = async (TokenValidatedContext context) =>
         {
-            context.Fail("Invalid token type for App scheme");
-            return Task.CompletedTask;
-        }
+            // Validate tokenType is "app"
+            var tokenType = context.Principal?.GetTokenType();
+            if (tokenType != "app")
+            {
+                context.Fail("Invalid token type for App scheme");
+                return;
+            }
 
-        // Validate CompanyId exists (MANDATORY for App tokens)
-        var companyId = context.Principal?.GetCompanyId();
-        if (string.IsNullOrEmpty(companyId))
+            // Validate CompanyId exists (MANDATORY for App tokens)
+            var companyId = context.Principal?.GetCompanyId();
+            if (string.IsNullOrEmpty(companyId))
+            {
+                context.Fail("Invalid token: missing companyId claim");
+                return;
+            }
+
+            // Validate CompanyId is a valid GUID
+            if (!Guid.TryParse(companyId, out _))
+            {
+                context.Fail("Invalid token: companyId is not a valid GUID");
+                return;
+            }
+
+            await Task.CompletedTask;
+        };
+
+        // Subscribe to the OnAuthenticationFailed event
+        OnAuthenticationFailed = async (AuthenticationFailedContext context) =>
         {
-            context.Fail("Invalid token: missing companyId claim");
-            return Task.CompletedTask;
-        }
+            context.Response.Headers.Append("Token-Error", context.Exception.Message);
 
-        // Validate CompanyId is a valid GUID
-        if (!Guid.TryParse(companyId, out _))
+            if (context.Exception is SecurityTokenExpiredException expired)
+            {
+                context.Response.Headers.Append("Token-Expired", expired.Expires.ToUniversalTime().ToString("o"));
+            }
+
+            await Task.CompletedTask;
+        };
+
+        // Subscribe to the OnChallenge event
+        OnChallenge = async (JwtBearerChallengeContext context) =>
         {
-            context.Fail("Invalid token: companyId is not a valid GUID");
-            return Task.CompletedTask;
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public override Task OnAuthenticationFailed(AuthenticationFailedContext context)
-    {
-        context.Response.Headers.Append("Token-Error", context.Exception.Message);
-
-        if (context.Exception is SecurityTokenExpiredException expired)
-        {
-            context.Response.Headers.Append("Token-Expired", expired.Expires.ToUniversalTime().ToString("o"));
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public override Task OnChallenge(JwtBearerChallengeContext context)
-    {
-        context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
-        context.Response.Headers.Append("WWW-Authenticate", $"Bearer scheme=\"AppScheme\"");
-        return Task.CompletedTask;
+            context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+            context.Response.Headers.Append("WWW-Authenticate", $"Bearer scheme=\"AppScheme\"");
+            await Task.CompletedTask;
+        };
     }
 }

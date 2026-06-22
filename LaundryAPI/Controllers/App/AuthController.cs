@@ -40,7 +40,8 @@ public class AuthController : BaseApiController
         }
 
         // 2. Get user's CompanyId
-        var companyId = await GetUserCompanyId(user.Id);
+        var userId = Guid.TryParse(user.Id, out var guid) ? guid : Guid.Empty;
+        var companyId = await GetUserCompanyId(userId);
         if (string.IsNullOrEmpty(companyId))
         {
             return BadRequest(new { message = "Access denied: No company assigned" });
@@ -55,7 +56,7 @@ public class AuthController : BaseApiController
 
         // 4. Get company name and permissions
         var companyName = await GetCompanyName(companyId);
-        var permissions = await GetUserPermissions(user.Id);
+        var permissions = await GetUserPermissions(userId);
 
         // 5. Generate App JWT with CompanyId
         var token = _jwtService.GenerateAppToken(user, companyId, companyName, permissions);
@@ -71,7 +72,7 @@ public class AuthController : BaseApiController
                 email = user.Email,
                 companyId,
                 companyName,
-                role = await GetUserRole(user.Id),
+                role = await GetUserRole(userId),
                 permissions
             }
         });
@@ -92,16 +93,16 @@ public class AuthController : BaseApiController
         return null;
     }
 
-    private async Task<string?> GetCompanyName(string companyId)
-    {
-        // TODO: Get company name from database
-        return "Default Company";
-    }
-
     private async Task<string> GetUserRole(Guid userId)
     {
         // TODO: Get user role from database
         return "CompanyAdmin";
+    }
+
+    private async Task<string?> GetCompanyName(string companyId)
+    {
+        // TODO: Get company name from database
+        return "Default Company";
     }
 
     private async Task<List<string>> GetUserPermissions(Guid userId)

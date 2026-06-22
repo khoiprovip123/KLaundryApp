@@ -12,6 +12,7 @@ namespace Application.Orders.Commands
 {
     public class DeleteOrderCommand : IRequest<Unit>
     {
+        public Guid CompanyId { get; set; }
         public Guid Id { get; set; }
     }
 
@@ -33,16 +34,7 @@ namespace Application.Orders.Commands
 
         public async Task<Unit> Handle(DeleteOrderCommand request, CancellationToken cancellationToken)
         {
-            // Lấy CompanyId từ WorkContext
-            var companyId = _workContext?.CompanyId;
-            if (companyId == null)
-            {
-                var ctx = _httpContextAccessor.HttpContext;
-                var companyClaim = ctx?.User?.FindFirst("company_id");
-                if (companyClaim == null || !Guid.TryParse(companyClaim.Value, out var parsedCompanyId))
-                    throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-                companyId = parsedCompanyId;
-            }
+            var companyId = request.CompanyId;
 
             // Lấy đơn hàng
             var order = await _orderService.GetByIdAsync(request.Id);

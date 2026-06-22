@@ -15,6 +15,7 @@ namespace Application.Orders.Queries
 {
     public class GetOrdersQuery : IRequest<PagedResult<OrderDto>>
     {
+        public Guid CompanyId { get; set; }
         public int Limit { get; set; }
         public int Offset { get; set; }
         public Guid? PartnerId { get; set; }
@@ -47,12 +48,8 @@ namespace Application.Orders.Queries
         {
             var orders = _orderService.SearchQuery();
 
-            // Lọc theo CompanyId nếu người dùng thuộc một công ty
-            var companyId = _workContext?.CompanyId;
-            if (companyId != null)
-            {
-                orders = orders.Where(o => o.CompanyId == companyId);
-            }
+            // Lọc theo CompanyId từ query
+            orders = orders.Where(o => o.CompanyId == request.CompanyId);
 
             // Lọc theo PartnerId
             if (request.PartnerId.HasValue)
@@ -105,6 +102,7 @@ namespace Application.Orders.Queries
                 return new OrderDto
                 {
                     Id = o.Id,
+                    CompanyId = o.CompanyId ?? Guid.Empty,
                     Code = o.Code,
                     PartnerId = o.PartnerId,
                     PartnerName = o.Partner != null ? o.Partner.Name : string.Empty,
