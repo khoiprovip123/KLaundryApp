@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Application.DTOs;
 using Application.Orders.Abstractions;
 using Application.PrintTemplates.Abstractions;
@@ -41,7 +42,7 @@ namespace Application.Orders.Queries
             var companyId = _workContext?.CompanyId;
             if (companyId == null)
             {
-                throw new Exception("Không xác định được cửa hàng của người dùng.");
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.");
             }
 
             // Lấy template
@@ -52,19 +53,19 @@ namespace Application.Orders.Queries
             }
             else
             {
-                template = await _templateReadService.GetActiveDefaultTemplateAsync(companyId.Value, request.PrintType, cancellationToken);
+                template = await _templateReadService.GetActiveDefaultTemplateAsync(request.PrintType, cancellationToken);
             }
 
             if (template == null)
             {
-                throw new Exception("Không tìm thấy template để in.");
+                throw new UserFriendlyException("Không tìm thấy template để in.");
             }
 
-            // Dữ liệu đơn hàng (null khi không tồn tại hoặc khác cửa hàng)
-            var orderData = await _orderReadService.GetOrderPrintDataAsync(companyId.Value, request.OrderId, cancellationToken);
+            // Dữ liệu đơn hàng (null khi không tồn tại; global filter loại đơn khác cửa hàng)
+            var orderData = await _orderReadService.GetOrderPrintDataAsync(request.OrderId, cancellationToken);
             if (orderData == null)
             {
-                throw new Exception("Đơn hàng không tồn tại.");
+                throw new UserFriendlyException("Đơn hàng không tồn tại.");
             }
 
             orderData.PrintType = request.PrintType;

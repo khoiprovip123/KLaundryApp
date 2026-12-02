@@ -1,3 +1,4 @@
+using System;
 using Infrastucture.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -32,13 +33,20 @@ namespace Infrastucture.Persistence
         }
     }
 
-    /// <summary>Design-time factory để chạy migration cho AppTenantDbContext.</summary>
+    /// <summary>
+    /// Design-time factory để chạy migration cho AppTenantDbContext. KHÔNG chứa credential:
+    /// ưu tiên env ConnectionStrings__TenantSharedConnection, fallback local không mật khẩu.
+    /// </summary>
     public class AppTenantDbContextDesignFactory : IDesignTimeDbContextFactory<AppTenantDbContext>
     {
         public AppTenantDbContext CreateDbContext(string[] args)
         {
+            var connectionString =
+                Environment.GetEnvironmentVariable("ConnectionStrings__TenantSharedConnection")
+                ?? "Host=localhost;Port=5432;Database=LaundrySharedDB";
+
             var options = new DbContextOptionsBuilder<AppTenantDbContext>()
-                .UseNpgsql("Host=localhost;Port=5432;Database=LaundrySharedDB;Username=postgres;Password=123123")
+                .UseNpgsql(connectionString)
                 .Options;
 
             return new AppTenantDbContext(options);

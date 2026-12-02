@@ -30,7 +30,7 @@ namespace LaundryAPI.Controllers
             // Tạo Excel
             var bytes = _excelExportService.ExportOrdersToExcel(ordersResult.Items);
 
-            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"DonHang_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx");
+            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"DonHang_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx");
         }
 
         [HttpGet("revenue/excel")]
@@ -43,7 +43,7 @@ namespace LaundryAPI.Controllers
             // Tạo Excel
             var bytes = _excelExportService.ExportRevenueReportToExcel(report);
 
-            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"BaoCaoDoanhThu_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx");
+            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"BaoCaoDoanhThu_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx");
         }
     }
 }

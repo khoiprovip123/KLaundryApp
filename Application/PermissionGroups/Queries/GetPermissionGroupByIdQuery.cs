@@ -1,6 +1,5 @@
 using Application.DTOs;
 using Application.PermissionGroups.Abstractions;
-using Domain.Interfaces;
 using LHK.Share.Exceptions;
 using MediatR;
 
@@ -15,26 +14,17 @@ namespace Application.PermissionGroups.Queries
     public class GetPermissionGroupByIdQueryHandler : IRequestHandler<GetPermissionGroupByIdQuery, PermissionGroupDto>
     {
         private readonly IPermissionGroupReadService _permissionGroupReadService;
-        private readonly IWorkContext _workContext;
 
         public GetPermissionGroupByIdQueryHandler(
-            IPermissionGroupReadService permissionGroupReadService,
-            IWorkContext workContext)
+            IPermissionGroupReadService permissionGroupReadService)
         {
             _permissionGroupReadService = permissionGroupReadService;
-            _workContext = workContext;
         }
 
         public async Task<PermissionGroupDto> Handle(GetPermissionGroupByIdQuery request, CancellationToken cancellationToken)
         {
-            // Fail-closed: app token phải mang company.
-            var companyId = _workContext.CompanyId;
-            if (companyId == null)
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-
-            // Cross-company → null, coi như không tồn tại.
+            // Global query filter đảm bảo nhóm khác company → null, coi như không tồn tại.
             var permissionGroup = await _permissionGroupReadService.GetPermissionGroupByIdAsync(
-                companyId.Value,
                 request.Id,
                 request.IncludeEmployees,
                 cancellationToken);

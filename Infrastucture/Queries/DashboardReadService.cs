@@ -22,19 +22,21 @@ namespace Infrastucture.Queries
         }
 
         public async Task<DashboardStatsDto> GetDashboardStatsAsync(
-            Guid companyId,
             DateTime? dateFrom,
             DateTime? dateTo,
             CancellationToken cancellationToken)
         {
             var stats = new DashboardStatsDto();
 
-            var today = DateTime.Today;
+            // Timestamp lưu UTC (BaseEntity) nên "hôm nay"/biên ngày cũng tính theo UTC.
+            // ponytail: ngày nghiệp vụ = ngày UTC; nếu cần ngày theo timezone cửa hàng,
+            // thêm BusinessTimezone config và quy đổi biên tại đây.
+            var today = DateTime.UtcNow.Date;
             var tomorrow = today.AddDays(1);
             // Tuần bắt đầu thứ Hai (ISO).
             var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
-            var monthStart = new DateTime(today.Year, today.Month, 1);
-            var yearStart = new DateTime(today.Year, 1, 1);
+            var monthStart = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            var yearStart = new DateTime(today.Year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var rangeStart = weekStart < yearStart ? weekStart : yearStart;
 
             // Một lượt query: gom đơn theo ngày cho toàn bộ khoảng (tuần/tháng/năm).
@@ -42,7 +44,7 @@ namespace Infrastucture.Queries
             // phần đã thu/công nợ nằm ở các trường riêng.
             var daily = await _dbContext.Orders
                 .AsNoTracking()
-                .Where(o => o.CompanyId == companyId && o.DateCreated >= rangeStart && o.DateCreated < tomorrow)
+                .Where(o => o.DateCreated >= rangeStart && o.DateCreated < tomorrow)
                 .GroupBy(o => o.DateCreated.Date)
                 .Select(g => new
                 {
@@ -78,8 +80,7 @@ namespace Infrastucture.Queries
             // Các số liệu theo trạng thái/công nợ/top khách dùng khoảng ngày tuỳ chọn
             // (mặc định toàn bộ thời gian nếu client không truyền).
             var statusQuery = _dbContext.Orders
-                .AsNoTracking()
-                .Where(o => o.CompanyId == companyId);
+                .AsNoTracking();
             if (dateFrom.HasValue)
             {
                 var dFrom = dateFrom.Value.AbsoluteBeginOfDate();
@@ -87,7 +88,7 @@ namespace Infrastucture.Queries
             }
             if (dateTo.HasValue)
             {
-                var dToExclusive = dateTo.Value.Date.AddDays(1);
+                var dToExclusive = dateTo.Value.AbsoluteBeginOfDate().AddDays(1);
                 statusQuery = statusQuery.Where(o => o.DateCreated < dToExclusive);
             }
 
@@ -138,14 +139,12 @@ namespace Infrastucture.Queries
         }
 
         public async Task<object> GetCountOrdersTodayByStatusAsync(
-            Guid companyId,
             DateTime? dateFrom,
             DateTime? dateTo,
             CancellationToken cancellationToken)
         {
             var query = _dbContext.Orders
-                .AsNoTracking()
-                .Where(x => x.CompanyId == companyId);
+                .AsNoTracking();
 
             if (dateFrom.HasValue)
                 query = query.Where(x => x.DateCreated >= dateFrom.Value.AbsoluteBeginOfDate());
@@ -177,15 +176,13 @@ namespace Infrastucture.Queries
         }
 
         public async Task<object> GetRevenueForTheDayAsync(
-            Guid companyId,
             CancellationToken cancellationToken)
         {
-            var today = DateTime.Today;
+            var today = DateTime.UtcNow.Date;
 
             var revenue = await _dbContext.Set<PaymentOrder>()
                 .AsNoTracking()
-                .Where(x => x.CompanyId == companyId
-                            && x.DateCreated >= today.AbsoluteBeginOfDate()
+                .Where(x => x.DateCreated >= today.AbsoluteBeginOfDate()
                             && x.DateCreated < today.AbsoluteEndOfDate())
                 .SumAsync(x => x.AmountAllocated, cancellationToken);
 

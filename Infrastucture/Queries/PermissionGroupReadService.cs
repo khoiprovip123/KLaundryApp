@@ -20,7 +20,6 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PagedResult<PermissionGroupDto>> GetPermissionGroupsAsync(
-            Guid companyId,
             int limit,
             int offset,
             CancellationToken cancellationToken)
@@ -28,9 +27,9 @@ namespace Infrastucture.Queries
             var safeOffset = offset > 0 ? offset : 0;
             var safeLimit = limit > 0 ? limit : 10;
 
+            // Company scoping do global query filter của DbContext áp dụng.
             var query = _dbContext.PermissionGroups
-                .AsNoTracking()
-                .Where(g => g.CompanyId == companyId);
+                .AsNoTracking();
 
             var totalItems = await query.CountAsync(cancellationToken);
 
@@ -59,14 +58,13 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PermissionGroupDto?> GetPermissionGroupByIdAsync(
-            Guid companyId,
             Guid permissionGroupId,
             bool includeEmployees,
             CancellationToken cancellationToken)
         {
             var dto = await _dbContext.PermissionGroups
                 .AsNoTracking()
-                .Where(g => g.Id == permissionGroupId && g.CompanyId == companyId)
+                .Where(g => g.Id == permissionGroupId)
                 .Select(g => new PermissionGroupDto
                 {
                     Id = g.Id,
@@ -83,27 +81,30 @@ namespace Infrastucture.Queries
             if (dto == null)
                 return null;
 
-            if (includeEmployees)
-                dto.Employees = await FetchEmployeesAsync(companyId, permissionGroupId, cancellationToken);
+            // Nhóm đã qua global query filter nên CompanyId luôn là company hiện tại;
+            // dùng lại để scope ApplicationUser (không có global filter).
+            if (includeEmployees && dto.CompanyId.HasValue)
+                dto.Employees = await FetchEmployeesAsync(dto.CompanyId.Value, permissionGroupId, cancellationToken);
 
             return dto;
         }
 
         public async Task<List<EmployeeDto>?> GetEmployeesByPermissionGroupAsync(
-            Guid companyId,
             Guid permissionGroupId,
             CancellationToken cancellationToken)
         {
-            // Xác thực nhóm quyền thuộc company trước khi trả danh sách nhân viên.
+            // Global query filter đảm bảo chỉ thấy nhóm của company hiện tại.
             // Không tồn tại / khác company → null để handler báo "Không tìm thấy nhóm quyền".
-            var exists = await _dbContext.PermissionGroups
+            var companyId = await _dbContext.PermissionGroups
                 .AsNoTracking()
-                .AnyAsync(g => g.Id == permissionGroupId && g.CompanyId == companyId, cancellationToken);
+                .Where(g => g.Id == permissionGroupId)
+                .Select(g => (Guid?)g.CompanyId)
+                .FirstOrDefaultAsync(cancellationToken);
 
-            if (!exists)
+            if (companyId == null)
                 return null;
 
-            return await FetchEmployeesAsync(companyId, permissionGroupId, cancellationToken);
+            return await FetchEmployeesAsync(companyId.Value, permissionGroupId, cancellationToken);
         }
 
         private async Task<List<EmployeeDto>> FetchEmployeesAsync(
@@ -111,11 +112,11 @@ namespace Infrastucture.Queries
             Guid permissionGroupId,
             CancellationToken cancellationToken)
         {
-            // 1 truy vấn: employees của nhóm + roles bằng subquery (tránh N+1).
+            // EmployeePermissionGroup có global filter (qua PermissionGroup) + ApplicationUser không filter
+            // nên vẫn kiểm tra employee thuộc đúng company. 1 truy vấn, roles bằng subquery (tránh N+1).
             return await _dbContext.EmployeePermissionGroups
                 .AsNoTracking()
                 .Where(epg => epg.PermissionGroupId == permissionGroupId
-                              && epg.PermissionGroup.CompanyId == companyId
                               && epg.Employee != null
                               && epg.Employee.CompanyId == companyId)
                 .Select(epg => new EmployeeDto

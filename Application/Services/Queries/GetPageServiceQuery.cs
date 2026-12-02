@@ -1,11 +1,9 @@
 using System;
 using Application.DTOs;
 using Application.Services.Abstractions;
-using Domain.Interfaces;
-using LHK.Share.Exceptions;
 using MediatR;
 
-namespace Domain.Services.Queries
+namespace Application.Services.Queries
 {
 	public class GetPageServiceQuery : IRequest<PagedResult<ServiceDto>>
 	{
@@ -17,22 +15,15 @@ namespace Domain.Services.Queries
 	class GetPageServiceQueryHandler : IRequestHandler<GetPageServiceQuery, PagedResult<ServiceDto>>
 	{
 		private readonly IServiceReadService _serviceReadService;
-		private readonly IWorkContext _workContext;
 
-		public GetPageServiceQueryHandler(IServiceReadService serviceReadService, IWorkContext workContext)
+		public GetPageServiceQueryHandler(IServiceReadService serviceReadService)
 		{
 			_serviceReadService = serviceReadService;
-			_workContext = workContext;
 		}
 
 		public async Task<PagedResult<ServiceDto>> Handle(GetPageServiceQuery request, CancellationToken cancellationToken)
 		{
-			var companyId = _workContext.CompanyId;
-			if (companyId == null)
-				throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-
 			return await _serviceReadService.GetServicesAsync(
-				companyId.Value,
 				request.Limit,
 				request.Offset,
 				request.Search,

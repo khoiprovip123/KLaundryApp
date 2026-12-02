@@ -1,4 +1,4 @@
-using Domain.Interfaces;
+using LHK.Share.Exceptions;
 using Domain.Service;
 using MediatR;
 
@@ -13,27 +13,19 @@ namespace Application.PermissionGroups.Commands
     public class RemoveEmployeesFromPermissionGroupCommandHandler : IRequestHandler<RemoveEmployeesFromPermissionGroupCommand, Unit>
     {
         private readonly IPermissionGroupService _permissionGroupService;
-        private readonly IWorkContext _workContext;
 
-        public RemoveEmployeesFromPermissionGroupCommandHandler(IPermissionGroupService permissionGroupService, IWorkContext workContext)
+        public RemoveEmployeesFromPermissionGroupCommandHandler(IPermissionGroupService permissionGroupService)
         {
             _permissionGroupService = permissionGroupService;
-            _workContext = workContext;
         }
 
         public async Task<Unit> Handle(RemoveEmployeesFromPermissionGroupCommand request, CancellationToken cancellationToken)
         {
+            // GetByIdAsync đi qua repository có global query filter → chỉ thấy nhóm của company hiện tại.
             var permissionGroup = await _permissionGroupService.GetByIdAsync(request.PermissionGroupId);
 
             if (permissionGroup == null)
-                throw new Exception("Không tìm thấy nhóm quyền");
-
-            // Kiểm tra quyền: SuperAdmin hoặc UserRoot của cùng company
-            if (!_workContext.IsSuperAdmin)
-            {
-                if (permissionGroup.CompanyId != _workContext.CompanyId)
-                    throw new UnauthorizedAccessException("Bạn không có quyền xóa nhân viên khỏi nhóm quyền này");
-            }
+                throw new UserFriendlyException("Không tìm thấy nhóm quyền");
 
             // Xóa các nhân viên khỏi nhóm quyền
             await _permissionGroupService.RemoveEmployeesFromPermissionGroupAsync(request.PermissionGroupId, request.EmployeeIds);

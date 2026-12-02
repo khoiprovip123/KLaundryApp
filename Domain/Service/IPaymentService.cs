@@ -10,7 +10,6 @@ namespace Domain.Service
 {
     public interface IPaymentService : IBaseService<Payment>
     {
-        Task DeletePaymentAsync(Guid paymentId, CancellationToken cancellationToken = default);
     }
 }
 

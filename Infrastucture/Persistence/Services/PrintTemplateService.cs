@@ -1,4 +1,4 @@
-// IMPLEMENTATION INFRASTRUCTURE — file vốn nằm ở Domain/Service, namespace giữ nguyên (Domain.Service) để không phải sửa using nơi gọi.
+// Implementation persistence (EF) cho interface I*Service khai báo ở Domain.Service.
 using Domain.Service;
 using Domain.Entity;
 using Domain.Interfaces;
@@ -10,12 +10,12 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Domain.Service
+namespace Infrastucture.Persistence.Services
 {
     public class PrintTemplateService : BaseService<PrintTemplate>, IPrintTemplateService
     {
-        public PrintTemplateService(IAsyncRepository<PrintTemplate> repository, IHttpContextAccessor httpContextAccessor, IDbContextProvider<LaundryDbContext> dbContextProvider) 
-            : base(repository, httpContextAccessor, dbContextProvider)
+        public PrintTemplateService(IAsyncRepository<PrintTemplate> repository, IWorkContext workContext, IDbContextProvider<LaundryDbContext> dbContextProvider) 
+            : base(repository, workContext, dbContextProvider)
         {
         }
 

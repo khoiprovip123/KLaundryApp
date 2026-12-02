@@ -24,11 +24,13 @@ LaundryAPI (Controllers, Program)
 | **Domain/Service (interface)** | `I*Service` thuần (không `IQueryable`) | truy vấn hiển thị, render |
 | **Application/<Feature>/Commands** | Handler orchestration: lấy `IWorkContext.CompanyId` → load aggregate → gọi domain method/service → save | EF, tự gán state nội bộ, render |
 | **Application/<Feature>/Queries** | Handler mỏng gọi `I*ReadService` | EF, `IQueryable`, mapping phức tạp |
-| **Application/*/Abstractions** | `I*ReadService`, `IOrderPrintRenderer`, `IExcelExportService`, `ICompanyDataMaintenanceService` | — |
+| **Application/*/Abstractions** | `I*ReadService`, `IOrderPrintRenderer`, `IExcelExportService`, `ICompanyDataMaintenanceService`, `IJwtService`, `IRefreshTokenService` | — |
+| **Application/Auth** | Handler login/refresh (App + Admin) — use case auth ở Application, controller chỉ bind/trả kết quả | EF, JWT key |
+| **Application/IRSequences** | Query/command + read service cho cấu hình mã | EF |
 | **Infrastucture/Queries** | Impl read service: `AsNoTracking`, projection DTO, filter `CompanyId` trước count/sum/paging, `CancellationToken` | business rule ghi |
-| **Infrastucture/Persistence/Services** | Impl `I*Service` (namespace giữ `Domain.Service`) | — |
+| **Infrastucture/Persistence/Services** | Impl `I*Service` (namespace `Infrastucture.Persistence.Services`; interface ở `Domain.Service`) — chỉ EF/repository access, không orchestration | business use case |
 | **Infrastucture/Rendering** | `OrderPrintRenderer` (HTML template), `ExcelExportService` (EPPlus) | business rule |
-| **Infrastucture/Services** | `CompanyDataMaintenanceService` (xoá dữ liệu cross-tenant, `IgnoreQueryFilters` + predicate target) | — |
+| **Infrastucture/Services** | `CompanyDataMaintenanceService` (xoá dữ liệu cross-tenant, `IgnoreQueryFilters` + predicate target), `JwtService`, `RefreshTokenService` | — |
 | **Infrastucture/EventBus** | Kafka (registry, dispatcher, producer, consumer, handler) | — |
 | **LaundryAPI/Controllers** | Bind → Mediator → trả kết quả | dựng Excel/HTML, truy vấn DB |
 
@@ -36,7 +38,7 @@ LaundryAPI (Controllers, Program)
 
 1. **Tenant context**: luôn lấy `companyId` từ `IWorkContext.CompanyId` (claim `companyId` của AppScheme token); null → fail-closed (`COMPANY_NOT_FOUND` hoặc DTO rỗng). **Không tin `request.CompanyId`.**
 2. **Read**: `AsNoTracking` + projection thẳng DTO + `CancellationToken`; filter company trước `CountAsync`/group/sum; tránh N+1 (projection navigation hoặc subquery).
-3. **Write**: invariant nằm ở domain method; handler không gán trực tiếp field/entity collection; PersistenceOrder/child thêm qua navigation của aggregate đã **tracked** (không `AsNoTracking` — xem cảnh báo trong `EfRepository.SearchQuery`).
+3. **Write**: invariant nằm ở domain method; handler không gán trực tiếp field/entity collection; orchestration use case ở handler (persistence service chỉ CRUD/repository access); PersistenceOrder/child thêm qua navigation của aggregate đã **tracked** (không `AsNoTracking` — xem cảnh báo trong `EfRepository.SearchQuery`).
 4. **Cross-tenant**: chỉ SuperAdmin qua endpoint admin; đọc phải `IgnoreQueryFilters()` + predicate target company tường minh (mẫu: `CompanyDataMaintenanceService`); write qua `is_super_admin` claim + write guard trong `LaundryDbContext.EnforceCompanyIsolation`.
 5. **Rendering/Export**: interface ở `Application/Common/Abstractions` (hoặc `Application/<Feature>/Abstractions`), impl ở `Infrastucture/Rendering`.
 6. **Không login-breaking**: query permission lúc login (`GetUserPermissionsAsync`, `GetPermissionGroupsByUserIdAsync`) dùng `IgnoreQueryFilters` — an toàn vì scope theo `EmployeeId == userId`. KHÔNG xoá.
@@ -51,9 +53,9 @@ LaundryAPI (Controllers, Program)
 
 ## 5. DI map (hiện tại)
 
-- `Infrastucture/Dependecies.ConfigureInfraServices`: repositories, 10 read service, `ICompanyDataMaintenanceService`, `IOrderPrintRenderer`, `IExcelExportService`, 9 service impl (`I*Service`), `IWorkContext`, Kafka (registry/dispatcher/`IEventBus`/`AddHostedService<KafkaConsumerService>`/handler), MediatR scan Infrastructure assembly, Multi-tenancy (`CurrentTenant`, `TenantStore`, 2 DbContext).
+- `Infrastucture/Dependecies.ConfigureInfraServices`: repositories, 11 read service (gồm `IIRSequenceReadService`), `IJwtService`, `IRefreshTokenService`, `ICompanyDataMaintenanceService`, `IOrderPrintRenderer`, `IExcelExportService`, 9 service impl (`I*Service`), `IWorkContext`, Kafka (registry/dispatcher/`IEventBus`/`AddHostedService<KafkaConsumerService>`/handler), MediatR scan Infrastructure assembly, Multi-tenancy (`CurrentTenant`, `TenantStore`, 2 DbContext).
 - `Application/Dependecies`: MediatR scan Application assembly.
-- `LaundryAPI/Program.cs`: `IDbContextProvider`, `IUnitOfWork`, Identity, JWT (AdminScheme/AppScheme), MediatR scan API assembly, migration + bootstrap SuperAdmin.
+- `LaundryAPI/Program.cs`: `IDbContextProvider`, `IUnitOfWork`, Identity, JWT (AdminScheme/AppScheme), MediatR scan API assembly; gọi `StartupInitializer.InitializeDatabaseAsync` (migration + seed role + bootstrap SuperAdmin, nằm ở `Infrastucture/Data`).
 
 ## 6. Kiểm chứng
 
@@ -63,7 +65,7 @@ MSBUILDDISABLENODEREUSE=1 dotnet test tests/KLaundryApp.Tests/KLaundryApp.Tests.
 cd laundry-frontend && ./node_modules/.bin/tsc --noEmit && npm run build
 ```
 
-`ArchitectureTests` chặn: Application↛Infrastucture, Application↛EF/AspNetCore, Domain↛EF/Kafka/AspNetCore.Http, Infrastructure→Application.
+`ArchitectureTests` chặn: Application↛Infrastucture, Application↛EF/ASP.NET web (ngoại lệ `Microsoft.AspNetCore.Identity` — shared kernel), Domain↛EF/Kafka/AspNetCore.Http, Infrastructure→Application.
 
 ## 7. Quyết định & ngoại lệ đã chốt
 

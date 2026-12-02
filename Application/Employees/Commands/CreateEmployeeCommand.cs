@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Domain.Constants;
 using Domain.Entity;
 using Domain.Interfaces;
@@ -41,7 +42,7 @@ namespace Application.Employees.Commands
             // Kiểm tra username đã tồn tại chưa
             var existingUser = await _userManager.FindByNameAsync(request.UserName);
             if (existingUser != null)
-                throw new Exception("Tên đăng nhập đã tồn tại");
+                throw new UserFriendlyException("Tên đăng nhập đã tồn tại");
 
             // Tạo user mới
             var user = new ApplicationUser
@@ -59,7 +60,7 @@ namespace Application.Employees.Commands
             if (!result.Succeeded)
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-                throw new Exception($"Không thể tạo nhân viên: {errors}");
+                throw new UserFriendlyException($"Không thể tạo nhân viên: {errors}");
             }
 
             return Unit.Value;

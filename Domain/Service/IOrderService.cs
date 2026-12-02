@@ -11,8 +11,6 @@ namespace Domain.Service
 {
     public interface IOrderService : IBaseService<Order>
     {
-         void ComputeAmountForOrder(Order order);
-         void ComputeAmountForOrderItems(IEnumerable<OrderItem> orderItems);
          Task<Order?> GetWithDetailsAsync(Guid id, CancellationToken cancellationToken = default);
     }
 }

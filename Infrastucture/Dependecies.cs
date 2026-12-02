@@ -1,6 +1,8 @@
+using Application.Common.Abstractions;
 using Application.Companies.Abstractions;
 using Application.Dashboard.Abstractions;
 using Application.Employees.Abstractions;
+using Application.IRSequences.Abstractions;
 using Application.Orders.Abstractions;
 using Application.Partners.Abstractions;
 using Application.Payments.Abstractions;
@@ -8,13 +10,13 @@ using Application.PermissionGroups.Abstractions;
 using Application.PrintTemplates.Abstractions;
 using Application.Reports.Abstractions;
 using Application.Services.Abstractions;
-using Domain;
 using Domain.Interfaces;
 using Domain.Service;
 using Infrastucture.Data;
 using Infrastucture.EventBus;
 using Infrastucture.MultiTenancy;
 using Infrastucture.Persistence;
+using Infrastucture.Persistence.Services;
 using Infrastucture.Queries;
 using Infrastucture.Repository;
 using Infrastucture.Services;
@@ -31,8 +33,8 @@ namespace Infrastucture
             services.AddScoped(typeof(IAsyncRepository<>), typeof(EfRepository<>));
             services.AddScoped<ICatalogDbContextMigrationService, LaundryDbContextMigrationService>();
 
-            // Write-side services — impl dời từ Domain/Service sang đây
-            // (Infrastucture/Persistence/Services, namespace vẫn là Domain.Service).
+            // Write-side services — impl ở Infrastucture/Persistence/Services
+            // (interface khai báo ở Domain.Service).
             services.AddScoped<IPartnerService, PartnerService>();
             services.AddScoped<ICompanyService, CompanyService>();
             services.AddScoped<IIRSequenceService, IRSequenceService>();
@@ -66,8 +68,13 @@ namespace Infrastucture
             services.AddScoped<IDashboardReadService, DashboardReadService>();
             services.AddScoped<IReportReadService, ReportReadService>();
             services.AddScoped<ICompanyDataMaintenanceService, CompanyDataMaintenanceService>();
+            services.AddScoped<IIRSequenceReadService, Queries.IRSequenceReadService>();
             services.AddScoped<IOrderPrintRenderer, Rendering.OrderPrintRenderer>();
             services.AddScoped<Application.Common.Abstractions.IExcelExportService, Rendering.ExcelExportService>();
+
+            // Auth token services — interface ở Application.Common.Abstractions, impl EF/JWT ở đây.
+            services.AddScoped<IJwtService, JwtService>();
+            services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 
             // MédiatR handlers chuyển về Infrastructure (vd. CreateTenantCommand) cần được scan.
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(MultiTenancy.CreateTenantCommand).Assembly));
@@ -92,6 +99,13 @@ namespace Infrastucture
         {
             services.AddScoped<CurrentTenant>();
             services.AddScoped<ICurrentTenant>(sp => sp.GetRequiredService<CurrentTenant>());
+
+            // Tenant context cho LaundryDbContext: 1 instance scoped, đọc = ITenantContext,
+            // mở cross-tenant scope = ITenantScope (chỉ code đã authorize ở Application gọi).
+            services.AddScoped<TenantContext>();
+            services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+            services.AddScoped<ITenantScope>(sp => sp.GetRequiredService<TenantContext>());
+            services.AddScoped<TenantIsolationInterceptor>();
 
             var sharedConnStr = configuration.GetConnectionString("TenantSharedConnection")
                 ?? throw new InvalidOperationException("Thiếu connection string 'TenantSharedConnection'.");
@@ -127,6 +141,7 @@ namespace Infrastucture
                 }
 
                 options.UseNpgsql(connStr)
+                       .AddInterceptors(sp.GetRequiredService<TenantIsolationInterceptor>())
                        .ConfigureWarnings(warnings =>
                        {
                            warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning);

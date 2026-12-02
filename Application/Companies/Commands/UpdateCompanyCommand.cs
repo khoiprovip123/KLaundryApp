@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Domain.Service;
 using MediatR;
 
@@ -26,7 +27,7 @@ namespace Application.Companies.Commands
 		{
 			var company = await _companyService.GetByIdAsync(request.Id);
 			if (company == null)
-				throw new Exception("Company không tồn tại");
+				throw new UserFriendlyException("Company không tồn tại");
 
 			company.UpdateInfo(
 				request.CompanyName,

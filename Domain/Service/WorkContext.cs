@@ -1,37 +1,22 @@
 using Domain.Interfaces;
 using LHK.Share.Users;
-using Microsoft.Extensions.DependencyInjection;
 using System;
 
 namespace Domain.Service;
 
 /// <summary>
-/// Implementation của IWorkContext để quản lý IServiceProvider và ICurrentUser
+/// Implementation của IWorkContext — chỉ đọc context từ ICurrentUser (claim của request).
 /// </summary>
 public class WorkContext : IWorkContext
 {
-    private readonly IServiceProvider _serviceProvider;
     private readonly ICurrentUser _currentUser;
 
-    public WorkContext(IServiceProvider serviceProvider, ICurrentUser currentUser)
+    public WorkContext(ICurrentUser currentUser)
     {
-        _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
     }
 
-    public IServiceProvider ServiceProvider => _serviceProvider;
-
     public ICurrentUser CurrentUser => _currentUser;
-
-    public T GetService<T>() where T : class
-    {
-        return _serviceProvider.GetRequiredService<T>();
-    }
-
-    public T? GetServiceOrDefault<T>() where T : class
-    {
-        return _serviceProvider.GetService<T>();
-    }
 
     public string? UserId => _currentUser.Id;
 
@@ -41,4 +26,3 @@ public class WorkContext : IWorkContext
 
     public bool IsAuthenticated => _currentUser.IsAuthenticated;
 }
-

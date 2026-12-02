@@ -62,15 +62,15 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PagedResult<PartnerDto>> GetPartnersAsync(
-            Guid companyId,
             int limit,
             int offset,
             string? search,
             CancellationToken cancellationToken)
         {
+            // Company scoping do global query filter của DbContext áp dụng.
             var partners = _dbContext.Partners
                 .AsNoTracking()
-                .Where(p => p.CompanyId == companyId && p.IsCustomer);
+                .Where(p => p.IsCustomer);
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -131,14 +131,13 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PartnerDto?> GetPartnerByIdAsync(
-            Guid companyId,
             Guid partnerId,
             CancellationToken cancellationToken)
         {
-            // Trả null cho cả "không tồn tại" và "khác company" để không lộ tồn tại cross-tenant.
+            // Trả null cho cả "không tồn tại" và "khác company" (global query filter) để không lộ tồn tại cross-tenant.
             var partner = await _dbContext.Partners
                 .AsNoTracking()
-                .Where(p => p.Id == partnerId && p.CompanyId == companyId)
+                .Where(p => p.Id == partnerId)
                 .Select(p => new PartnerDto
                 {
                     Id = p.Id,

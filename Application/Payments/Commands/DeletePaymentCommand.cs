@@ -1,7 +1,11 @@
 using Domain.Entity;
+using Domain.Interfaces;
 using Domain.Service;
+using LHK.Share.Exceptions;
 using MediatR;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Application.Payments.Commands
@@ -14,18 +18,72 @@ namespace Application.Payments.Commands
     public class DeletePaymentCommandHandler : IRequestHandler<DeletePaymentCommand, Unit>
     {
         private readonly IPaymentService _paymentService;
+        private readonly IOrderService _orderService;
+        private readonly IAsyncRepository<PaymentOrder> _paymentOrderRepository;
+        private readonly IWorkContext _workContext;
 
-        public DeletePaymentCommandHandler(IPaymentService paymentService)
+        public DeletePaymentCommandHandler(
+            IPaymentService paymentService,
+            IOrderService orderService,
+            IAsyncRepository<PaymentOrder> paymentOrderRepository,
+            IWorkContext workContext)
         {
             _paymentService = paymentService;
+            _orderService = orderService;
+            _paymentOrderRepository = paymentOrderRepository;
+            _workContext = workContext;
         }
 
         public async Task<Unit> Handle(DeletePaymentCommand request, CancellationToken cancellationToken)
         {
-            await _paymentService.DeletePaymentAsync(request.Id, cancellationToken);
+            var companyId = _workContext?.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
+
+            // GetByIdAsync đi qua global query filter → payment khác company trả null (PAYMENT_NOT_FOUND).
+            var payment = await _paymentService.GetByIdAsync(request.Id);
+            if (payment == null)
+                throw new UserFriendlyException("Thanh toán không tồn tại.", "PAYMENT_NOT_FOUND");
+
+            var paymentOrders = await _paymentOrderRepository.SearchAsync(po => po.PaymentId == payment.Id);
+
+            if (paymentOrders.Count == 0)
+            {
+                await _paymentService.DeleteAsync(payment);
+                return Unit.Value;
+            }
+
+            var orderIds = paymentOrders
+                .Select(po => po.OrderId)
+                .Distinct()
+                .ToList();
+
+            var ordersToUpdate = new Dictionary<Guid, Order>();
+            foreach (var orderId in orderIds)
+            {
+                var order = await _orderService.GetWithDetailsAsync(orderId, cancellationToken);
+                if (order == null)
+                    continue;
+
+                ordersToUpdate[orderId] = order;
+            }
+
+            await _paymentOrderRepository.DeleteAsync(paymentOrders);
+
+            foreach (var order in ordersToUpdate.Values)
+            {
+                // Xoá PaymentOrders của payment này + recalculate amounts/payment status.
+                order.RemovePaymentAllocations(payment.Id);
+            }
+
+            if (ordersToUpdate.Count > 0)
+            {
+                await _orderService.UpdateAsync(ordersToUpdate.Values);
+            }
+
+            await _paymentService.DeleteAsync(payment);
 
             return Unit.Value;
         }
     }
 }
-

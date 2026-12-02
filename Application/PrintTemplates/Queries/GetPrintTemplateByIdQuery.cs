@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Application.DTOs;
 using Application.PrintTemplates.Abstractions;
 using MediatR;
@@ -23,7 +24,7 @@ namespace Application.PrintTemplates.Queries
             var template = await _printTemplateReadService.GetPrintTemplateByIdAsync(request.Id, cancellationToken);
             if (template == null)
             {
-                throw new Exception("Template không tồn tại.");
+                throw new UserFriendlyException("Template không tồn tại.");
             }
 
             return template;

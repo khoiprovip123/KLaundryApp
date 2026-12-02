@@ -1,4 +1,4 @@
-using Domain;
+using Domain.Interfaces;
 using Infrastucture.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,5 +1,4 @@
 using Domain.Constants;
-using Domain.Interfaces;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
@@ -20,14 +19,11 @@ namespace Application.Orders.Commands
     public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatusCommand, Unit>
     {
         private readonly IOrderService _orderService;
-        private readonly IWorkContext _workContext;
 
         public UpdateOrderStatusCommandHandler(
-            IOrderService orderService,
-            IWorkContext workContext)
+            IOrderService orderService)
         {
             _orderService = orderService;
-            _workContext = workContext;
         }
 
         public async Task<Unit> Handle(UpdateOrderStatusCommand request, CancellationToken cancellationToken)
@@ -45,19 +41,11 @@ namespace Application.Orders.Commands
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
 
-            // Kiểm tra quyền truy cập theo CompanyId (fail-closed)
-            var companyId = _workContext.CompanyId;
-            if (companyId == null)
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-
-            if (order.CompanyId != companyId)
-                throw new UserFriendlyException("Bạn không có quyền truy cập đơn hàng này.", "ORDER_ACCESS_DENIED");
-
             // Validate chuyển đổi trạng thái hợp lệ
             ValidateStatusTransition(request.Status);
 
             // Cập nhật trạng thái
-            order.ChangeStatus(request.Status, DateTime.Now, OrderStatus.Received);
+            order.ChangeStatus(request.Status, DateTime.UtcNow, OrderStatus.Received);
 
             await _orderService.UpdateAsync(order);
             return Unit.Value;

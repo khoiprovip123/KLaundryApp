@@ -1,9 +1,10 @@
+using LHK.Share.Exceptions;
 using Domain.Entity;
 using Domain.Interfaces;
 using Domain.Service;
 using MediatR;
 
-namespace Domain.Services.Commands
+namespace Application.Services.Commands
 {
 	public class DeleteServiceCommand : IRequest<Unit>
 	{
@@ -24,7 +25,7 @@ namespace Domain.Services.Commands
 		public async Task<Unit> Handle(DeleteServiceCommand request, CancellationToken cancellationToken)
 		{
 			var service = await _serviceService.GetByIdAsync(request.Id);
-			if (service == null) throw new Exception("Dịch vụ không tồn tại");
+			if (service == null) throw new UserFriendlyException("Dịch vụ không tồn tại");
 
 			// Kiểm tra xem dịch vụ có được sử dụng trong OrderItem không
 			// Chỉ cần biết có tồn tại hay không → lấy tối đa 1 dòng thay vì nạp toàn bộ.

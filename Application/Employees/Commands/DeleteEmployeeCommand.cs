@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Domain.Interfaces;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -25,7 +26,7 @@ namespace Application.Employees.Commands
         {
             var user = await _userManager.FindByIdAsync(request.Id.ToString());
             if (user == null)
-                throw new Exception("Không tìm thấy nhân viên");
+                throw new UserFriendlyException("Không tìm thấy nhân viên");
 
             // Kiểm tra quyền: SuperAdmin hoặc UserRoot của cùng company
             if (!_workContext.IsSuperAdmin)
@@ -42,7 +43,7 @@ namespace Application.Employees.Commands
             if (!result.Succeeded)
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-                throw new Exception($"Không thể xóa nhân viên: {errors}");
+                throw new UserFriendlyException($"Không thể xóa nhân viên: {errors}");
             }
 
             return Unit.Value;

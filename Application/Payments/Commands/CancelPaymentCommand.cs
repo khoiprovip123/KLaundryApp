@@ -20,35 +20,24 @@ namespace Application.Payments.Commands
     {
         private readonly IOrderService _orderService;
         private readonly IAsyncRepository<PaymentOrder> _paymentOrderRepository;
-        private readonly IWorkContext _workContext;
         private readonly IAsyncRepository<Payment> _paymentRepository;
 
         public CancelPaymentCommandHandler(
             IOrderService orderService,
             IAsyncRepository<PaymentOrder> paymentOrderRepository,
-            IWorkContext workContext,
             IAsyncRepository<Payment> paymentRepository)
         {
             _orderService = orderService;
             _paymentOrderRepository = paymentOrderRepository;
-            _workContext = workContext;
             _paymentRepository = paymentRepository;
         }
 
         public async Task<Unit> Handle(CancelPaymentCommand request, CancellationToken cancellationToken)
         {
-            var companyId = _workContext?.CompanyId;
-            if (companyId == null)
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-
             // Load Payment với PaymentOrders
             var payment = await _paymentRepository.GetByIdAsync(request.Id);
             if (payment == null)
                 throw new UserFriendlyException("Thanh toán không tồn tại.", "PAYMENT_NOT_FOUND");
-
-            // Validate Payment thuộc đúng Company
-            if (payment.CompanyId != companyId)
-                throw new UserFriendlyException("Bạn không có quyền hủy thanh toán này.", "PAYMENT_ACCESS_DENIED");
 
             // Load các PaymentOrder của Payment này
             var existingPaymentOrders = await _paymentOrderRepository.SearchAsync(po => po.PaymentId == payment.Id);
@@ -81,10 +70,6 @@ namespace Application.Payments.Commands
                 if (order == null)
                     continue;
 
-                // Validate Order thuộc đúng Company
-                if (order.CompanyId != companyId)
-                    throw new UserFriendlyException($"Đơn hàng {order.Code} không thuộc cửa hàng này.", "ORDER_COMPANY_MISMATCH");
-
                 ordersToUpdate[orderId] = order;
             }
 
@@ -97,7 +82,7 @@ namespace Application.Payments.Commands
 
                 foreach (var po in paymentOrdersToRollback)
                 {
-                    order.RollbackPaymentAllocation(payment.Id, po.AmountAllocated, companyId);
+                    order.RollbackPaymentAllocation(payment.Id, po.AmountAllocated);
                 }
             }
 
@@ -110,7 +95,7 @@ namespace Application.Payments.Commands
             // Cập nhật Note của Payment để ghi lại lý do hủy
             if (!string.IsNullOrWhiteSpace(request.Reason))
             {
-                payment.MarkCancelled(request.Reason, DateTime.Now);
+                payment.MarkCancelled(request.Reason, DateTime.UtcNow);
                 await _paymentRepository.UpdateAsync(payment);
             }
 

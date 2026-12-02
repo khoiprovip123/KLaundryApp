@@ -1,9 +1,10 @@
-// IMPLEMENTATION INFRASTRUCTURE — file vốn nằm ở Domain/Service, namespace giữ nguyên (Domain.Service) để không phải sửa using nơi gọi.
+// Implementation persistence (EF) cho interface I*Service khai báo ở Domain.Service.
 ﻿using Domain.Service;
 using Domain.Entity;
 using Domain.Interfaces;
 using Infrastucture.Data;
 using Infrastucture.Interfaces;
+using LHK.Share.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -12,15 +13,25 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Domain.Service
+namespace Infrastucture.Persistence.Services
 {
     public class IRSequenceService : BaseService<IRSequence>, IIRSequenceService
     {
 			private readonly IAsyncRepository<IRSequence> _sequenceRepository;
+			private readonly IWorkContext _workContext;
 
-			public IRSequenceService(IAsyncRepository<IRSequence> repository, IHttpContextAccessor httpContextAccessor, IDbContextProvider<LaundryDbContext> dbContextProvider) : base(repository, httpContextAccessor, dbContextProvider)
+			public IRSequenceService(IAsyncRepository<IRSequence> repository, IDbContextProvider<LaundryDbContext> dbContextProvider, IWorkContext workContext) : base(repository, workContext, dbContextProvider)
 			{
 				_sequenceRepository = repository;
+				_workContext = workContext;
+			}
+
+			public Task<string> GetNextRefAsync(string code, CancellationToken cancellationToken = default)
+			{
+				var companyId = _workContext.CompanyId
+					?? throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
+
+				return GetNextRefAsync(code, companyId, cancellationToken);
 			}
 
 			public async Task<string> GetNextRefAsync(string code, Guid? companyId, CancellationToken cancellationToken = default)

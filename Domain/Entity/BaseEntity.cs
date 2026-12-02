@@ -25,7 +25,9 @@ namespace Domain.Entity
 
         protected BaseEntity()
         {
-            var time = DateTime.Now;
+            // UTC: model map DateCreated/LastUpdated sang 'timestamp with time zone';
+            // Npgsql 6+ chỉ nhận Kind=Utc cho timestamptz (DateTime.Now sẽ throw khi ghi).
+            var time = DateTime.UtcNow;
             DateCreated = time;
             LastUpdated = time;
             Id = Guid.NewGuid();

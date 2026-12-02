@@ -1,7 +1,5 @@
-﻿// Interface giữ ở Domain (thuần, không EF/HttpContext).
-// Các member lộ EF/IQueryable-ko-cần (ListAsync, GetList, SqlQuery, GetEntry,
-// ExcuteSqlCommandAsync) đã được xoá — không còn caller ngoài Infrastructure.
-// SearchQuery giữ lại vì LaundryAPI/Controllers/IRSequencesController đang dùng.
+﻿// Interface giữ ở Domain (thuần, không EF/HttpContext/IQueryable).
+// Không còn SearchQuery — read side dùng I*ReadService (Application), controller dùng MediatR.
 using Domain.Entity;
 using Domain.Interfaces;
 using System;
@@ -36,9 +34,6 @@ namespace Domain.Service
         void Delete(T entity);
         Task DeleteAsync(T entity);
         Task DeleteAsync(IEnumerable<T> entities);
-
-        public IQueryable<T> SearchQuery(Expression<Func<T, bool>> domain = null, Func<IQueryable<T>, IOrderedQueryable<T>> orderBy = null, int offSet = 0, int limit = 0,
-            bool isPagingEnabled = false);
 
     }
 }

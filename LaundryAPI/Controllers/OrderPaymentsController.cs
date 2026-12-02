@@ -1,4 +1,4 @@
-using Application.OrderPayment.Queries;
+using Application.OrderPayments.Queries;
 using Application.Payments.Commands;
 using Application.Payments.Queries;
 using Domain.Constants;

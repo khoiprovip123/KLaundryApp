@@ -8,13 +8,13 @@ namespace Application.PrintTemplates.Abstractions
 {
     /// <summary>
     /// Read-side của PrintTemplate. Template company-scoped + template global
-    /// (CompanyId == null dùng chung) nên danh sách lọc theo companyId truyền tường minh.
+    /// (CompanyId == null dùng chung); global query filter của DbContext đã giới hạn
+    /// về template của company hiện tại + template global.
     /// Query + projection EF nằm ở Infrastucture; handler chỉ điều phối.
     /// </summary>
     public interface IPrintTemplateReadService
     {
         Task<List<PrintTemplateDto>> GetPrintTemplatesAsync(
-            Guid companyId,
             string? templateType,
             CancellationToken cancellationToken);
 
@@ -33,7 +33,6 @@ namespace Application.PrintTemplates.Abstractions
         /// Trả null khi không có.
         /// </summary>
         Task<PrintTemplateDto?> GetActiveDefaultTemplateAsync(
-            Guid companyId,
             string templateType,
             CancellationToken cancellationToken);
     }

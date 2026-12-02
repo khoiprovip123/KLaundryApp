@@ -61,7 +61,9 @@ namespace Domain.Entity
 
         public void RecalculatePaymentStatus()
         {
-            PaymentStatus = Residual <= 0 ? "paid" : (PaidAmount > 0 ? "partially_paid" : "unpaid");
+            PaymentStatus = Residual <= 0
+                ? Constants.PaymentStatus.Paid
+                : (PaidAmount > 0 ? Constants.PaymentStatus.PartiallyPaid : Constants.PaymentStatus.Unpaid);
         }
 
         public void ChangeStatus(string status, DateTime now, string receivedStatus)
@@ -73,14 +75,13 @@ namespace Domain.Entity
             }
         }
 
-        public void ApplyPayment(Payment payment, decimal amount, Guid? companyId)
+        public void ApplyPayment(Payment payment, decimal amount)
         {
             var paymentOrder = new PaymentOrder
             {
                 OrderId = Id,
                 PaymentId = payment.Id,
-                AmountAllocated = amount,
-                CompanyId = companyId
+                AmountAllocated = amount
             };
 
             PaymentOrders ??= new List<PaymentOrder>();
@@ -92,16 +93,34 @@ namespace Domain.Entity
             RecalculatePaymentStatus();
         }
 
-        public void RollbackPaymentAllocation(Guid paymentId, decimal amount, Guid? companyId)
+        public void RollbackPaymentAllocation(Guid paymentId, decimal amount)
         {
             PaymentOrders ??= new List<PaymentOrder>();
             PaymentOrders.Add(new PaymentOrder
             {
                 OrderId = Id,
                 PaymentId = paymentId,
-                AmountAllocated = -amount,
-                CompanyId = companyId
+                AmountAllocated = -amount
             });
+
+            RecalculateAmounts();
+            RecalculatePaymentStatus();
+        }
+
+        /// <summary>
+        /// Gỡ toàn bộ allocation của một payment (dùng khi xoá phiếu thu),
+        /// sau đó tính lại số tiền và trạng thái thanh toán.
+        /// </summary>
+        public void RemovePaymentAllocations(Guid paymentId)
+        {
+            if (PaymentOrders == null || PaymentOrders.Count == 0)
+                return;
+
+            var allocations = PaymentOrders.Where(po => po.PaymentId == paymentId).ToList();
+            foreach (var allocation in allocations)
+            {
+                PaymentOrders.Remove(allocation);
+            }
 
             RecalculateAmounts();
             RecalculatePaymentStatus();

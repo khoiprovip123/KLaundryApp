@@ -18,7 +18,6 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PagedResult<OrderDto>> GetOrdersAsync(
-            Guid companyId,
             int limit,
             int offset,
             Guid? partnerId,
@@ -29,8 +28,7 @@ namespace Infrastucture.Queries
             CancellationToken cancellationToken)
         {
             var orders = _dbContext.Orders
-                .AsNoTracking()
-                .Where(o => o.CompanyId == companyId);
+                .AsNoTracking();
 
             // Lọc theo PartnerId
             if (partnerId.HasValue)
@@ -102,14 +100,13 @@ namespace Infrastucture.Queries
         }
 
         public async Task<OrderDto?> GetOrderByIdAsync(
-            Guid companyId,
             Guid orderId,
             CancellationToken cancellationToken)
         {
-            // Trả null cho cả "không tồn tại" và "khác company" để không lộ tồn tại cross-tenant.
+            // Global filter đã loại đơn khác company → chỉ còn nhánh "không tồn tại".
             return await _dbContext.Orders
                 .AsNoTracking()
-                .Where(o => o.Id == orderId && o.CompanyId == companyId)
+                .Where(o => o.Id == orderId)
                 .Select(o => new OrderDto
                 {
                     Id = o.Id,
@@ -147,14 +144,13 @@ namespace Infrastucture.Queries
         }
 
         public async Task<OrderPrintDto?> GetOrderPrintDataAsync(
-            Guid companyId,
             Guid orderId,
             CancellationToken cancellationToken)
         {
-            // Trả null cho cả "không tồn tại" và "khác company" để không lộ tồn tại cross-tenant.
+            // Global filter đã loại đơn khác company → chỉ còn nhánh "không tồn tại".
             var data = await _dbContext.Orders
                 .AsNoTracking()
-                .Where(o => o.Id == orderId && o.CompanyId == companyId)
+                .Where(o => o.Id == orderId)
                 .Select(o => new OrderPrintDto
                 {
                     OrderId = o.Id,

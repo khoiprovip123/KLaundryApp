@@ -1,27 +1,29 @@
 ﻿using Domain.Entity;
 using Domain.Interfaces;
 using Infrastucture.EntityConfigurations;
-using Infrastucture.Interfaces;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Microsoft.Extensions.Configuration;
 
 namespace Infrastucture.Data
 {
-    public class LaundryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, string>, IDbContext
+    /// <summary>
+    /// DbContext chỉ lo persistence: entity configuration + global query filter (đọc).
+    /// Tenant scope lấy từ ITenantContext (không phụ thuộc authorization/IWorkContext).
+    /// Write-side isolation nằm ở <see cref="Infrastucture.Persistence.TenantIsolationInterceptor"/>.
+    /// </summary>
+    public class LaundryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, string>
     {
-        private readonly IConfiguration _configuration;
-        private readonly IWorkContext? _workContext;
+        private readonly ITenantContext? _tenantContext;
 
-        // Company hiện tại lấy từ claim đã xác thực (ICurrentUser.CompanyId), theo scope request.
+        // Tenant hiện tại (claim company, hoặc explicit scope khi đã authorize cross-tenant).
         // Filter đọc giá trị này tại thời điểm query, không capture hằng số lúc build model.
-        public Guid? CurrentCompanyId => _workContext?.CompanyId;
+        public Guid? CurrentCompanyId => _tenantContext?.CompanyId;
 
-        public LaundryDbContext(DbContextOptions<LaundryDbContext> options, IWorkContext? workContext = null)
+        public LaundryDbContext(DbContextOptions<LaundryDbContext> options, ITenantContext? tenantContext = null)
             : base(options)
         {
-            _workContext = workContext;
+            _tenantContext = tenantContext;
         }
 
 
@@ -94,84 +96,23 @@ namespace Infrastucture.Data
         private System.Linq.Expressions.Expression<Func<TEntity, bool>> TenantFilter<TEntity>()
             where TEntity : class, ICompanyOwnedEntity
             => e => CurrentCompanyId != null && e.CompanyId == CurrentCompanyId;
-
-        public override int SaveChanges()
-        {
-            EnforceCompanyIsolation();
-            return base.SaveChanges();
-        }
-
-        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            EnforceCompanyIsolation();
-            return base.SaveChangesAsync(cancellationToken);
-        }
-
-        /// <summary>
-        /// Write-side isolation (query filter chỉ bảo vệ đọc).
-        /// - App user có company: tự gán CompanyId khi thêm, chặn sửa/xóa chéo company,
-        ///   không cho đổi CompanyId.
-        /// - Không có company: chỉ cho phép system (seeder/startup) hoặc SuperAdmin
-        ///   (endpoint admin đã authorize riêng). App user đã xác thực mà thiếu company → từ chối.
-        /// </summary>
-        private void EnforceCompanyIsolation()
-        {
-            var currentCompanyId = CurrentCompanyId;
-            var hasCompany = currentCompanyId.HasValue;
-
-            if (!hasCompany && _workContext is { IsAuthenticated: true, IsSuperAdmin: false })
-                throw new UnauthorizedAccessException(
-                    "Không xác định được cửa hàng của người dùng; từ chối ghi dữ liệu.");
-
-            foreach (var entry in ChangeTracker.Entries())
-            {
-                if (entry.Entity is not ICompanyOwnedEntity owned)
-                    continue;
-
-                switch (entry.State)
-                {
-                    case EntityState.Added:
-                        if (hasCompany)
-                        {
-                            if (owned.CompanyId.HasValue && owned.CompanyId != currentCompanyId)
-                                throw new UnauthorizedAccessException("Không thể tạo dữ liệu cho cửa hàng khác.");
-                            owned.CompanyId = currentCompanyId;
-                        }
-                        break;
-
-                    case EntityState.Modified:
-                        if (hasCompany)
-                        {
-                            var companyProperty = entry.Property(nameof(ICompanyOwnedEntity.CompanyId));
-                            if (companyProperty.IsModified
-                                && (Guid?)companyProperty.OriginalValue != owned.CompanyId)
-                                throw new UnauthorizedAccessException("Không được thay đổi cửa hàng của dữ liệu.");
-
-                            if (owned.CompanyId != currentCompanyId)
-                                throw new UnauthorizedAccessException("Không thể sửa dữ liệu của cửa hàng khác.");
-                        }
-                        break;
-
-                    case EntityState.Deleted:
-                        if (hasCompany && owned.CompanyId != currentCompanyId)
-                            throw new UnauthorizedAccessException("Không thể xóa dữ liệu của cửa hàng khác.");
-                        break;
-                }
-            }
-        }
-
-        public Task<int> ExecuteSqlCommandAsync(string sql, params object[] parameters)
-        {
-            return Database.ExecuteSqlRawAsync(sql, parameters);
-        }
     }
 
+    /// <summary>
+    /// Design-time factory cho `dotnet ef` (migrations add/script). KHÔNG chứa credential:
+    /// ưu tiên env ConnectionStrings__DefaultConnection (Production/CI), fallback local không mật khẩu.
+    /// `migrations add` chỉ build model nên không cần kết nối thật.
+    /// </summary>
     public class CatalogDbContextDesignFactory : IDesignTimeDbContextFactory<LaundryDbContext>
     {
         public LaundryDbContext CreateDbContext(string[] args)
         {
+            var connectionString =
+                Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+                ?? "Host=localhost;Port=5432;Database=LaundryDB";
+
             var optionsBuilder = new DbContextOptionsBuilder<LaundryDbContext>()
-                .UseNpgsql("Host=localhost;Port=5432;Database=LaundryDB;Username=postgres;Password=123123");
+                .UseNpgsql(connectionString);
 
             return new LaundryDbContext(optionsBuilder.Options);
         }

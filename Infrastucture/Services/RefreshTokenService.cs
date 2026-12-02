@@ -1,21 +1,14 @@
+using Application.Common.Abstractions;
 using Domain.Entity;
 using Infrastucture.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace LaundryAPI.Services;
+namespace Infrastucture.Services;
 
-public interface IRefreshTokenService
-{
-    /// <summary>Cấp refresh token mới cho user.</summary>
-    Task<string> IssueAsync(string userId, string tokenType, Guid? companyId);
-
-    /// <summary>
-    /// Validate + rotate refresh token (1 token chỉ dùng 1 lần).
-    /// Trả null nếu token không tồn tại, sai loại, đã revoke hoặc hết hạn.
-    /// </summary>
-    Task<(string UserId, string NewRefreshToken)?> RotateAsync(string refreshToken, string tokenType);
-}
-
+/// <summary>
+/// Refresh token (EF). Chuyển từ LaundryAPI/Services sang Infrastructure — logic giữ nguyên,
+/// interface khai báo ở Application.Common.Abstractions để handler Auth dùng được.
+/// </summary>
 public class RefreshTokenService : IRefreshTokenService
 {
     // ponytail: 14 ngày cố định — nếu cần config thì thêm Jwt:RefreshTokenDays

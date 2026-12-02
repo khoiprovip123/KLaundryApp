@@ -57,15 +57,6 @@ public class OrdersController : BaseApiController
     [CheckAccess(Actions = Permissions.Orders_Create)]
     public async Task<IActionResult> CreateOrder([FromBody] CreateOrderCommand command)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
-
-        // Enforce CompanyId
-        command.CompanyId = companyId.Value;
-
         var orderId = await Mediator.Send(command);
         return Ok(new { id = orderId });
     }
@@ -78,14 +69,7 @@ public class OrdersController : BaseApiController
         if (id != command.OrderId)
             return BadRequest("Id không khớp");
 
-        // Verify order belongs to user's company before updating
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
-
-        // Add CompanyId validation to command
+        // Cách ly tenant do global query filter + write guard, không cần kiểm tra company ở đây.
         await Mediator.Send(command);
         return Ok(new { message = "Cập nhật trạng thái đơn hàng thành công." });
     }

@@ -234,67 +234,15 @@ try
 
     services.AddHealthChecks();
 
-    // RoleSeederService temporarily disabled - causing migration conflicts
-    // services.AddHostedService<RoleSeederService>();
-
-    // Register JWT service
-    services.AddScoped<LaundryAPI.Services.IJwtService, LaundryAPI.Services.JwtService>();
-    services.AddScoped<LaundryAPI.Services.IRefreshTokenService, LaundryAPI.Services.RefreshTokenService>();
+    // IJwtService/IRefreshTokenService: interface ở Application, impl đăng ký trong
+    // Infrastucture/Dependecies.cs (ConfigureInfraServices).
 
     var app = builder.Build();
 
-    // Migration khi startup + bootstrap SuperAdmin (thay thế RoleSeederService và
-    // các endpoint /UpdateMigrations, /CreateAdmin trước đây vốn public)
+    // Migration + seed role + bootstrap SuperAdmin — logic đặt ở Infrastructure (StartupInitializer).
     using (var scope = app.Services.CreateScope())
     {
-        var db = scope.ServiceProvider.GetRequiredService<LaundryDbContext>();
-        db.Database.Migrate();
-
-        var tenantDb = scope.ServiceProvider.GetRequiredService<AppTenantDbContext>();
-        tenantDb.Database.Migrate();
-
-        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
-        foreach (var roleName in new[]
-                 {
-                     Domain.Constants.Roles.SuperAdmin,
-                     Domain.Constants.Roles.UserRoot,
-                     Domain.Constants.Roles.Admin,
-                     Domain.Constants.Roles.Manager,
-                     Domain.Constants.Roles.Employee,
-                     Domain.Constants.Roles.Customer
-                 })
-        {
-            if (!await roleManager.RoleExistsAsync(roleName))
-                await roleManager.CreateAsync(new ApplicationRole { Name = roleName });
-        }
-
-        // Tạo SuperAdmin duy nhất lúc bootstrap từ cấu hình (bỏ qua nếu đã tồn tại).
-        // Không set Seed:SuperAdmin:* → bỏ qua (vẫn tạo được admin qua tenant seeder).
-        var adminEmail = configuration["Seed:SuperAdmin:Email"];
-        var adminPassword = configuration["Seed:SuperAdmin:Password"];
-        if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
-        {
-            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var admin = await userManager.FindByEmailAsync(adminEmail);
-            if (admin == null)
-            {
-                admin = new ApplicationUser
-                {
-                    UserName = adminEmail,
-                    Email = adminEmail,
-                    EmailConfirmed = true,
-                    Active = true,
-                    IsSuperAdmin = true,
-                    IsUserRoot = true
-                };
-                var createResult = await userManager.CreateAsync(admin, adminPassword);
-                if (!createResult.Succeeded)
-                    throw new InvalidOperationException(
-                        "Không tạo được SuperAdmin lúc bootstrap: "
-                        + string.Join("; ", createResult.Errors.Select(e => e.Description)));
-                await userManager.AddToRoleAsync(admin, Domain.Constants.Roles.SuperAdmin);
-            }
-        }
+        await StartupInitializer.InitializeDatabaseAsync(scope.ServiceProvider, configuration);
     }
 
     // Pipeline

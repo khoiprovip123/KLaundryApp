@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Application.Companies.Abstractions;
 using Domain.Entity;
 using MediatR;
@@ -21,7 +22,7 @@ namespace Application.Companies.Queries
 		{
 			var company = await _companyReadService.GetCompanyByIdAsync(request.Id, cancellationToken);
 			if (company == null)
-				throw new Exception("Company không tồn tại");
+				throw new UserFriendlyException("Company không tồn tại");
 			return company;
 		}
 	}

@@ -19,7 +19,6 @@ namespace Application.Partners.Commands
         public string? DistrictName { get; set; }
         public string? WardCode { get; set; }
         public string? WardName { get; set; }
-        public Guid? CompanyId { get; set; }
         public bool IsCustomer { get; set; } = true;
         public bool IsCompany { get; set; } = false;
     }
@@ -28,24 +27,16 @@ namespace Application.Partners.Commands
     {
         private readonly IPartnerService _partnerService;
         private readonly IIRSequenceService _sequenceService;
-        private readonly IWorkContext _workContext;
 
-        public CreatePartnerCommandHandle(IPartnerService partnerService, IIRSequenceService sequenceService, IWorkContext workContext)
+        public CreatePartnerCommandHandle(IPartnerService partnerService, IIRSequenceService sequenceService)
         {
             _partnerService = partnerService;
             _sequenceService = sequenceService;
-            _workContext = workContext;
         }
 
         public async Task<Unit> Handle(CreatePartnerCommand request, CancellationToken cancellationToken)
         {
-            var companyId = _workContext.CompanyId;
-            if (companyId == null)
-            {
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-            }
-
-            var partnerRef = await _sequenceService.GetNextRefAsync("Customer", companyId, cancellationToken);
+            var partnerRef = await _sequenceService.GetNextRefAsync("Customer", cancellationToken);
 
             // Tự động lấy 3 số cuối từ Phone nếu PhoneLastThreeDigits chưa được cung cấp
             var phoneLastThreeDigits = !string.IsNullOrEmpty(request.PhoneLastThreeDigits)
@@ -65,7 +56,7 @@ namespace Application.Partners.Commands
                 DistrictName = request.DistrictName,
                 WardCode = request.WardCode,
                 WardName = request.WardName,
-                CompanyId = companyId,
+                // CompanyId do write guard (TenantIsolationInterceptor) tự gán từ ITenantContext.
                 // Theo mô hình Odoo: customer chỉ là partner với cờ IsCustomer
                 IsCustomer = true,
                 IsCompany = request.IsCompany,

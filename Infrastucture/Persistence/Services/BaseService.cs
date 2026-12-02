@@ -1,57 +1,38 @@
-﻿// IMPLEMENTATION INFRASTRUCTURE — class này vốn nằm ở Domain/Service, đã dời sang Infrastructure.
-// Namespace giữ nguyên (Domain.Service) để không phải sửa using ở nơi gọi.
+﻿// Implementation persistence (EF) cho interface I*Service khai báo ở Domain.Service.
+using Domain.Service;
 using Domain.Entity;
 using Domain.Interfaces;
-using Domain.Specifications;
 using Infrastucture.Data;
 using Infrastucture.Interfaces;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
-using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Domain.Service
+namespace Infrastucture.Persistence.Services
 {
     public class BaseService<TEntity> : IBaseService<TEntity> where TEntity : BaseEntity
     {
         private readonly IAsyncRepository<TEntity> _repository;
-        protected readonly IHttpContextAccessor _httpContextAccessor;
+        protected readonly IWorkContext _workContext;
         protected readonly IDbContextProvider<LaundryDbContext> _dbContextProvider;
 
-        public BaseService(IAsyncRepository<TEntity> repository, IHttpContextAccessor httpContextAccessor, IDbContextProvider<LaundryDbContext> dbContextProvider)
+        public BaseService(IAsyncRepository<TEntity> repository, IWorkContext workContext, IDbContextProvider<LaundryDbContext> dbContextProvider)
         {
             _repository = repository;
-            _httpContextAccessor = httpContextAccessor;
+            _workContext = workContext;
             _dbContextProvider = dbContextProvider;
         }
 
         protected System.Threading.Tasks.Task<int> SaveChangesAsync()
             => _dbContextProvider.GetDbContext().SaveChangesAsync();
 
-        protected string UserId
-        {
-            get
-            {
-                if (_httpContextAccessor.HttpContext == null)
-                    return null;
+        protected string UserId => _workContext.IsAuthenticated ? _workContext.UserId : null;
 
-                if (!_httpContextAccessor.HttpContext.User.Identity?.IsAuthenticated ?? true)
-                    return null;
-
-                return _httpContextAccessor.HttpContext.User.FindFirst(ClaimTypes.NameIdentifier).Value;
-            }
-        }
-
-        protected T GetService<T>()
-        {
-            return (T)_httpContextAccessor.HttpContext?.RequestServices.GetService(typeof(T));
-        }
 
         public TEntity Create(TEntity entity)
         {
@@ -106,11 +87,6 @@ namespace Domain.Service
             await SaveChangesAsync();
         }
 
-        public Task<int> ExcuteSqlCommandAsync(string sql, params object[] parameters)
-        {
-            throw new NotImplementedException();
-        }
-
         public TEntity GetById(object id)
         {
             return _repository.GetById(id);
@@ -123,45 +99,14 @@ namespace Domain.Service
             return await _repository.GetByIdAsync(id);
         }
 
-        public EntityEntry<TEntity> GetEntry(TEntity entity)
-        {
-            throw new NotImplementedException();
-        }
-
-        public async Task<IEnumerable<TEntity>> GetList(IEnumerable<Guid> ids, int limit = 200)
-        {
-            var ids_distinct = ids.Distinct().ToList();
-
-            var offset = 0;
-            var sub_ids = ids_distinct.Skip(offset).Take(limit).ToList();
-            var res = new List<TEntity>();
-            while (sub_ids.Count > 0)
-            {
-                var items = await SearchQuery(x => sub_ids.Contains(x.Id)).ToListAsync();
-                res.AddRange(items);
-
-                offset += limit;
-                sub_ids = ids_distinct.Skip(offset).Take(limit).ToList();
-            }
-
-            return res;
-        }
-
-        public IQueryable<TEntity> SearchQuery(Expression<Func<TEntity, bool>> domain = null, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy = null, int offSet = 0, int limit = 0,
+        /// <summary>
+        /// Query tracked có filter — chỉ dùng nội bộ các service persistence (write side).
+        /// Không expose qua IBaseService để Application/API không chạm IQueryable.
+        /// </summary>
+        protected IQueryable<TEntity> SearchQuery(Expression<Func<TEntity, bool>> domain = null, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy = null, int offSet = 0, int limit = 0,
         bool isPagingEnabled = false)
         {
-            //CheckAccessRights(typeof(TEntity).Name, "Read");
-            ISpecification<TEntity> spec = new InitialSpecification<TEntity>(x => true);
-            
-            if (domain != null)
-                spec = new InitialSpecification<TEntity>(domain);
-
-            return _repository.SearchQuery(domain: spec.AsExpression(), orderBy: orderBy, offSet: offSet, limit: limit, isPagingEnabled: isPagingEnabled);
-        }
-
-        public IEnumerable<TEntity> SqlQuery(string sql, params object[] parameters)
-        {
-            throw new NotImplementedException();
+            return _repository.SearchQuery(domain: domain, orderBy: orderBy, offSet: offSet, limit: limit, isPagingEnabled: isPagingEnabled);
         }
 
         public void Update(TEntity entity)
@@ -184,7 +129,7 @@ namespace Domain.Service
                 foreach (var entity in entities)
                 {
                     entity.UpdateById = UserId;
-                    entity.LastUpdated = DateTime.Now;
+                    entity.LastUpdated = DateTime.UtcNow;
                 }
             }
 

@@ -8,20 +8,18 @@ namespace Application.Partners.Abstractions
 {
     /// <summary>
     /// Đọc dữ liệu khách hàng (query + projection DTO) từ tầng hạ tầng.
-    /// Mọi truy vấn luôn lọc theo companyId để đảm bảo cách ly tenant.
+    /// Cách ly tenant do global query filter theo CompanyId của DbContext đảm bảo.
     /// </summary>
     public interface IPartnerReadService
     {
         Task<PagedResult<PartnerDto>> GetPartnersAsync(
-            Guid companyId,
             int limit,
             int offset,
             string? search,
             CancellationToken cancellationToken);
 
-        /// <summary>Trả null khi không tồn tại hoặc không thuộc company.</summary>
+        /// <summary>Trả null khi không tồn tại hoặc không thuộc company hiện tại.</summary>
         Task<PartnerDto?> GetPartnerByIdAsync(
-            Guid companyId,
             Guid partnerId,
             CancellationToken cancellationToken);
     }

@@ -21,7 +21,6 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PagedResult<PaymentDto>> GetPaymentsAsync(
-            Guid companyId,
             int limit,
             int offset,
             Guid? orderId,
@@ -32,8 +31,7 @@ namespace Infrastucture.Queries
             CancellationToken cancellationToken)
         {
             var query = _dbContext.Payments
-                .AsNoTracking()
-                .Where(p => p.CompanyId == companyId);
+                .AsNoTracking();
 
             if (orderId.HasValue)
                 query = query.Where(p => p.PaymentOrders.Any(po => po.OrderId == orderId.Value));
@@ -99,13 +97,13 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PaymentDto?> GetPaymentByIdAsync(
-            Guid companyId,
             Guid paymentId,
             CancellationToken cancellationToken)
         {
+            // Global filter đã loại payment khác company → chỉ còn nhánh "không tồn tại".
             return await _dbContext.Payments
                 .AsNoTracking()
-                .Where(p => p.Id == paymentId && p.CompanyId == companyId)
+                .Where(p => p.Id == paymentId)
                 .Select(p => new PaymentDto
                 {
                     Id = p.Id,
@@ -127,15 +125,12 @@ namespace Infrastucture.Queries
         }
 
         public async Task<IEnumerable<PaymentDto>> GetOrderPaymentsAsync(
-            Guid companyId,
             Guid orderId,
             CancellationToken cancellationToken)
         {
             return await _dbContext.Set<PaymentOrder>()
                 .AsNoTracking()
-                .Where(x => x.OrderId == orderId
-                            && x.CompanyId == companyId
-                            && x.Payment.CompanyId == companyId)
+                .Where(x => x.OrderId == orderId)
                 .Select(x => new PaymentDto
                 {
                     PaymentId = x.PaymentId,

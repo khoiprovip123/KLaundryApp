@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Domain.Constants;
 using Domain.Interfaces;
 using MediatR;
@@ -30,7 +31,7 @@ namespace Application.Employees.Commands
         {
             var user = await _userManager.FindByIdAsync(request.Id.ToString());
             if (user == null)
-                throw new Exception("Không tìm thấy nhân viên");
+                throw new UserFriendlyException("Không tìm thấy nhân viên");
 
             // Kiểm tra quyền: SuperAdmin hoặc UserRoot của cùng company
             if (!_workContext.IsSuperAdmin)
@@ -50,7 +51,7 @@ namespace Application.Employees.Commands
             if (!updateResult.Succeeded)
             {
                 var errors = string.Join(", ", updateResult.Errors.Select(e => e.Description));
-                throw new Exception($"Không thể cập nhật nhân viên: {errors}");
+                throw new UserFriendlyException($"Không thể cập nhật nhân viên: {errors}");
             }
 
             return Unit.Value;

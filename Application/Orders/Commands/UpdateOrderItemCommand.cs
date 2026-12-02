@@ -23,36 +23,22 @@ namespace Application.Orders.Commands
         private readonly IOrderService _orderService;
         private readonly IAsyncRepository<OrderItem> _orderItemRepository;
 
-        private readonly IWorkContext _workContext;
-
         public UpdateOrderItemCommandHandler(
             IOrderService orderService,
-            IAsyncRepository<OrderItem> orderItemRepository,
-            IWorkContext workContext)
+            IAsyncRepository<OrderItem> orderItemRepository)
         {
             _orderService = orderService;
             _orderItemRepository = orderItemRepository;
-            _workContext = workContext;
         }
 
         public async Task<Unit> Handle(UpdateOrderItemCommand request, CancellationToken cancellationToken)
         {
-            // Lấy CompanyId từ WorkContext (fail-closed)
-            var companyId = _workContext.CompanyId;
-            if (companyId == null)
-            {
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-            }
-
             // Lấy OrderItem
             var orderItem = await _orderItemRepository.GetByIdAsync(request.OrderItemId);
 
             if (orderItem == null)
                 throw new UserFriendlyException("Chi tiết dịch vụ không tồn tại.", "ORDER_ITEM_NOT_FOUND");
 
-            // Kiểm tra quyền truy cập theo CompanyId
-            if (orderItem.CompanyId != companyId)
-                throw new UserFriendlyException("Bạn không có quyền cập nhật chi tiết dịch vụ này.", "ORDER_ITEM_ACCESS_DENIED");
             // Validate dữ liệu
             if (request.Quantity < 0)
                 throw new UserFriendlyException("Số lượng không được âm.", "INVALID_QUANTITY");

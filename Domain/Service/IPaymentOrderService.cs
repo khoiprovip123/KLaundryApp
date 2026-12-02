@@ -11,7 +11,6 @@ namespace Domain.Service
 {
     public interface IPaymentOrderService : IBaseService<PaymentOrder>
     {
-        void RollbackPayment(Order order, IEnumerable<PaymentOrder> paymentOrders);
     }
 }
 

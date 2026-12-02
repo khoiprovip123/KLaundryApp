@@ -1,6 +1,6 @@
 ﻿using System.Threading.Tasks;
 
-namespace Domain;
+namespace Domain.Interfaces;
 public interface ICatalogDbContextMigrationService
 {
     Task MigrationAsync();

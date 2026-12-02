@@ -1,8 +1,6 @@
 using System;
 using Application.DTOs;
 using Application.Partners.Abstractions;
-using Domain.Interfaces;
-using LHK.Share.Exceptions;
 using MediatR;
 
 namespace Application.Partners.Queries
@@ -17,22 +15,15 @@ namespace Application.Partners.Queries
     class GetPagePartnerQueryHandler : IRequestHandler<GetPagePartnerQuery, PagedResult<PartnerDto>>
     {
         private readonly IPartnerReadService _partnerReadService;
-        private readonly IWorkContext _workContext;
 
-        public GetPagePartnerQueryHandler(IPartnerReadService partnerReadService, IWorkContext workContext)
+        public GetPagePartnerQueryHandler(IPartnerReadService partnerReadService)
         {
             _partnerReadService = partnerReadService;
-            _workContext = workContext;
         }
 
         public async Task<PagedResult<PartnerDto>> Handle(GetPagePartnerQuery request, CancellationToken cancellationToken)
         {
-            var companyId = _workContext.CompanyId;
-            if (companyId == null)
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-
             return await _partnerReadService.GetPartnersAsync(
-                companyId.Value,
                 request.Limit,
                 request.Offset,
                 request.Search,

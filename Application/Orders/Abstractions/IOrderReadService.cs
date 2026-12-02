@@ -7,12 +7,11 @@ namespace Application.Orders.Abstractions
 {
     /// <summary>
     /// Đọc dữ liệu đơn hàng (query + projection DTO) từ tầng hạ tầng.
-    /// Mọi truy vấn luôn lọc theo companyId để đảm bảo cách ly tenant.
+    /// Cách ly tenant do global query filter của DbContext đảm bảo (fail-closed).
     /// </summary>
     public interface IOrderReadService
     {
         Task<PagedResult<OrderDto>> GetOrdersAsync(
-            Guid companyId,
             int limit,
             int offset,
             Guid? partnerId,
@@ -23,7 +22,6 @@ namespace Application.Orders.Abstractions
             CancellationToken cancellationToken);
 
         Task<OrderDto?> GetOrderByIdAsync(
-            Guid companyId,
             Guid orderId,
             CancellationToken cancellationToken);
 
@@ -34,7 +32,6 @@ namespace Application.Orders.Abstractions
         /// Trả null cho cả "không tồn tại" và "khác company" (không lộ tồn tại cross-tenant).
         /// </summary>
         Task<OrderPrintDto?> GetOrderPrintDataAsync(
-            Guid companyId,
             Guid orderId,
             CancellationToken cancellationToken);
     }

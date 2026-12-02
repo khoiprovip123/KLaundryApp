@@ -1,7 +1,8 @@
+using LHK.Share.Exceptions;
 using Domain.Service;
 using MediatR;
 
-namespace Domain.Services.Commands
+namespace Application.Services.Commands
 {
 	public class UpdateServiceCommand : IRequest<Unit>
 	{
@@ -27,7 +28,7 @@ namespace Domain.Services.Commands
 		public async Task<Unit> Handle(UpdateServiceCommand request, CancellationToken cancellationToken)
 		{
 			var service = await _serviceService.GetByIdAsync(request.Id);
-			if (service == null) throw new Exception("Dịch vụ không tồn tại");
+			if (service == null) throw new UserFriendlyException("Dịch vụ không tồn tại");
 
 			// Không cho phép sửa mã dịch vụ - UpdateDetails giữ nguyên DefaultCode
 			service.UpdateDetails(

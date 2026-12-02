@@ -19,14 +19,12 @@ namespace Infrastucture.Queries
         }
 
         public async Task<List<PrintTemplateDto>> GetPrintTemplatesAsync(
-            Guid companyId,
             string? templateType,
             CancellationToken cancellationToken)
         {
-            // Template của company + template global (CompanyId == null) dùng chung.
+            // Global query filter đã trả template của company hiện tại + template global (CompanyId == null).
             var query = _dbContext.PrintTemplates
-                .AsNoTracking()
-                .Where(t => t.CompanyId == companyId || t.CompanyId == null);
+                .AsNoTracking();
 
             if (!string.IsNullOrWhiteSpace(templateType))
             {
@@ -76,17 +74,15 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PrintTemplateDto?> GetActiveDefaultTemplateAsync(
-            Guid companyId,
             string templateType,
             CancellationToken cancellationToken)
         {
             // Cùng logic PrintTemplateService.GetActiveTemplateAsync: active, company ưu tiên trước global,
-            // rồi IsDefault desc. Template company + global (CompanyId == null) dùng chung.
+            // rồi IsDefault desc. Phạm vi company + global do global query filter đảm bảo.
             return await _dbContext.PrintTemplates
                 .AsNoTracking()
                 .Where(t => t.TemplateType == templateType
-                    && t.IsActive
-                    && (t.CompanyId == companyId || t.CompanyId == null))
+                    && t.IsActive)
                 .OrderByDescending(t => t.CompanyId.HasValue) // Ưu tiên template của company trước
                 .ThenByDescending(t => t.IsDefault)
                 .Select(t => new PrintTemplateDto

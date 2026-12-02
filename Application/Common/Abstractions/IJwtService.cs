@@ -1,7 +1,10 @@
 using Domain.Entity;
 
-namespace LaundryAPI.Services;
+namespace Application.Common.Abstractions;
 
+/// <summary>
+/// Cấp JWT cho luồng Admin/App. Implementation (sign key/issuer từ IConfiguration) ở Infrastructure.
+/// </summary>
 public interface IJwtService
 {
     string GenerateAdminToken(ApplicationUser user, List<string> permissions);

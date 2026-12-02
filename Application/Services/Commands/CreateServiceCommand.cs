@@ -6,7 +6,7 @@ using MediatR;
 using ServiceEntity = Domain.Entity.Service;
 using IServiceService = Domain.Service.IServiceService;
 
-namespace Domain.Services.Commands
+namespace Application.Services.Commands
 {
 	public class CreateServiceCommand : IRequest<Unit>
 	{
@@ -24,25 +24,17 @@ namespace Domain.Services.Commands
 	{
 		private readonly IServiceService _serviceService;
 		private readonly IIRSequenceService _sequenceService;
-		private readonly IWorkContext _workContext;
 
-		public CreateServiceCommandHandler(IServiceService serviceService, IIRSequenceService sequenceService, IWorkContext workContext)
+		public CreateServiceCommandHandler(IServiceService serviceService, IIRSequenceService sequenceService)
 		{
 			_serviceService = serviceService;
 			_sequenceService = sequenceService;
-			_workContext = workContext;
 		}
 
 		public async Task<Unit> Handle(CreateServiceCommand request, CancellationToken cancellationToken)
 		{
-			var companyId = _workContext.CompanyId;
-			if (companyId == null)
-			{
-				throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-			}
-
-			// Tự động sinh mã dịch vụ
-			var serviceCode = await _sequenceService.GetNextRefAsync("Service", companyId, cancellationToken);
+			// Tự động sinh mã dịch vụ (company lấy từ tenant context trong sequence service)
+			var serviceCode = await _sequenceService.GetNextRefAsync("Service", cancellationToken);
 
 			var service = new ServiceEntity
 			{
@@ -54,8 +46,8 @@ namespace Domain.Services.Commands
 				MinimumPrice = request.MinimumPrice,
 				Description = request.Description ?? string.Empty,
 				DefaultCode = serviceCode,
-				Active = request.Active,
-				CompanyId = companyId
+				Active = request.Active
+				// CompanyId do write guard (TenantIsolationInterceptor) tự gán từ ITenantContext.
 			};
 
 			await _serviceService.CreateAsync(service);

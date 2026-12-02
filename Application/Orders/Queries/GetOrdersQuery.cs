@@ -1,14 +1,12 @@
 using Application.DTOs;
 using Application.Orders.Abstractions;
-using Domain.Interfaces;
-using LHK.Share.Exceptions;
 using MediatR;
 
 namespace Application.Orders.Queries
 {
     public class GetOrdersQuery : IRequest<PagedResult<OrderDto>>
     {
-        // Giữ cho API contract; handler bỏ qua và dùng CompanyId từ work context.
+        // Giữ cho API contract; cách ly tenant do global query filter, không dùng giá trị này.
         public Guid CompanyId { get; set; }
         public int Limit { get; set; }
         public int Offset { get; set; }
@@ -22,22 +20,15 @@ namespace Application.Orders.Queries
     class GetOrdersQueryHandler : IRequestHandler<GetOrdersQuery, PagedResult<OrderDto>>
     {
         private readonly IOrderReadService _orderReadService;
-        private readonly IWorkContext _workContext;
 
-        public GetOrdersQueryHandler(IOrderReadService orderReadService, IWorkContext workContext)
+        public GetOrdersQueryHandler(IOrderReadService orderReadService)
         {
             _orderReadService = orderReadService;
-            _workContext = workContext;
         }
 
         public async Task<PagedResult<OrderDto>> Handle(GetOrdersQuery request, CancellationToken cancellationToken)
         {
-            var companyId = _workContext.CompanyId;
-            if (companyId == null)
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-
             return await _orderReadService.GetOrdersAsync(
-                companyId.Value,
                 request.Limit,
                 request.Offset,
                 request.PartnerId,

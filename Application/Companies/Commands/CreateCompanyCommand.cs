@@ -1,5 +1,6 @@
 ﻿using Domain.Constants;
 using Domain.Entity;
+using Domain.Interfaces;
 using Domain.Service;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -31,12 +32,14 @@ namespace Application.Companies.Commands
 		private readonly ICompanyService _companyService;
 		private readonly IPartnerService _partnerService;
 		private readonly IIRSequenceService _sequenceService;
-		public CreateCompanyCommandHandler(UserManager<ApplicationUser> userManager, ICompanyService companyService, IPartnerService partnerService, IIRSequenceService sequenceService)
+		private readonly ITenantScope _tenantScope;
+		public CreateCompanyCommandHandler(UserManager<ApplicationUser> userManager, ICompanyService companyService, IPartnerService partnerService, IIRSequenceService sequenceService, ITenantScope tenantScope)
 		{
 			_userManager = userManager;
 			_companyService = companyService;
 			_partnerService = partnerService;
 			_sequenceService = sequenceService;
+			_tenantScope = tenantScope;
 		}
 
 		public async Task<Unit> Handle(CreateCompanyCommand request, CancellationToken cancellationToken)
@@ -52,40 +55,43 @@ namespace Application.Companies.Commands
 			};
 			await _companyService.CreateAsync(company);
 
-			// Tạo partner đại diện cửa hàng (IsCompany = true)
-			var partnerRef = await _sequenceService.GetNextRefAsync("Company", company.Id, cancellationToken);
-					// Tạo user gốc cho cửa hàng (IsUserRoot = true nghĩa là UserRoot)
-			var user = new ApplicationUser()
+			// Provisioning cross-tenant (endpoint Admin đã authorize [RequireSuperAdmin]):
+			// mở tenant scope tường minh cho company mới — partner + sequence ghi theo company đó.
+			using (_tenantScope.Begin(company.Id))
 			{
-				UserName = request.UserName,
-				CompanyId = company.Id,
-				IsUserRoot = true, // Đánh dấu là chủ cửa hàng (UserRoot)
-				Active = true,
-				IsSuperAdmin = false
-			};
+				// Tạo partner đại diện cửa hàng (IsCompany = true)
+				var partnerRef = await _sequenceService.GetNextRefAsync("Company", company.Id, cancellationToken);
+						// Tạo user gốc cho cửa hàng (IsUserRoot = true nghĩa là UserRoot)
+				var user = new ApplicationUser()
+				{
+					UserName = request.UserName,
+					CompanyId = company.Id,
+					IsUserRoot = true, // Đánh dấu là chủ cửa hàng (UserRoot)
+					Active = true,
+					IsSuperAdmin = false
+				};
 
-			var partner = new Partner()
-			{
-				Active = request.IsActive,
-				Name = request.OwnerName,
-				NameNoSign = request.OwnerName,
-				IsCompany = true,
-				IsCustomer = false,
-				Phone = request.Phone,
-				CompanyId = company.Id,
-				Ref = partnerRef,
-				UserId = user.Id
-			};
+				var partner = new Partner()
+				{
+					Active = request.IsActive,
+					Name = request.OwnerName,
+					NameNoSign = request.OwnerName,
+					IsCompany = true,
+					IsCustomer = false,
+					Phone = request.Phone,
+					CompanyId = company.Id,
+					Ref = partnerRef,
+					UserId = user.Id
+				};
 
-	
+				var createResult = await _userManager.CreateAsync(user, request.Password);
+				await _partnerService.CreateAsync(partner);
 
-			var createResult = await _userManager.CreateAsync(user, request.Password);
-			await _partnerService.CreateAsync(partner);
-			
-			if (createResult.Succeeded)
-			{
-				// Gán role "UserRoot" cho chủ cửa hàng (IsUserRoot = true) - có toàn quyền
-				await _userManager.AddToRoleAsync(user, Domain.Constants.Roles.UserRoot);
+				if (createResult.Succeeded)
+				{
+					// Gán role "UserRoot" cho chủ cửa hàng (IsUserRoot = true) - có toàn quyền
+					await _userManager.AddToRoleAsync(user, Domain.Constants.Roles.UserRoot);
+				}
 			}
 
 			return Unit.Value;

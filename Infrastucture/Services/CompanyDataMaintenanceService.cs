@@ -20,13 +20,13 @@ namespace Infrastucture.Services
 
         public async Task DeleteCompanyDataAsync(Guid targetCompanyId, CancellationToken cancellationToken)
         {
-            // Cross-tenant maintenance: SuperAdmin không có company context nên bỏ global filter,
-            // nhưng mọi query đều giới hạn tường minh theo targetCompanyId.
+            // Cross-tenant maintenance: handler đã authorize và mở ITenantScope.Begin(targetCompanyId).
+            // Vì vậy global query filter đã giới hạn theo target company — không cần (và không được)
+            // bypass filter ở đây. Mọi query vẫn kèm predicate CompanyId tường minh để phòng thủ kép.
             // Giữ nguyên thứ tự xoá và tập entity như handler cũ.
 
             // 1. Payments trước (có FK đến Orders)
             var payments = await _dbContext.Payments
-                .IgnoreQueryFilters()
                 .Where(p => p.CompanyId == targetCompanyId)
                 .ToListAsync(cancellationToken);
             if (payments.Any())
@@ -37,7 +37,6 @@ namespace Infrastucture.Services
 
             // 2. Orders và OrderItems (OrderItems xoá cascade)
             var orders = await _dbContext.Orders
-                .IgnoreQueryFilters()
                 .Where(o => o.CompanyId == targetCompanyId)
                 .Include(o => o.OrderItems)
                 .ToListAsync(cancellationToken);
@@ -49,7 +48,6 @@ namespace Infrastucture.Services
 
             // 3. Partners
             var partners = await _dbContext.Partners
-                .IgnoreQueryFilters()
                 .Where(p => p.CompanyId == targetCompanyId)
                 .ToListAsync(cancellationToken);
             if (partners.Any())
@@ -60,7 +58,6 @@ namespace Infrastucture.Services
 
             // 4. Services
             var services = await _dbContext.Set<Service>()
-                .IgnoreQueryFilters()
                 .Where(s => s.CompanyId == targetCompanyId)
                 .ToListAsync(cancellationToken);
             if (services.Any())
@@ -71,7 +68,6 @@ namespace Infrastucture.Services
 
             // 5. PrintTemplates
             var printTemplates = await _dbContext.PrintTemplates
-                .IgnoreQueryFilters()
                 .Where(t => t.CompanyId == targetCompanyId)
                 .ToListAsync(cancellationToken);
             if (printTemplates.Any())
@@ -82,7 +78,6 @@ namespace Infrastucture.Services
 
             // 6. IRSequences
             var irSequences = await _dbContext.IRSequences
-                .IgnoreQueryFilters()
                 .Where(s => s.CompanyId == targetCompanyId)
                 .ToListAsync(cancellationToken);
             if (irSequences.Any())
@@ -93,7 +88,6 @@ namespace Infrastucture.Services
 
             // 7. EmployeePermissionGroups (liên kết với PermissionGroups của company)
             var permissionGroupIds = await _dbContext.PermissionGroups
-                .IgnoreQueryFilters()
                 .Where(pg => pg.CompanyId == targetCompanyId)
                 .Select(pg => pg.Id)
                 .ToListAsync(cancellationToken);
@@ -101,7 +95,6 @@ namespace Infrastucture.Services
             if (permissionGroupIds.Any())
             {
                 var employeePermissionGroups = await _dbContext.EmployeePermissionGroups
-                    .IgnoreQueryFilters()
                     .Where(epg => permissionGroupIds.Contains(epg.PermissionGroupId))
                     .ToListAsync(cancellationToken);
 
@@ -115,7 +108,6 @@ namespace Infrastucture.Services
 
             // 8. PermissionGroups
             var permissionGroups = await _dbContext.PermissionGroups
-                .IgnoreQueryFilters()
                 .Where(pg => pg.CompanyId == targetCompanyId)
                 .ToListAsync(cancellationToken);
             if (permissionGroups.Any())

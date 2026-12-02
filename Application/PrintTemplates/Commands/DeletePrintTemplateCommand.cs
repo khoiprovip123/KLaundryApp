@@ -1,4 +1,4 @@
-using Domain.Interfaces;
+using LHK.Share.Exceptions;
 using Domain.Service;
 using MediatR;
 using System;
@@ -15,28 +15,21 @@ namespace Application.PrintTemplates.Commands
     public class DeletePrintTemplateCommandHandler : IRequestHandler<DeletePrintTemplateCommand>
     {
         private readonly IPrintTemplateService _templateService;
-        private readonly IWorkContext _workContext;
 
         public DeletePrintTemplateCommandHandler(
-            IPrintTemplateService templateService,
-            IWorkContext workContext)
+            IPrintTemplateService templateService)
         {
             _templateService = templateService;
-            _workContext = workContext;
         }
 
         public async Task Handle(DeletePrintTemplateCommand request, CancellationToken cancellationToken)
         {
+            // GetByIdAsync đi qua repository có global query filter (company hiện tại + global).
+            // Sửa/xóa template global của company khác đã bị write guard (SaveChanges) chặn.
             var template = await _templateService.GetByIdAsync(request.Id);
             if (template == null)
             {
-                throw new Exception("Template không tồn tại.");
-            }
-
-            var companyId = _workContext?.CompanyId;
-            if (template.CompanyId != companyId)
-            {
-                throw new Exception("Không có quyền xóa template này.");
+                throw new UserFriendlyException("Template không tồn tại.");
             }
 
             await _templateService.DeleteAsync(template);

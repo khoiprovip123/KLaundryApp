@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Domain.Entity;
 using Domain.Interfaces;
 using Domain.Service;
@@ -38,17 +39,15 @@ namespace Application.PrintTemplates.Commands
 
         public async Task Handle(UpdatePrintTemplateCommand request, CancellationToken cancellationToken)
         {
+            // GetByIdAsync đi qua repository có global query filter (company hiện tại + global).
             var template = await _templateService.GetByIdAsync(request.Id);
             if (template == null)
             {
-                throw new Exception("Template không tồn tại.");
+                throw new UserFriendlyException("Template không tồn tại.");
             }
 
+            // CompanyId chỉ còn dùng để xác định phạm vi template default cùng loại (own vs global).
             var companyId = _workContext?.CompanyId;
-            if (template.CompanyId != companyId)
-            {
-                throw new Exception("Không có quyền chỉnh sửa template này.");
-            }
 
             // Nếu set làm default, bỏ default của các template khác cùng loại
             if (request.IsDefault && !template.IsDefault)

@@ -1,4 +1,4 @@
-using Domain.Interfaces;
+using LHK.Share.Exceptions;
 using Domain.Service;
 using MediatR;
 
@@ -16,32 +16,24 @@ namespace Application.PermissionGroups.Commands
     public class UpdatePermissionGroupCommandHandler : IRequestHandler<UpdatePermissionGroupCommand, Unit>
     {
         private readonly IPermissionGroupService _permissionGroupService;
-        private readonly IWorkContext _workContext;
 
-        public UpdatePermissionGroupCommandHandler(IPermissionGroupService permissionGroupService, IWorkContext workContext)
+        public UpdatePermissionGroupCommandHandler(IPermissionGroupService permissionGroupService)
         {
             _permissionGroupService = permissionGroupService;
-            _workContext = workContext;
         }
 
         public async Task<Unit> Handle(UpdatePermissionGroupCommand request, CancellationToken cancellationToken)
         {
+            // GetByIdAsync đi qua repository có global query filter → chỉ thấy nhóm của company hiện tại.
             var permissionGroup = await _permissionGroupService.GetByIdAsync(request.Id);
 
             if (permissionGroup == null)
-                throw new Exception("Không tìm thấy nhóm quyền");
-
-            // Kiểm tra quyền: SuperAdmin hoặc UserRoot của cùng company
-            if (!_workContext.IsSuperAdmin)
-            {
-                if (permissionGroup.CompanyId != _workContext.CompanyId)
-                    throw new UnauthorizedAccessException("Bạn không có quyền cập nhật nhóm quyền này");
-            }
+                throw new UserFriendlyException("Không tìm thấy nhóm quyền");
 
             // Kiểm tra tên nhóm quyền đã tồn tại chưa (trừ chính nó)
             var isExists = await _permissionGroupService.IsNameExistsAsync(request.Name, permissionGroup.CompanyId, request.Id);
             if (isExists)
-                throw new Exception("Tên nhóm quyền đã tồn tại trong công ty này");
+                throw new UserFriendlyException("Tên nhóm quyền đã tồn tại trong công ty này");
 
             // Cập nhật thông tin
             permissionGroup.UpdateDetails(request.Name, request.Description, request.Permissions, request.Active);

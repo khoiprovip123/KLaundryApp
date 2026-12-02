@@ -24,45 +24,32 @@ namespace Application.Payments.Commands
         private readonly IOrderService _orderService;
         private readonly IPartnerService _partnerService;
         private readonly IIRSequenceService _sequenceService;
-        private readonly IWorkContext _workContext;
         private readonly IAsyncRepository<Payment> _paymentRepository;
 
         public CreatePaymentCommandHandler(
             IOrderService orderService,
             IPartnerService partnerService,
             IIRSequenceService sequenceService,
-            IWorkContext workContext,
             IAsyncRepository<Payment> paymentRepository)
         {
             _orderService = orderService;
             _partnerService = partnerService;
             _sequenceService = sequenceService;
-            _workContext = workContext;
             _paymentRepository = paymentRepository;
         }
 
         public async Task<Guid> Handle(CreatePaymentCommand request, CancellationToken cancellationToken)
         {
-            var companyId = _workContext?.CompanyId;
-            if (companyId == null)
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-
             // Validate Order - Load với PaymentOrders để tính toán chính xác
             var order = await _orderService.GetWithDetailsAsync(request.OrderId, cancellationToken);
 
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
 
-            if (order.CompanyId != companyId)
-                throw new UserFriendlyException("Đơn hàng không thuộc cửa hàng này.", "ORDER_COMPANY_MISMATCH");
-
             // Validate Partner
             var partner = await _partnerService.GetByIdAsync(request.PartnerId);
             if (partner == null)
                 throw new UserFriendlyException("Khách hàng không tồn tại.", "PARTNER_NOT_FOUND");
-
-            if (partner.CompanyId != companyId)
-                throw new UserFriendlyException("Khách hàng không thuộc cửa hàng này.", "PARTNER_COMPANY_MISMATCH");
 
             // Validate số tiền thanh toán
             if (request.Amount <= 0)
@@ -79,14 +66,13 @@ namespace Application.Payments.Commands
             var amountAllocated = Math.Min(order.Residual, request.Amount);
 
             // Tạo mã thanh toán từ sequence
-            var paymentCode = await _sequenceService.GetNextRefAsync("Payment", companyId.Value);
+            var paymentCode = await _sequenceService.GetNextRefAsync("Payment", cancellationToken);
 
             // Tạo Payment
             var payment = new Payment
             {
                 PaymentCode = paymentCode,
                 Amount = request.Amount,
-                CompanyId = companyId,
                 PaymentMethod = request.PaymentMethod,
                 PartnerId = request.PartnerId,
                 PaymentDate = request.PaymentDate,
@@ -94,7 +80,7 @@ namespace Application.Payments.Commands
             };
 
             // Liên kết Payment với Order, tính lại số tiền và trạng thái thanh toán
-            order.ApplyPayment(payment, amountAllocated, companyId);
+            order.ApplyPayment(payment, amountAllocated);
 
             // Lưu Payment và cập nhật Order
             await _paymentRepository.InsertAsync(payment);

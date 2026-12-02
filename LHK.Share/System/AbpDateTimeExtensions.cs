@@ -10,7 +10,9 @@ public static class AbpDateTimeExtensions
 {
     public static DateTime AbsoluteBeginOfDate(this DateTime date)
     {
-        return new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, 0);
+        // Kind=Utc: giá trị này được đưa vào query so với cột timestamptz;
+        // Npgsql strict chỉ nhận Kind=Utc (Unspecified/Local sẽ throw).
+        return new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, 0, DateTimeKind.Utc);
     }
 
     public static DateTime AbsoluteBeginOfDate2(this DateTime date)
@@ -20,7 +22,7 @@ public static class AbpDateTimeExtensions
 
     public static DateTime AbsoluteEndOfDate(this DateTime date)
     {
-        return new DateTime(date.Year, date.Month, date.Day, 23, 59, 59, 999);
+        return new DateTime(date.Year, date.Month, date.Day, 23, 59, 59, 999, DateTimeKind.Utc);
     }
 
     public static DateTime AbsoluteEndOfDate2(this DateTime date)

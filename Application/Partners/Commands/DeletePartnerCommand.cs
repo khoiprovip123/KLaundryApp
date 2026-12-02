@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Domain.Service;
 using MediatR;
 
@@ -19,7 +20,7 @@ namespace Application.Partners.Commands
 		public async Task<Unit> Handle(DeletePartnerCommand request, CancellationToken cancellationToken)
 		{
 			var partner = await _partnerService.GetByIdAsync(request.Id);
-			if (partner == null) throw new Exception("Khách hàng không tồn tại");
+			if (partner == null) throw new UserFriendlyException("Khách hàng không tồn tại");
 
 			// Soft delete
 			partner.Deactivate();

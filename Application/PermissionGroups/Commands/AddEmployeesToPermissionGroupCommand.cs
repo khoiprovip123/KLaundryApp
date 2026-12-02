@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Domain.Interfaces;
 using Domain.Service;
 using MediatR;
@@ -26,17 +27,11 @@ namespace Application.PermissionGroups.Commands
 
         public async Task<Unit> Handle(AddEmployeesToPermissionGroupCommand request, CancellationToken cancellationToken)
         {
+            // GetByIdAsync đi qua repository có global query filter → chỉ thấy nhóm của company hiện tại.
             var permissionGroup = await _permissionGroupService.GetByIdAsync(request.PermissionGroupId);
 
             if (permissionGroup == null)
-                throw new Exception("Không tìm thấy nhóm quyền");
-
-            // Kiểm tra quyền: SuperAdmin hoặc UserRoot của cùng company
-            if (!_workContext.IsSuperAdmin)
-            {
-                if (permissionGroup.CompanyId != _workContext.CompanyId)
-                    throw new UnauthorizedAccessException("Bạn không có quyền thêm nhân viên vào nhóm quyền này");
-            }
+                throw new UserFriendlyException("Không tìm thấy nhóm quyền");
 
             // Kiểm tra nhân viên có thuộc cùng công ty không (nếu không phải SuperAdmin)
             if (!_workContext.IsSuperAdmin && permissionGroup.CompanyId.HasValue)
@@ -45,7 +40,7 @@ namespace Application.PermissionGroups.Commands
 
                 var invalidEmployees = employees.Where(e => e.CompanyId != permissionGroup.CompanyId).ToList();
                 if (invalidEmployees.Any())
-                    throw new Exception($"Các nhân viên không thuộc công ty này: {string.Join(", ", invalidEmployees.Select(e => e.UserName))}");
+                    throw new UserFriendlyException($"Các nhân viên không thuộc công ty này: {string.Join(", ", invalidEmployees.Select(e => e.UserName))}");
             }
 
             // Thêm các nhân viên vào nhóm quyền

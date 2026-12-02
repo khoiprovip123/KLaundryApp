@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Application.DTOs;
 using Application.Services.Abstractions;
 using Domain.Entity;
-using Domain.Services.Queries;
+using Application.Services.Queries;
 using Infrastucture.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,15 +20,14 @@ namespace Infrastucture.Queries
         }
 
         public async Task<PagedResult<ServiceDto>> GetServicesAsync(
-            Guid companyId,
             int limit,
             int offset,
             string? search,
             CancellationToken cancellationToken)
         {
+            // Company scoping do global query filter của DbContext áp dụng.
             var services = _dbContext.Set<Service>()
-                .AsNoTracking()
-                .Where(s => s.CompanyId == companyId);
+                .AsNoTracking();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -67,14 +66,13 @@ namespace Infrastucture.Queries
         }
 
         public async Task<ServiceDto?> GetServiceByIdAsync(
-            Guid companyId,
             Guid serviceId,
             CancellationToken cancellationToken)
         {
-            // Trả null cho cả "không tồn tại" và "khác company" để không lộ tồn tại cross-tenant.
+            // Trả null cho cả "không tồn tại" và "khác company" (global query filter) để không lộ tồn tại cross-tenant.
             return await _dbContext.Set<Service>()
                 .AsNoTracking()
-                .Where(s => s.Id == serviceId && s.CompanyId == companyId)
+                .Where(s => s.Id == serviceId)
                 .Select(s => new ServiceDto
                 {
                     Id = s.Id,

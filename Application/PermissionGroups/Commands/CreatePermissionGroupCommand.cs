@@ -1,3 +1,4 @@
+using LHK.Share.Exceptions;
 using Domain.Entity;
 using Domain.Interfaces;
 using Domain.Service;
@@ -18,11 +19,13 @@ namespace Application.PermissionGroups.Commands
     {
         private readonly IPermissionGroupService _permissionGroupService;
         private readonly IWorkContext _workContext;
+        private readonly ITenantScope _tenantScope;
 
-        public CreatePermissionGroupCommandHandler(IPermissionGroupService permissionGroupService, IWorkContext workContext)
+        public CreatePermissionGroupCommandHandler(IPermissionGroupService permissionGroupService, IWorkContext workContext, ITenantScope tenantScope)
         {
             _permissionGroupService = permissionGroupService;
             _workContext = workContext;
+            _tenantScope = tenantScope;
         }
 
         public async Task<Guid> Handle(CreatePermissionGroupCommand request, CancellationToken cancellationToken)
@@ -36,24 +39,32 @@ namespace Application.PermissionGroups.Commands
                     throw new UnauthorizedAccessException("Bạn không thuộc về một cửa hàng");
             }
 
-            // Kiểm tra tên nhóm quyền đã tồn tại chưa trong cùng công ty
-            var isExists = await _permissionGroupService.IsNameExistsAsync(request.Name, companyId);
-            if (isExists)
-                throw new Exception("Tên nhóm quyền đã tồn tại trong công ty này");
+            if (!companyId.HasValue)
+                throw new UnauthorizedAccessException("Không xác định được cửa hàng cho nhóm quyền.");
 
-            // Tạo nhóm quyền mới
-            var permissionGroup = new PermissionGroup
+            // Authorize đã xong ở đây; mở tenant scope tường minh cho target company
+            // (SuperAdmin không có claim company → cần scope để query + ghi company-owned).
+            using (_tenantScope.Begin(companyId.Value))
             {
-                Name = request.Name,
-                Description = request.Description,
-                CompanyId = companyId,
-                Permissions = new PermissionList { Items = request.Permissions ?? new List<string>() },
-                Active = request.Active
-            };
+                // Kiểm tra tên nhóm quyền đã tồn tại chưa trong cùng công ty
+                var isExists = await _permissionGroupService.IsNameExistsAsync(request.Name, companyId);
+                if (isExists)
+                    throw new UserFriendlyException("Tên nhóm quyền đã tồn tại trong công ty này");
 
-            await _permissionGroupService.CreateAsync(permissionGroup);
+                // Tạo nhóm quyền mới
+                var permissionGroup = new PermissionGroup
+                {
+                    Name = request.Name,
+                    Description = request.Description,
+                    CompanyId = companyId,
+                    Permissions = new PermissionList { Items = request.Permissions ?? new List<string>() },
+                    Active = request.Active
+                };
 
-            return permissionGroup.Id;
+                await _permissionGroupService.CreateAsync(permissionGroup);
+
+                return permissionGroup.Id;
+            }
         }
     }
 }

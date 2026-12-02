@@ -1,4 +1,4 @@
-using Domain.Interfaces;
+using Domain.Constants;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
@@ -10,6 +10,7 @@ namespace Application.Orders.Commands
 {
     public class DeleteOrderCommand : IRequest<Unit>
     {
+        // Giữ cho API contract; cách ly tenant do global query filter, không dùng giá trị này.
         public Guid CompanyId { get; set; }
         public Guid Id { get; set; }
     }
@@ -17,34 +18,23 @@ namespace Application.Orders.Commands
     public class DeleteOrderCommandHandler : IRequestHandler<DeleteOrderCommand, Unit>
     {
         private readonly IOrderService _orderService;
-        private readonly IWorkContext _workContext;
 
         public DeleteOrderCommandHandler(
-            IOrderService orderService,
-            IWorkContext workContext)
+            IOrderService orderService)
         {
             _orderService = orderService;
-            _workContext = workContext;
         }
 
         public async Task<Unit> Handle(DeleteOrderCommand request, CancellationToken cancellationToken)
         {
-            var companyId = _workContext.CompanyId;
-            if (companyId == null)
-                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
-
             // Lấy đơn hàng
             var order = await _orderService.GetByIdAsync(request.Id);
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
 
-            // Kiểm tra quyền truy cập theo CompanyId
-            if (order.CompanyId != companyId)
-                throw new UserFriendlyException("Bạn không có quyền xóa đơn hàng này.", "ORDER_ACCESS_DENIED");
-
             // Kiểm tra trạng thái thanh toán - chỉ cho phép xóa nếu chưa thanh toán
-            if (order.PaymentStatus != null && 
-                (order.PaymentStatus.Equals("Paid", StringComparison.OrdinalIgnoreCase) || 
+            if (order.PaymentStatus != null &&
+                (order.PaymentStatus.Equals(PaymentStatus.Paid, StringComparison.OrdinalIgnoreCase) ||
                  order.PaymentStatus.Equals("Đã thanh toán", StringComparison.OrdinalIgnoreCase)))
             {
                 throw new UserFriendlyException("Không thể xóa đơn hàng đã thanh toán.", "ORDER_ALREADY_PAID");

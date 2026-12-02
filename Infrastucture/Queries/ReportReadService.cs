@@ -19,7 +19,6 @@ namespace Infrastucture.Queries
         }
 
         public async Task<RevenueReportDto> GetRevenueReportAsync(
-            Guid companyId,
             DateTime dateFrom,
             DateTime dateTo,
             bool includeByService,
@@ -36,11 +35,11 @@ namespace Infrastucture.Queries
             var from = dateFrom.AbsoluteBeginOfDate();
             var toExclusive = dateTo.AddDays(1).AbsoluteBeginOfDate();
 
-            // Nguồn doanh thu: đơn hàng trong kỳ. Tenant filter áp ngay trên câu query
-            // trước khi group/sum để không lọt dữ liệu company khác.
+            // Nguồn doanh thu: đơn hàng trong kỳ. Tenant filter (global query filter)
+            // áp ngay trên câu query trước khi group/sum để không lọt dữ liệu company khác.
             var orders = _dbContext.Orders
                 .AsNoTracking()
-                .Where(o => o.CompanyId == companyId && o.DateCreated >= from && o.DateCreated < toExclusive);
+                .Where(o => o.DateCreated >= from && o.DateCreated < toExclusive);
 
             report.TotalOrders = await orders.CountAsync(cancellationToken);
             report.TotalRevenue = await orders.SumAsync(o => (decimal?)o.TotalPrice, cancellationToken) ?? 0m;
