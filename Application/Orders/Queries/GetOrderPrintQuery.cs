@@ -1,10 +1,9 @@
 using Application.DTOs;
+using Application.Orders.Abstractions;
 using Domain.Interfaces;
-using Domain.Service;
+using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -19,28 +18,30 @@ namespace Application.Orders.Queries
 
     public class GetOrderPrintQueryHandler : IRequestHandler<GetOrderPrintQuery, OrderPrintDto>
     {
-        private readonly IOrderService _orderService;
-        private readonly IPaymentService _paymentService;
-        private readonly ICompanyService _companyService;
+        private readonly IOrderReadService _orderReadService;
         private readonly IWorkContext _workContext;
 
         public GetOrderPrintQueryHandler(
-            IOrderService orderService,
-            IPaymentService paymentService,
-            ICompanyService companyService,
+            IOrderReadService orderReadService,
             IWorkContext workContext)
         {
-            _orderService = orderService;
-            _paymentService = paymentService;
-            _companyService = companyService;
+            _orderReadService = orderReadService;
             _workContext = workContext;
         }
 
         public async Task<OrderPrintDto> Handle(GetOrderPrintQuery request, CancellationToken cancellationToken)
         {
-            var result = new OrderPrintDto();
-            return result;
+            // Fail-closed theo cửa hàng trong token (IWorkContext); bỏ qua request.CompanyId.
+            var companyId = _workContext?.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
+
+            var data = await _orderReadService.GetOrderPrintDataAsync(companyId.Value, request.OrderId, cancellationToken);
+            if (data == null)
+                throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
+
+            data.PrintType = request.PrintType;
+            return data;
         }
     }
 }
-

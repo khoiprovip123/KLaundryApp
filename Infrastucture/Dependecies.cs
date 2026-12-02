@@ -1,9 +1,23 @@
+using Application.Companies.Abstractions;
+using Application.Dashboard.Abstractions;
+using Application.Employees.Abstractions;
+using Application.Orders.Abstractions;
+using Application.Partners.Abstractions;
+using Application.Payments.Abstractions;
+using Application.PermissionGroups.Abstractions;
+using Application.PrintTemplates.Abstractions;
+using Application.Reports.Abstractions;
+using Application.Services.Abstractions;
 using Domain;
 using Domain.Interfaces;
+using Domain.Service;
 using Infrastucture.Data;
+using Infrastucture.EventBus;
 using Infrastucture.MultiTenancy;
 using Infrastucture.Persistence;
+using Infrastucture.Queries;
 using Infrastucture.Repository;
+using Infrastucture.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +30,47 @@ namespace Infrastucture
         {
             services.AddScoped(typeof(IAsyncRepository<>), typeof(EfRepository<>));
             services.AddScoped<ICatalogDbContextMigrationService, LaundryDbContextMigrationService>();
+
+            // Write-side services — impl dời từ Domain/Service sang đây
+            // (Infrastucture/Persistence/Services, namespace vẫn là Domain.Service).
+            services.AddScoped<IPartnerService, PartnerService>();
+            services.AddScoped<ICompanyService, CompanyService>();
+            services.AddScoped<IIRSequenceService, IRSequenceService>();
+            services.AddScoped<IServiceService, ServiceService>();
+            services.AddScoped<IPermissionGroupService, PermissionGroupService>();
+            services.AddScoped<IOrderService, OrderService>();
+            services.AddScoped<IPaymentService, PaymentService>();
+            services.AddScoped<IPrintTemplateService, PrintTemplateService>();
+            services.AddScoped<IPaymentOrderService, PaymentOrderService>();
+
+            // Đăng ký WorkContext để quản lý IServiceProvider và ICurrentUser (impl ở Domain.Service)
+            services.AddScoped<IWorkContext, WorkContext>();
+
+            // ─── Kafka EventBus (Infrastucture/EventBus) ─────────────────────────
+            services.AddKafkaEventBus(registry =>
+            {
+                // Đăng ký tất cả event types cần xử lý.
+                // Thêm dòng registry.Register<XxxEvent>() khi có event mới.
+                registry.Register<UserCreatedEvent>();
+            });
+
+            // Read services (CQRS read side) — interface ở Application, impl EF ở Infrastructure.
+            services.AddScoped<IOrderReadService, OrderReadService>();
+            services.AddScoped<IPaymentReadService, PaymentReadService>();
+            services.AddScoped<IPartnerReadService, PartnerReadService>();
+            services.AddScoped<IServiceReadService, ServiceReadService>();
+            services.AddScoped<IEmployeeReadService, EmployeeReadService>();
+            services.AddScoped<IPermissionGroupReadService, PermissionGroupReadService>();
+            services.AddScoped<ICompanyReadService, CompanyReadService>();
+            services.AddScoped<IPrintTemplateReadService, PrintTemplateReadService>();
+            services.AddScoped<IDashboardReadService, DashboardReadService>();
+            services.AddScoped<IReportReadService, ReportReadService>();
+            services.AddScoped<ICompanyDataMaintenanceService, CompanyDataMaintenanceService>();
+            services.AddScoped<IOrderPrintRenderer, Rendering.OrderPrintRenderer>();
+            services.AddScoped<Application.Common.Abstractions.IExcelExportService, Rendering.ExcelExportService>();
+
+            // MédiatR handlers chuyển về Infrastructure (vd. CreateTenantCommand) cần được scan.
+            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(MultiTenancy.CreateTenantCommand).Assembly));
 
             services.AddMultiTenancy(configuration!);
         }
@@ -83,6 +138,36 @@ namespace Infrastucture
 
             // 4. TenantStore — load tenant từ AppTenantDbContext theo subdomain/header/querystring
             services.AddScoped<TenantStore>();
+
+            return services;
+        }
+
+        /// <summary>
+        /// Extension method đăng ký toàn bộ Kafka EventBus infrastructure:
+        /// Registry, Dispatcher, Producer (IEventBus), Consumer (BackgroundService) và Handlers.
+        /// (Dời từ Domain/Dependecies.cs — đã xoá file đó.)
+        /// </summary>
+        private static IServiceCollection AddKafkaEventBus(
+            this IServiceCollection services,
+            Action<KafkaEventRegistry> configureRegistry)
+        {
+            // 1. Registry - Singleton: bảng ánh xạ EventName -> Type, không thay đổi sau startup
+            var registry = new KafkaEventRegistry();
+            configureRegistry(registry);
+            services.AddSingleton(registry);
+
+            // 2. EventDispatcher - Singleton: tạo scope bên trong mỗi lần dispatch
+            services.AddSingleton<EventDispatcher>();
+
+            // 3. IEventBus (Producer) - Singleton: IProducer của Confluent.Kafka là thread-safe
+            services.AddSingleton<IEventBus, KafkaEventBus>();
+
+            // 4. Consumer - BackgroundService chạy suốt vòng đời app
+            services.AddHostedService<KafkaConsumerService>();
+
+            // 5. Handlers - Scoped để có thể inject DbContext, repository, v.v.
+            services.AddScoped<IEventHandler<UserCreatedEvent>, UserCreatedEventHandler>();
+            // TODO: đăng ký handler mới ở đây khi thêm event mới
 
             return services;
         }

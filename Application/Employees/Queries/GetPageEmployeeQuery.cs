@@ -1,9 +1,8 @@
 using Application.DTOs;
+using Application.Employees.Abstractions;
 using Domain.Interfaces;
+using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Domain.Entity;
 
 namespace Application.Employees.Queries
 {
@@ -11,77 +10,37 @@ namespace Application.Employees.Queries
     {
         public int Limit { get; set; } = 10;
         public int Offset { get; set; } = 0;
-        public Guid? CompanyId { get; set; } // Filter theo company
+
+        // Giữ cho API contract; handler bỏ qua và dùng CompanyId từ work context.
+        public Guid? CompanyId { get; set; }
+
+        public string? Search { get; set; }
     }
 
     public class GetPageEmployeeQueryHandler : IRequestHandler<GetPageEmployeeQuery, PagedResult<EmployeeDto>>
     {
-        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IEmployeeReadService _employeeReadService;
         private readonly IWorkContext _workContext;
 
-        public GetPageEmployeeQueryHandler(UserManager<ApplicationUser> userManager, IWorkContext workContext)
+        public GetPageEmployeeQueryHandler(IEmployeeReadService employeeReadService, IWorkContext workContext)
         {
-            _userManager = userManager;
+            _employeeReadService = employeeReadService;
             _workContext = workContext;
         }
 
         public async Task<PagedResult<EmployeeDto>> Handle(GetPageEmployeeQuery request, CancellationToken cancellationToken)
         {
-            var query = _userManager.Users.AsQueryable();
+            // Fail-closed: app token phải mang company; không tin CompanyId do client gửi lên.
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
-            // SuperAdmin có thể xem tất cả, nhưng nếu có CompanyId filter thì filter theo đó
-            // UserRoot chỉ xem nhân viên của company mình.
-            // ApplicationUser không có global filter (cần cho login) nên phải filter tường minh,
-            // và KHÔNG tin CompanyId do client gửi lên.
-            if (!_workContext.IsSuperAdmin)
-            {
-                var companyId = _workContext.CompanyId;
-                if (!companyId.HasValue)
-                    return new PagedResult<EmployeeDto>(0, request.Offset, request.Limit);
-
-                query = query.Where(u => u.CompanyId == companyId.Value);
-            }
-            else if (request.CompanyId.HasValue)
-            {
-                query = query.Where(u => u.CompanyId == request.CompanyId.Value);
-            }
-
-            // Loại bỏ SuperAdmin và chỉ lấy nhân viên (không phải IsUserRoot)
-            query = query.Where(u => !u.IsSuperAdmin && !u.IsUserRoot);
-
-            var totalItems = await query.CountAsync(cancellationToken);
-
-            var users = await query
-                .Include(u => u.Company)
-                .AsNoTracking()
-                .OrderByDescending(u => u.UserName)
-                .Skip(request.Offset)
-                .Take(request.Limit)
-                .ToListAsync(cancellationToken);
-
-            var items = new List<EmployeeDto>();
-            foreach (var user in users)
-            {
-                var roles = await _userManager.GetRolesAsync(user);
-                items.Add(new EmployeeDto
-                {
-                    Id = user.Id,
-                    UserName = user.UserName ?? string.Empty,
-                    Email = user.Email ?? string.Empty,
-                    PhoneNumber = user.PhoneNumber ?? string.Empty,
-                    CompanyId = user.CompanyId,
-                    CompanyName = user.Company?.CompanyName ?? string.Empty,
-                    IsUserRoot = user.IsUserRoot,
-                    Active = user.Active,
-                    Roles = roles.ToList()
-                });
-            }
-
-            return new PagedResult<EmployeeDto>(totalItems, request.Offset, request.Limit)
-            {
-                Items = items
-            };
+            return await _employeeReadService.GetEmployeesAsync(
+                companyId.Value,
+                request.Limit,
+                request.Offset,
+                request.Search,
+                cancellationToken);
         }
     }
 }
-

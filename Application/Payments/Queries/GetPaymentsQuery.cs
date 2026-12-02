@@ -1,15 +1,11 @@
-using Application.DTOs;
-using Domain.Entity;
-using Domain.Interfaces;
-using Domain.Service;
-using MediatR;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
+using Application.DTOs;
+using Application.Payments.Abstractions;
+using Domain.Interfaces;
+using LHK.Share.Exceptions;
+using MediatR;
 
 namespace Application.Payments.Queries
 {
@@ -26,36 +22,32 @@ namespace Application.Payments.Queries
 
     class GetPaymentsQueryHandler : IRequestHandler<GetPaymentsQuery, PagedResult<PaymentDto>>
     {
-        private readonly IHttpContextAccessor _httpContextAccessor;
-        private readonly IPaymentService _paymentService;
-        private readonly IWorkContext? _workContext;
+        private readonly IPaymentReadService _paymentReadService;
+        private readonly IWorkContext _workContext;
 
-        public GetPaymentsQueryHandler(IHttpContextAccessor httpContextAccessor, IPaymentService paymentService, IWorkContext? workContext = null, IRepository<PaymentOrder> paymentOrder = null)
+        public GetPaymentsQueryHandler(IPaymentReadService paymentReadService, IWorkContext workContext)
         {
-            _httpContextAccessor = httpContextAccessor;
-            _paymentService = paymentService;
+            _paymentReadService = paymentReadService;
             _workContext = workContext;
         }
 
         public async Task<PagedResult<PaymentDto>> Handle(GetPaymentsQuery request, CancellationToken cancellationToken)
         {
+            // Fail-closed: chỉ trả thanh toán của cửa hàng trong token, không tin CompanyId từ client.
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
-            var paymentOrder = await _paymentService.SearchQuery(x => x.PartnerId == request.PartnerId).Select(x => new PaymentDto
-            {
-                PartnerId = x.PartnerId,
-                Amount = x.Amount,
-                PaymentMethod = x.PaymentMethod,
-                PaymentDate = x.PaymentDate,
-                Note = x.Note,
-                PaymentCode = x.PaymentCode,
-                DateCreated = x.DateCreated,
-            }).ToListAsync();
-
-            return new PagedResult<PaymentDto>(5, request.Offset, request.Limit)
-            {
-                Items = paymentOrder
-            };
+            return await _paymentReadService.GetPaymentsAsync(
+                companyId.Value,
+                request.Limit,
+                request.Offset,
+                request.OrderId,
+                request.PartnerId,
+                request.Search,
+                request.DateFrom,
+                request.DateTo,
+                cancellationToken);
         }
     }
 }
-

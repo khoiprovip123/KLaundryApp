@@ -37,27 +37,27 @@ export type UpdateEmployeeRequest = {
 };
 
 export const getEmployees = async (query: GetEmployeesQuery) => {
-	const { data } = await http.get<PagedResult<EmployeeDto>>('/employees', {
+	const { data } = await http.get<PagedResult<EmployeeDto>>('/app/employees', {
 		params: query,
 	});
 	return data;
 };
 
 export const getEmployeeById = async (id: string) => {
-	const { data } = await http.get<EmployeeDto>(`/employees/${id}`);
+	const { data } = await http.get<EmployeeDto>(`/app/employees/${id}`);
 	return data;
 };
 
 export const createEmployee = async (payload: CreateEmployeeRequest) => {
-	const { data } = await http.post<{ id: string }>('/employees', payload);
+	const { data } = await http.post<{ id: string }>('/app/employees', payload);
 	return data;
 };
 
 export const updateEmployee = async (id: string, payload: UpdateEmployeeRequest) => {
-	await http.put(`/employees/${id}`, payload);
+	await http.put(`/app/employees/${id}`, payload);
 };
 
 export const deleteEmployee = async (id: string) => {
-	await http.delete(`/employees/${id}`);
+	await http.delete(`/app/employees/${id}`);
 };
 

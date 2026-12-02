@@ -1,6 +1,7 @@
-using Domain.Services.Queries;
+using System;
+using Application.Services.Abstractions;
 using Domain.Interfaces;
-using Domain.Service;
+using LHK.Share.Exceptions;
 using MediatR;
 
 namespace Domain.Services.Queries
@@ -12,44 +13,28 @@ namespace Domain.Services.Queries
 
 	class GetServiceByIdQueryHandler : IRequestHandler<GetServiceByIdQuery, ServiceDto>
 	{
-		private readonly IServiceService _serviceService;
+		private readonly IServiceReadService _serviceReadService;
 		private readonly IWorkContext _workContext;
-		
-		public GetServiceByIdQueryHandler(IServiceService serviceService, IWorkContext workContext = null)
+
+		public GetServiceByIdQueryHandler(IServiceReadService serviceReadService, IWorkContext workContext)
 		{
-			_serviceService = serviceService;
+			_serviceReadService = serviceReadService;
 			_workContext = workContext;
 		}
 
 		public async Task<ServiceDto> Handle(GetServiceByIdQuery request, CancellationToken cancellationToken)
 		{
-			var service = await _serviceService.GetByIdAsync(request.Id);
-			
+			var companyId = _workContext.CompanyId;
+			if (companyId == null)
+				throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
+
+			var service = await _serviceReadService.GetServiceByIdAsync(companyId.Value, request.Id, cancellationToken);
+
+			// Service đã lọc theo company; service khác company cũng trả null nên chỉ còn nhánh NOT_FOUND.
 			if (service == null)
-				throw new Exception("Dịch vụ không tồn tại");
+				throw new UserFriendlyException("Dịch vụ không tồn tại", "SERVICE_NOT_FOUND");
 
-			// Kiểm tra CompanyId để đảm bảo user chỉ có thể lấy service thuộc company của họ
-			var companyId = _workContext?.CompanyId;
-			if (companyId != null && !_workContext.IsSuperAdmin)
-			{
-				if (service.CompanyId != companyId)
-					throw new UnauthorizedAccessException("Bạn không có quyền truy cập dịch vụ này");
-			}
-
-			return new ServiceDto
-			{
-				Id = service.Id,
-				Name = service.Name,
-				UnitPrice = service.UnitPrice,
-				UnitOfMeasure = service.UnitOfMeasure,
-				IsWeightBased = service.IsWeightBased,
-				MinimumWeight = service.MinimumWeight,
-				MinimumPrice = service.MinimumPrice,
-				Description = service.Description,
-				DefaultCode = service.DefaultCode,
-				Active = service.Active
-			};
+			return service;
 		}
 	}
 }
-

@@ -26,12 +26,12 @@ export type PagedResult<T> = {
 };
 
 export const getCustomers = async (params: { limit: number; offset: number; search?: string }) => {
-	const { data } = await httpGet<PagedResult<CustomerDto>>('/partners', { params });
+	const { data } = await httpGet<PagedResult<CustomerDto>>('/app/customers', { params });
 	return data;
 };
 
 export const getCustomerById = async (id: string) => {
-	const { data } = await httpGet<CustomerDto>(`/partners/${id}`);
+	const { data } = await httpGet<CustomerDto>(`/app/customers/${id}`);
 	return data;
 };
 
@@ -51,7 +51,7 @@ export type CreateCustomerRequest = {
 };
 
 export const createCustomer = async (payload: CreateCustomerRequest) => {
-	await httpPost('/partners', { ...payload, isCompany: false });
+	await httpPost('/app/customers', { ...payload, isCompany: false });
 };
 
 export type UpdateCustomerRequest = {
@@ -70,11 +70,11 @@ export type UpdateCustomerRequest = {
 };
 
 export const updateCustomer = async (id: string, payload: UpdateCustomerRequest) => {
-	await httpPut(`/partners/${id}`, payload);
+	await httpPut(`/app/customers/${id}`, payload);
 };
 
 export const deleteCustomer = async (id: string) => {
-	await httpDelete(`/partners/${id}`);
+	await httpDelete(`/app/customers/${id}`);
 };
 
 

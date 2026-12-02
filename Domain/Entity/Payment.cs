@@ -18,5 +18,16 @@ namespace Domain.Entity
         public string? Note { get; set; }
         public string PaymentCode { get; set; } = string.Empty;
         public ICollection<PaymentOrder> PaymentOrders { get; set; } = new List<PaymentOrder>();
+
+        public void MarkCancelled(string? reason, DateTime now)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                return;
+            }
+
+            var currentNote = string.IsNullOrWhiteSpace(Note) ? "" : Note + "\n";
+            Note = $"{currentNote}[Hủy: {now:yyyy-MM-dd HH:mm:ss}] {reason}";
+        }
     }
 }

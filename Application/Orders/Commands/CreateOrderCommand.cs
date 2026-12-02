@@ -4,8 +4,6 @@ using Domain.Interfaces;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -37,31 +35,30 @@ namespace Application.Orders.Commands
     {
         private readonly IOrderService _orderService;
         private readonly IPartnerService _partnerService;
-        private readonly IServiceService _serviceService;
+        private readonly IAsyncRepository<Service> _serviceRepository;
         private readonly IIRSequenceService _sequenceService;
-        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IWorkContext _workContext;
 
         public CreateOrderCommandHandler(
             IOrderService orderService,
             IPartnerService partnerService,
-            IServiceService serviceService,
+            IAsyncRepository<Service> serviceRepository,
             IIRSequenceService sequenceService,
-            IHttpContextAccessor httpContextAccessor,
             IWorkContext workContext)
         {
             _orderService = orderService;
             _partnerService = partnerService;
-            _serviceService = serviceService;
+            _serviceRepository = serviceRepository;
             _sequenceService = sequenceService;
-            _httpContextAccessor = httpContextAccessor;
             _workContext = workContext;
         }
 
         public async Task<Guid> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
         {
-            // Sử dụng CompanyId từ request
-            var companyId = request.CompanyId;
+            // Lấy CompanyId từ người dùng hiện tại (fail-closed)
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
             // Validate Partner
             var partner = await _partnerService.GetByIdAsync(request.PartnerId);
@@ -73,16 +70,31 @@ namespace Application.Orders.Commands
 
             // Validate và lấy thông tin Services
             var serviceIds = request.OrderItems.Select(x => x.ServiceId).Distinct().ToList();
-            var services = await _serviceService.SearchQuery(s => serviceIds.Contains(s.Id) && s.Active)
-                .ToListAsync(cancellationToken);
+            var services = await _serviceRepository.SearchAsync(s => serviceIds.Contains(s.Id) && s.Active);
 
             if (services.Count != serviceIds.Count)
                 throw new UserFriendlyException("Một hoặc nhiều dịch vụ không tồn tại hoặc không hoạt động.", "SERVICE_NOT_FOUND");
 
-            // Tính tổng tiền
-            decimal totalPrice = 0;
-            var orderItems = new List<OrderItem>();
+            // Tạo mã đơn hàng
+            var orderCode = await _sequenceService.GetNextRefAsync("Order", companyId, cancellationToken);
 
+            // Tạo Order với trạng thái Received (đã nhận đồ)
+            var receivedTime = DateTime.Now;
+            var order = new Order(
+                code: orderCode,
+                partnerId: request.PartnerId,
+                addressText: null,
+                requestedPickupTime: null,
+                receivedTime: receivedTime,
+                status: OrderStatus.Received, // Trạng thái khởi tạo: Đã nhận đồ
+                paymentStatus: "Unpaid", // Trạng thái thanh toán mặc định
+                notes: request.Notes
+            )
+            {
+                CompanyId = companyId
+            };
+
+            // Thêm OrderItems vào Order
             foreach (var itemRequest in request.OrderItems)
             {
                 var service = services.FirstOrDefault(s => s.Id == itemRequest.ServiceId);
@@ -105,36 +117,9 @@ namespace Application.Orders.Commands
                     CompanyId = companyId
                 };
 
-                orderItems.Add(orderItem);
+                order.AddItem(orderItem);
             }
 
-            // Tạo mã đơn hàng
-            var orderCode = await _sequenceService.GetNextRefAsync("Order", companyId, cancellationToken);
-
-            // Tạo Order với trạng thái Received (đã nhận đồ)
-            var receivedTime = DateTime.Now;
-            var order = new Order(
-                code: orderCode,
-                partnerId: request.PartnerId,
-                addressText: null,
-                requestedPickupTime: null,
-                receivedTime: receivedTime,
-                status: OrderStatus.Received, // Trạng thái khởi tạo: Đã nhận đồ
-                paymentStatus: "Unpaid", // Trạng thái thanh toán mặc định
-                notes: request.Notes
-            )
-            {
-                CompanyId = companyId
-            };
-
-            // Thêm OrderItems vào Order
-            foreach (var item in orderItems)
-            {
-                item.OrderId = order.Id;
-                order.OrderItems.Add(item);
-            }
-
-            _orderService.ComputeAmountForOrder(order);
             // Lưu Order (sẽ tự động lưu OrderItems do navigation property)
             await _orderService.CreateAsync(order);
 

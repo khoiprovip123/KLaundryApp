@@ -1,4 +1,4 @@
-using Application.Tenants;
+using Infrastucture.MultiTenancy;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

@@ -23,5 +23,14 @@ namespace Domain.Entity
         public bool Active { get; set; }
 		public bool IsSuperAdmin { get; set; } = false;
 
+        /// <summary>
+        /// Cập nhật thông tin hồ sơ nhân viên
+        /// </summary>
+        public void UpdateProfile(string email, string phoneNumber, bool active)
+        {
+            Email = email;
+            PhoneNumber = phoneNumber;
+            Active = active;
+        }
     }
 }

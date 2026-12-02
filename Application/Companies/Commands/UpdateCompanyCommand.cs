@@ -28,12 +28,13 @@ namespace Application.Companies.Commands
 			if (company == null)
 				throw new Exception("Company không tồn tại");
 
-			company.CompanyName = request.CompanyName;
-			company.OwnerName = request.OwnerName;
-			company.Phone = request.Phone;
-			company.SubscriptionStartDate = request.SubscriptionStartDate;
-			company.PeriodLockDate = request.PeriodLockDate;
-			company.Active = request.Active;
+			company.UpdateInfo(
+				request.CompanyName,
+				request.OwnerName,
+				request.Phone,
+				request.SubscriptionStartDate,
+				request.PeriodLockDate,
+				request.Active);
 
 			await _companyService.UpdateAsync(company);
 			return Unit.Value;

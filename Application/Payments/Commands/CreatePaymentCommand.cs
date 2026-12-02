@@ -3,7 +3,6 @@ using Domain.Interfaces;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -49,10 +48,7 @@ namespace Application.Payments.Commands
                 throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
             // Validate Order - Load với PaymentOrders để tính toán chính xác
-            var order = await _orderService.SearchQuery(o => o.Id == request.OrderId)
-                .Include(o => o.OrderItems)
-                .Include(o => o.PaymentOrders)
-                .FirstOrDefaultAsync(cancellationToken);
+            var order = await _orderService.GetWithDetailsAsync(request.OrderId, cancellationToken);
 
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
@@ -73,7 +69,7 @@ namespace Application.Payments.Commands
                 throw new UserFriendlyException("Số tiền thanh toán phải lớn hơn 0.", "INVALID_AMOUNT");
 
             // Tính toán lại số tiền đã thanh toán và còn lại
-            _orderService.ComputeAmountForOrder(order);
+            order.RecalculateAmounts();
 
             // Validate số tiền còn lại
             if (order.Residual <= 0)
@@ -97,23 +93,8 @@ namespace Application.Payments.Commands
                 Note = request.Note
             };
 
-            // Tạo PaymentOrder để liên kết Payment với Order
-            var paymentOrder = new PaymentOrder
-            {
-                OrderId = order.Id,
-                PaymentId = payment.Id,
-                AmountAllocated = amountAllocated,
-                CompanyId = companyId
-            };
-
-            payment.PaymentOrders.Add(paymentOrder);
-            order.PaymentOrders.Add(paymentOrder);
-
-            // Tính toán lại số tiền đã thanh toán và còn lại của Order
-            _orderService.ComputeAmountForOrder(order);
-
-            // Cập nhật PaymentStatus
-            order.PaymentStatus = order.Residual == 0 ? "paid" : "partially_paid";
+            // Liên kết Payment với Order, tính lại số tiền và trạng thái thanh toán
+            order.ApplyPayment(payment, amountAllocated, companyId);
 
             // Lưu Payment và cập nhật Order
             await _paymentRepository.InsertAsync(payment);

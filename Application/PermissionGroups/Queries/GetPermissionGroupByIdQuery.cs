@@ -1,10 +1,8 @@
 using Application.DTOs;
-using Domain.Entity;
+using Application.PermissionGroups.Abstractions;
 using Domain.Interfaces;
-using Domain.Service;
+using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace Application.PermissionGroups.Queries
 {
@@ -16,82 +14,35 @@ namespace Application.PermissionGroups.Queries
 
     public class GetPermissionGroupByIdQueryHandler : IRequestHandler<GetPermissionGroupByIdQuery, PermissionGroupDto>
     {
-        private readonly IPermissionGroupService _permissionGroupService;
+        private readonly IPermissionGroupReadService _permissionGroupReadService;
         private readonly IWorkContext _workContext;
-        private readonly UserManager<ApplicationUser> _userManager;
 
         public GetPermissionGroupByIdQueryHandler(
-            IPermissionGroupService permissionGroupService, 
-            IWorkContext workContext,
-            UserManager<ApplicationUser> userManager)
+            IPermissionGroupReadService permissionGroupReadService,
+            IWorkContext workContext)
         {
-            _permissionGroupService = permissionGroupService;
+            _permissionGroupReadService = permissionGroupReadService;
             _workContext = workContext;
-            _userManager = userManager;
         }
 
         public async Task<PermissionGroupDto> Handle(GetPermissionGroupByIdQuery request, CancellationToken cancellationToken)
         {
-            var query = _permissionGroupService.SearchQuery(g => g.Id == request.Id)
-                .Include(g => g.Company)
-                .Include(g => g.EmployeePermissionGroups)
-                    .ThenInclude(epg => epg.Employee)
-                        .ThenInclude(e => e.Company)
-                .AsNoTracking();
+            // Fail-closed: app token phải mang company.
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
-            var permissionGroup = await query.FirstOrDefaultAsync(cancellationToken);
+            // Cross-company → null, coi như không tồn tại.
+            var permissionGroup = await _permissionGroupReadService.GetPermissionGroupByIdAsync(
+                companyId.Value,
+                request.Id,
+                request.IncludeEmployees,
+                cancellationToken);
 
             if (permissionGroup == null)
-                throw new Exception("Không tìm thấy nhóm quyền");
+                throw new UserFriendlyException("Không tìm thấy nhóm quyền", "PERMISSION_GROUP_NOT_FOUND");
 
-            // Kiểm tra quyền: SuperAdmin hoặc UserRoot của cùng company
-            if (!_workContext.IsSuperAdmin)
-            {
-                if (permissionGroup.CompanyId != _workContext.CompanyId)
-                    throw new UnauthorizedAccessException("Bạn không có quyền xem nhóm quyền này");
-            }
-
-            var dto = new PermissionGroupDto
-            {
-                Id = permissionGroup.Id,
-                Name = permissionGroup.Name,
-                Description = permissionGroup.Description,
-                CompanyId = permissionGroup.CompanyId,
-                CompanyName = permissionGroup.Company?.CompanyName ?? string.Empty,
-                Permissions = permissionGroup.Permissions?.Items ?? new List<string>(),
-                Active = permissionGroup.Active,
-                EmployeeCount = permissionGroup.EmployeePermissionGroups.Count
-            };
-
-            // Nếu yêu cầu include employees, lấy danh sách nhân viên
-            if (request.IncludeEmployees && permissionGroup.EmployeePermissionGroups.Any())
-            {
-                var employees = new List<EmployeeDto>();
-                foreach (var epg in permissionGroup.EmployeePermissionGroups)
-                {
-                    var employee = epg.Employee;
-                    if (employee != null)
-                    {
-                        var roles = await _userManager.GetRolesAsync(employee);
-                        employees.Add(new EmployeeDto
-                        {
-                            Id = employee.Id,
-                            UserName = employee.UserName ?? string.Empty,
-                            Email = employee.Email ?? string.Empty,
-                            PhoneNumber = employee.PhoneNumber ?? string.Empty,
-                            CompanyId = employee.CompanyId,
-                            CompanyName = employee.Company?.CompanyName ?? string.Empty,
-                            IsUserRoot = employee.IsUserRoot,
-                            Active = employee.Active,
-                            Roles = roles.ToList()
-                        });
-                    }
-                }
-                dto.Employees = employees;
-            }
-
-            return dto;
+            return permissionGroup;
         }
     }
 }
-

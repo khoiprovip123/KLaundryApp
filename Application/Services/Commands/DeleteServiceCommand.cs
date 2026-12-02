@@ -2,7 +2,6 @@ using Domain.Entity;
 using Domain.Interfaces;
 using Domain.Service;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace Domain.Services.Commands
 {
@@ -28,13 +27,15 @@ namespace Domain.Services.Commands
 			if (service == null) throw new Exception("Dịch vụ không tồn tại");
 
 			// Kiểm tra xem dịch vụ có được sử dụng trong OrderItem không
-			var hasOrderItems = await _orderItemRepository.SearchQuery()
-				.AnyAsync(oi => oi.ServiceId == request.Id, cancellationToken);
+			// Chỉ cần biết có tồn tại hay không → lấy tối đa 1 dòng thay vì nạp toàn bộ.
+			var hasOrderItems = (await _orderItemRepository
+				.SearchAsync(oi => oi.ServiceId == request.Id, 0, 1))
+				.Any();
 
 			if (hasOrderItems)
 			{
 				// Nếu đã được sử dụng → Soft delete
-				service.Active = false;
+				service.Deactivate();
 				await _serviceService.UpdateAsync(service);
 			}
 			else

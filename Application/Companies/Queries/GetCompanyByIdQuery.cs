@@ -1,5 +1,5 @@
+using Application.Companies.Abstractions;
 using Domain.Entity;
-using Domain.Service;
 using MediatR;
 
 namespace Application.Companies.Queries
@@ -11,19 +11,18 @@ namespace Application.Companies.Queries
 
 	class GetCompanyByIdQueryHandler : IRequestHandler<GetCompanyByIdQuery, Company>
 	{
-		private readonly ICompanyService _companyService;
-		public GetCompanyByIdQueryHandler(ICompanyService companyService)
+		private readonly ICompanyReadService _companyReadService;
+		public GetCompanyByIdQueryHandler(ICompanyReadService companyReadService)
 		{
-			_companyService = companyService;
+			_companyReadService = companyReadService;
 		}
 
 		public async Task<Company> Handle(GetCompanyByIdQuery request, CancellationToken cancellationToken)
 		{
-			var company = await _companyService.GetByIdAsync(request.Id);
+			var company = await _companyReadService.GetCompanyByIdAsync(request.Id, cancellationToken);
 			if (company == null)
 				throw new Exception("Company không tồn tại");
 			return company;
 		}
 	}
 }
-

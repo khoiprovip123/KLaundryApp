@@ -1,15 +1,8 @@
 using Application.DTOs;
+using Application.Orders.Abstractions;
 using Domain.Interfaces;
-using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Application.Orders.Queries
 {
@@ -20,74 +13,28 @@ namespace Application.Orders.Queries
 
     class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery, OrderDto>
     {
-        private readonly IHttpContextAccessor _httpContextAccessor;
-        private readonly IOrderService _orderService;
-        private readonly IWorkContext? _workContext;
-        private readonly IAsyncRepository<Domain.Entity.Payment>? _paymentRepository;
+        private readonly IOrderReadService _orderReadService;
+        private readonly IWorkContext _workContext;
 
-        public GetOrderByIdQueryHandler(
-            IHttpContextAccessor httpContextAccessor, 
-            IOrderService orderService, 
-            IWorkContext? workContext = null,
-            IAsyncRepository<Domain.Entity.Payment>? paymentRepository = null)
+        public GetOrderByIdQueryHandler(IOrderReadService orderReadService, IWorkContext workContext)
         {
-            _httpContextAccessor = httpContextAccessor;
-            _orderService = orderService;
+            _orderReadService = orderReadService;
             _workContext = workContext;
-            _paymentRepository = paymentRepository;
         }
 
         public async Task<OrderDto> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken)
         {
-            var order = await _orderService.SearchQuery(o => o.Id == request.Id)
-                .AsNoTracking()
-                .Include(o => o.Partner)
-                .Include(o => o.OrderItems).ThenInclude(oi => oi.Service)
-                .FirstOrDefaultAsync(cancellationToken);
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
+            var order = await _orderReadService.GetOrderByIdAsync(companyId.Value, request.Id, cancellationToken);
+
+            // null cho cả "không tồn tại" và "khác company" để không lộ tồn tại cross-tenant.
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
 
-            // Kiểm tra quyền truy cập theo CompanyId
-            var companyId = _workContext?.CompanyId;
-            if (companyId != null && order.CompanyId != companyId)
-                throw new UserFriendlyException("Bạn không có quyền truy cập đơn hàng này.", "ORDER_ACCESS_DENIED");
-
-            var orderItems = order.OrderItems.Select(oi => new OrderItemDto
-            {
-                Id = oi.Id,
-                OrderId = oi.OrderId,
-                ServiceId = oi.ServiceId,
-                ServiceName = oi.ServiceName,
-                ServiceCode = oi.Service.DefaultCode, // TODO: Lấy từ Service nếu cần
-                Quantity = oi.Quantity,
-                UnitPrice = oi.UnitPrice,
-                TotalPrice = oi.TotalPrice,
-                UnitOfMeasure = oi.UnitOfMeasure,
-                WeightInKg = oi.WeightInKg,
-                IsWeightBased = oi.IsWeightBased
-            }).ToList();
-
-            return new OrderDto
-            {
-                Id = order.Id,
-                Code = order.Code,
-                PartnerId = order.PartnerId,
-                PartnerName = order.Partner != null ? order.Partner.Name : string.Empty,
-                PartnerRef = order.Partner != null ? order.Partner.Ref : string.Empty,
-                PartnerDisplayName = order.Partner != null ? (order.Partner.DisplayName ?? string.Empty) : string.Empty,
-                PartnerPhone = order.Partner != null ? order.Partner.Phone : string.Empty,
-                TotalAmount = order.TotalPrice,
-                PaidAmount = order.PaidAmount,
-                RemainingAmount = order.Residual,
-                Status = order.Status ?? string.Empty,
-                PaymentStatus = order.PaymentStatus ?? string.Empty,
-                Notes = order.Notes ?? string.Empty,
-                DateCreated = order.DateCreated,
-                DateUpdated = order.LastUpdated,
-                OrderItems = orderItems
-            };
+            return order;
         }
     }
 }
-

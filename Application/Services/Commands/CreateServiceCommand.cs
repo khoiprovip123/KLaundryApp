@@ -1,8 +1,8 @@
 using Domain.Entity;
 using Domain.Interfaces;
 using Domain.Service;
+using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Http;
 using ServiceEntity = Domain.Entity.Service;
 using IServiceService = Domain.Service.IServiceService;
 
@@ -24,28 +24,21 @@ namespace Domain.Services.Commands
 	{
 		private readonly IServiceService _serviceService;
 		private readonly IIRSequenceService _sequenceService;
-		private readonly IHttpContextAccessor _httpContextAccessor;
-		private readonly IWorkContext? _workContext;
+		private readonly IWorkContext _workContext;
 
-		public CreateServiceCommandHandler(IServiceService serviceService, IIRSequenceService sequenceService, IHttpContextAccessor httpContextAccessor, IWorkContext? workContext = null)
+		public CreateServiceCommandHandler(IServiceService serviceService, IIRSequenceService sequenceService, IWorkContext workContext)
 		{
 			_serviceService = serviceService;
 			_sequenceService = sequenceService;
-			_httpContextAccessor = httpContextAccessor;
 			_workContext = workContext;
 		}
 
 		public async Task<Unit> Handle(CreateServiceCommand request, CancellationToken cancellationToken)
 		{
-			// Lấy CompanyId từ claim
-			var companyId = _workContext?.CompanyId;
+			var companyId = _workContext.CompanyId;
 			if (companyId == null)
 			{
-				var ctx = _httpContextAccessor.HttpContext;
-				var companyClaim = ctx?.User?.FindFirst("companyId");
-				if (companyClaim == null || !Guid.TryParse(companyClaim.Value, out var parsedCompanyId))
-					throw new Exception("Không xác định được cửa hàng của người dùng.");
-				companyId = parsedCompanyId;
+				throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 			}
 
 			// Tự động sinh mã dịch vụ

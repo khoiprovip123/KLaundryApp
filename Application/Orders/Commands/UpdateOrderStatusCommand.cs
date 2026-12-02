@@ -3,8 +3,6 @@ using Domain.Interfaces;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,16 +20,13 @@ namespace Application.Orders.Commands
     public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatusCommand, Unit>
     {
         private readonly IOrderService _orderService;
-        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IWorkContext _workContext;
 
         public UpdateOrderStatusCommandHandler(
             IOrderService orderService,
-            IHttpContextAccessor httpContextAccessor,
             IWorkContext workContext)
         {
             _orderService = orderService;
-            _httpContextAccessor = httpContextAccessor;
             _workContext = workContext;
         }
 
@@ -50,30 +45,19 @@ namespace Application.Orders.Commands
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
 
-            // Kiểm tra quyền truy cập theo CompanyId
+            // Kiểm tra quyền truy cập theo CompanyId (fail-closed)
             var companyId = _workContext.CompanyId;
-            if (companyId != null && order.CompanyId != companyId)
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
+
+            if (order.CompanyId != companyId)
                 throw new UserFriendlyException("Bạn không có quyền truy cập đơn hàng này.", "ORDER_ACCESS_DENIED");
 
             // Validate chuyển đổi trạng thái hợp lệ
             ValidateStatusTransition(request.Status);
 
-            // Lấy UserId từ claim
-            var userIdClaim = _httpContextAccessor.HttpContext?.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
-            Guid? userId = null;
-            if (userIdClaim != null && Guid.TryParse(userIdClaim.Value, out var parsedUserId))
-            {
-                userId = parsedUserId;
-            }
-
             // Cập nhật trạng thái
-            order.Status = request.Status;
-
-            // Tự động cập nhật ReceivedTime khi chuyển sang Received (nếu chưa có)
-            if (request.Status == OrderStatus.Received && order.ReceivedTime == null)
-            {
-                order.ReceivedTime = DateTime.Now;
-            }
+            order.ChangeStatus(request.Status, DateTime.Now, OrderStatus.Received);
 
             await _orderService.UpdateAsync(order);
             return Unit.Value;

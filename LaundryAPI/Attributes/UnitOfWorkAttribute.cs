@@ -1,4 +1,4 @@
-﻿using Domain.Interfaces;
+﻿using Infrastucture.Interfaces;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace LaundryAPI.Attributes

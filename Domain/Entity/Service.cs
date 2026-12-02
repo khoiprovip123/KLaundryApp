@@ -20,5 +20,30 @@ namespace Domain.Entity
         public string Description{ get; set; }
         public string DefaultCode { get; set; }
 
+        /// <summary>
+        /// Cập nhật thông tin dịch vụ (không đổi DefaultCode).
+        /// </summary>
+        public void UpdateDetails(
+            string name,
+            decimal unitPrice,
+            string unitOfMeasure,
+            bool isWeightBased,
+            decimal? minimumWeight,
+            decimal? minimumPrice,
+            string? description)
+        {
+            Name = name;
+            UnitPrice = unitPrice;
+            UnitOfMeasure = unitOfMeasure ?? "kg";
+            IsWeightBased = isWeightBased;
+            MinimumWeight = minimumWeight;
+            MinimumPrice = minimumPrice;
+            Description = description ?? string.Empty;
+        }
+
+        public void SetActive(bool active) => Active = active;
+
+        public void Deactivate() => Active = false;
+
     }
 }

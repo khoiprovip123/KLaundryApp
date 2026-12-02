@@ -86,6 +86,15 @@ public class AuthController : BaseApiController
             return (false, "Access denied: Account is inactive");
         if (user.CompanyId == null)
             return (false, "Access denied: No company assigned");
+
+        var company = await _db.Companies.FirstOrDefaultAsync(c => c.Id == user.CompanyId.Value);
+        if (company == null)
+            return (false, "Access denied: Company not found");
+        if (!company.Active)
+            return (false, "Access denied: Company is inactive");
+        if (company.PeriodLockDate.HasValue && company.PeriodLockDate.Value < DateTime.UtcNow)
+            return (false, "Access denied: Subscription expired");
+
         return (true, string.Empty);
     }
 

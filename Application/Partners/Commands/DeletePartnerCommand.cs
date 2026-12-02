@@ -22,7 +22,7 @@ namespace Application.Partners.Commands
 			if (partner == null) throw new Exception("Khách hàng không tồn tại");
 
 			// Soft delete
-			partner.Active = false;
+			partner.Deactivate();
 			await _partnerService.UpdateAsync(partner);
 			return Unit.Value;
 		}

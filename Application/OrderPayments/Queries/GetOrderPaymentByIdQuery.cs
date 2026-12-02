@@ -1,15 +1,12 @@
-using Application.DTOs;
-using Domain.Interfaces;
-using Domain.Service;
-using LHK.Share.Exceptions;
-using MediatR;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
+using Application.DTOs;
+using Application.Payments.Abstractions;
+using Domain.Interfaces;
+using LHK.Share.Exceptions;
+using MediatR;
 
 namespace Application.OrderPayment.Queries
 {
@@ -20,38 +17,22 @@ namespace Application.OrderPayment.Queries
 
     class GetOrderPaymentByIdQueryHandler : IRequestHandler<GetOrderPaymentByIdQuery, IEnumerable<PaymentDto>>
     {
-        private readonly IHttpContextAccessor _httpContextAccessor;
-        private readonly IWorkContext? _workContext;
-        private readonly IPaymentOrderService _paymentOrderService;
+        private readonly IPaymentReadService _paymentReadService;
+        private readonly IWorkContext _workContext;
 
-        public GetOrderPaymentByIdQueryHandler(IHttpContextAccessor httpContextAccessor, IWorkContext? workContext, IPaymentOrderService paymentOrderService)
+        public GetOrderPaymentByIdQueryHandler(IPaymentReadService paymentReadService, IWorkContext workContext)
         {
-            _httpContextAccessor = httpContextAccessor;
+            _paymentReadService = paymentReadService;
             _workContext = workContext;
-            _paymentOrderService = paymentOrderService;
         }
 
         public async Task<IEnumerable<PaymentDto>> Handle(GetOrderPaymentByIdQuery request, CancellationToken cancellationToken)
         {
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
-            var list = await _paymentOrderService.SearchQuery(x => x.OrderId == request.OrderId)
-                .Include(x => x.Payment)
-                .Include(x => x.Order)
-                .ThenInclude(x => x.Partner)
-                .Select(x => new PaymentDto
-                {
-                    PaymentId = x.PaymentId,
-                    PartnerName = x.Order.Partner != null ? x.Order.Partner.Name : null,
-                    PartnerRef = x.Order.Partner != null ? x.Order.Partner.Ref : null,
-                    Amount = x.AmountAllocated,
-                    PaymentCode = x.Payment.PaymentCode != null ? x.Payment.PaymentCode : null,
-                    PaymentDate = x.Payment.PaymentDate != null ? x.Payment.PaymentDate : null,
-                    PaymentMethod = x.Payment.PaymentMethod != null ? x.Payment.PaymentMethod : null,
-                    Note = x.Payment.Note,
-                }).ToListAsync();
-
-            return list;
+            return await _paymentReadService.GetOrderPaymentsAsync(companyId.Value, request.OrderId, cancellationToken);
         }
     }
 }
-

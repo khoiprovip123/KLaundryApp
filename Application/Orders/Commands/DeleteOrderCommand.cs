@@ -2,10 +2,8 @@ using Domain.Interfaces;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Http;
 using System;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Application.Orders.Commands
@@ -19,22 +17,21 @@ namespace Application.Orders.Commands
     public class DeleteOrderCommandHandler : IRequestHandler<DeleteOrderCommand, Unit>
     {
         private readonly IOrderService _orderService;
-        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IWorkContext _workContext;
 
         public DeleteOrderCommandHandler(
             IOrderService orderService,
-            IHttpContextAccessor httpContextAccessor,
             IWorkContext workContext)
         {
             _orderService = orderService;
-            _httpContextAccessor = httpContextAccessor;
             _workContext = workContext;
         }
 
         public async Task<Unit> Handle(DeleteOrderCommand request, CancellationToken cancellationToken)
         {
-            var companyId = request.CompanyId;
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
             // Lấy đơn hàng
             var order = await _orderService.GetByIdAsync(request.Id);

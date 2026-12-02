@@ -1,8 +1,8 @@
+using Domain.Entity;
 using Domain.Interfaces;
 using Domain.Service;
 using MediatR;
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -23,13 +23,16 @@ namespace Application.PrintTemplates.Commands
     public class UpdatePrintTemplateCommandHandler : IRequestHandler<UpdatePrintTemplateCommand>
     {
         private readonly IPrintTemplateService _templateService;
+        private readonly IAsyncRepository<PrintTemplate> _templateRepository;
         private readonly IWorkContext _workContext;
 
         public UpdatePrintTemplateCommandHandler(
             IPrintTemplateService templateService,
+            IAsyncRepository<PrintTemplate> templateRepository,
             IWorkContext workContext)
         {
             _templateService = templateService;
+            _templateRepository = templateRepository;
             _workContext = workContext;
         }
 
@@ -50,10 +53,10 @@ namespace Application.PrintTemplates.Commands
             // Nếu set làm default, bỏ default của các template khác cùng loại
             if (request.IsDefault && !template.IsDefault)
             {
-                var existingTemplates = _templateService.SearchQuery(t => 
+                var existingTemplates = await _templateRepository.SearchAsync(t =>
                     t.Id != request.Id &&
-                    t.TemplateType == request.TemplateType && 
-                    t.IsDefault && 
+                    t.TemplateType == request.TemplateType &&
+                    t.IsDefault &&
                     (companyId == null ? t.CompanyId == null : t.CompanyId == companyId));
 
                 foreach (var existingTemplate in existingTemplates)
@@ -63,13 +66,14 @@ namespace Application.PrintTemplates.Commands
                 }
             }
 
-            template.Name = request.Name;
-            template.TemplateType = request.TemplateType;
-            template.HtmlTemplate = request.HtmlTemplate;
-            template.CssStyles = request.CssStyles;
-            template.IsActive = request.IsActive;
-            template.IsDefault = request.IsDefault;
-            template.Description = request.Description;
+            template.UpdateDetails(
+                request.Name,
+                request.TemplateType,
+                request.HtmlTemplate,
+                request.CssStyles,
+                request.IsActive,
+                request.IsDefault,
+                request.Description);
 
             await _templateService.UpdateAsync(template);
         }

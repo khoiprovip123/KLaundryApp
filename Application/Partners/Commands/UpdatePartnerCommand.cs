@@ -34,34 +34,20 @@ namespace Application.Partners.Commands
 			var partner = await _partnerService.GetByIdAsync(request.Id);
             if (partner == null) throw new UserFriendlyException("Khách hàng không tồn tại", "PARTNER_NOT_FOUND");
 
-            partner.Name = request.Name ?? string.Empty;
-            partner.Phone = request.Phone ?? string.Empty;
-            
-            // Tự động lấy 3 số cuối từ Phone nếu PhoneLastThreeDigits chưa được cung cấp
-            var phoneLastThreeDigits = request.PhoneLastThreeDigits;
-            if (string.IsNullOrEmpty(phoneLastThreeDigits) && !string.IsNullOrEmpty(request.Phone))
-            {
-                var digitsOnly = System.Text.RegularExpressions.Regex.Matches(request.Phone, @"\d+");
-                if (digitsOnly.Count > 0)
-                {
-                    var lastMatch = digitsOnly[digitsOnly.Count - 1];
-                    if (lastMatch.Value.Length >= 3)
-                        phoneLastThreeDigits = lastMatch.Value.Substring(lastMatch.Value.Length - 3);
-                    else if (lastMatch.Value.Length > 0)
-                        phoneLastThreeDigits = lastMatch.Value;
-                }
-            }
-            
-            partner.PhoneLastThreeDigits = phoneLastThreeDigits;
-            partner.Notes = request.Notes;
-			partner.Address = request.Address;
-			partner.CityCode = request.CityCode;
-			partner.CityName = request.CityName;
-			partner.DistrictCode = request.DistrictCode;
-			partner.DistrictName = request.DistrictName;
-			partner.WardCode = request.WardCode;
-			partner.WardName = request.WardName;
-			partner.Active = request.Active;
+            partner.UpdateContactInfo(
+                request.Name,
+                request.Phone,
+                request.PhoneLastThreeDigits,
+                request.Notes,
+                request.Address,
+                request.CityCode,
+                request.CityName,
+                request.DistrictCode,
+                request.DistrictName,
+                request.WardCode,
+                request.WardName);
+
+            partner.SetActive(request.Active);
 
 			await _partnerService.UpdateAsync(partner);
 			return Unit.Value;

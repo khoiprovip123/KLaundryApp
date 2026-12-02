@@ -27,5 +27,26 @@ namespace Domain.Entity
         public DateTime? PeriodLockDate { get; set; }
         public bool Active { get; set; }
 
+        /// <summary>
+        /// Cập nhật thông tin hồ sơ cửa hàng.
+        /// </summary>
+        public void UpdateInfo(string companyName, string ownerName, string phone,
+            DateTime subscriptionStartDate, DateTime? periodLockDate, bool active)
+        {
+            CompanyName = companyName;
+            OwnerName = ownerName;
+            Phone = phone;
+            SubscriptionStartDate = subscriptionStartDate;
+            PeriodLockDate = periodLockDate;
+            Active = active;
+        }
+
+        /// <summary>
+        /// Ngừng hoạt động (soft delete) — tránh lỗi FK khi xóa cứng.
+        /// </summary>
+        public void Deactivate()
+        {
+            Active = false;
+        }
     }
 }

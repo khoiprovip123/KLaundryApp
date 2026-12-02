@@ -36,5 +36,17 @@ namespace Domain.Entity
             IsWeightBased = isWeightBased;
             WeightInKg = weightInKg;
         }
+
+        public void UpdateDetails(decimal quantity, decimal unitPrice, decimal totalPrice, float? weightInKg)
+        {
+            Quantity = quantity;
+            UnitPrice = unitPrice;
+            TotalPrice = totalPrice;
+
+            if (weightInKg.HasValue)
+            {
+                WeightInKg = weightInKg;
+            }
+        }
     }
 }

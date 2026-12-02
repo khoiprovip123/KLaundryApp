@@ -3,13 +3,6 @@ using Domain.Interfaces;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Http;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Claims;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Application.Partners.Commands
 {
@@ -35,23 +28,19 @@ namespace Application.Partners.Commands
     {
         private readonly IPartnerService _partnerService;
         private readonly IIRSequenceService _sequenceService;
-        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IWorkContext _workContext;
 
-        public CreatePartnerCommandHandle(Domain.Service.IPartnerService partnerService, Domain.Service.IIRSequenceService sequenceService, IHttpContextAccessor httpContextAccessor, IWorkContext workContext)
+        public CreatePartnerCommandHandle(IPartnerService partnerService, IIRSequenceService sequenceService, IWorkContext workContext)
         {
             _partnerService = partnerService;
             _sequenceService = sequenceService;
-            _httpContextAccessor = httpContextAccessor;
             _workContext = workContext;
         }
 
         public async Task<Unit> Handle(CreatePartnerCommand request, CancellationToken cancellationToken)
         {
-            // Lấy CompanyId từ claim nếu không truyền vào (chủ cửa hàng tạo khách)
             var companyId = _workContext.CompanyId;
-            //var companyId = request.CompanyId;
-            if (companyId == null )
+            if (companyId == null)
             {
                 throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
             }
@@ -59,19 +48,9 @@ namespace Application.Partners.Commands
             var partnerRef = await _sequenceService.GetNextRefAsync("Customer", companyId, cancellationToken);
 
             // Tự động lấy 3 số cuối từ Phone nếu PhoneLastThreeDigits chưa được cung cấp
-            var phoneLastThreeDigits = request.PhoneLastThreeDigits;
-            if (string.IsNullOrEmpty(phoneLastThreeDigits) && !string.IsNullOrEmpty(request.Phone))
-            {
-                var digitsOnly = System.Text.RegularExpressions.Regex.Matches(request.Phone, @"\d+");
-                if (digitsOnly.Count > 0)
-                {
-                    var lastMatch = digitsOnly[digitsOnly.Count - 1];
-                    if (lastMatch.Value.Length >= 3)
-                        phoneLastThreeDigits = lastMatch.Value.Substring(lastMatch.Value.Length - 3);
-                    else if (lastMatch.Value.Length > 0)
-                        phoneLastThreeDigits = lastMatch.Value;
-                }
-            }
+            var phoneLastThreeDigits = !string.IsNullOrEmpty(request.PhoneLastThreeDigits)
+                ? request.PhoneLastThreeDigits
+                : Partner.ExtractPhoneLastThreeDigits(request.Phone);
 
             var partner = new Partner
             {

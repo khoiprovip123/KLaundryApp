@@ -43,5 +43,68 @@ namespace Domain.Entity
             PaymentStatus = paymentStatus;
             Notes = notes;
         }
+
+        public void AddItem(OrderItem item)
+        {
+            item.OrderId = Id;
+            OrderItems ??= new List<OrderItem>();
+            OrderItems.Add(item);
+            RecalculateAmounts();
+        }
+
+        public void RecalculateAmounts()
+        {
+            TotalPrice = OrderItems?.Sum(x => x.TotalPrice) ?? 0;
+            PaidAmount = PaymentOrders?.Sum(x => x.AmountAllocated) ?? 0;
+            Residual = TotalPrice - PaidAmount;
+        }
+
+        public void RecalculatePaymentStatus()
+        {
+            PaymentStatus = Residual <= 0 ? "paid" : (PaidAmount > 0 ? "partially_paid" : "unpaid");
+        }
+
+        public void ChangeStatus(string status, DateTime now, string receivedStatus)
+        {
+            Status = status;
+            if (status == receivedStatus && ReceivedTime == null)
+            {
+                ReceivedTime = now;
+            }
+        }
+
+        public void ApplyPayment(Payment payment, decimal amount, Guid? companyId)
+        {
+            var paymentOrder = new PaymentOrder
+            {
+                OrderId = Id,
+                PaymentId = payment.Id,
+                AmountAllocated = amount,
+                CompanyId = companyId
+            };
+
+            PaymentOrders ??= new List<PaymentOrder>();
+            PaymentOrders.Add(paymentOrder);
+            payment.PaymentOrders ??= new List<PaymentOrder>();
+            payment.PaymentOrders.Add(paymentOrder);
+
+            RecalculateAmounts();
+            RecalculatePaymentStatus();
+        }
+
+        public void RollbackPaymentAllocation(Guid paymentId, decimal amount, Guid? companyId)
+        {
+            PaymentOrders ??= new List<PaymentOrder>();
+            PaymentOrders.Add(new PaymentOrder
+            {
+                OrderId = Id,
+                PaymentId = paymentId,
+                AmountAllocated = -amount,
+                CompanyId = companyId
+            });
+
+            RecalculateAmounts();
+            RecalculatePaymentStatus();
+        }
     }
 }

@@ -245,7 +245,9 @@ namespace Infrastucture.Repository
 
         public IQueryable<T> SearchQuery(Expression<Func<T, bool>> domain = null, Func<IQueryable<T>, IOrderedQueryable<T>> orderBy = null, int offSet = 0, int limit = 0, bool isPagingEnabled = false)
         {
-            // Sử dụng AsNoTracking() cho read-only queries để tăng performance
+            // TRACKED query: write-side handlers (vd. CancelPayment) dựa vào ChangeTracker
+            // để lưu child mới thêm vào navigation. KHÔNG thêm AsNoTracking() ở đây —
+            // rollback PaymentOrder sẽ bị Detached và mất âm thầm.
             IQueryable<T> query = Db.Set<T>().AsQueryable();
 
             if (domain != null)

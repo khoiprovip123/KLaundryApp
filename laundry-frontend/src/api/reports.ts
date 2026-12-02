@@ -46,7 +46,7 @@ export type GetRevenueReportQuery = {
 };
 
 export const getRevenueReport = async (query: GetRevenueReportQuery) => {
-	const { data } = await httpGet<RevenueReportDto>('/reports/revenue', {
+	const { data } = await httpGet<RevenueReportDto>('/app/reports/revenue', {
 		params: query,
 	});
 	return data;

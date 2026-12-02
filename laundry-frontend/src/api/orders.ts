@@ -110,32 +110,32 @@ export type OrderItemPrintDto = {
 };
 
 export const getOrders = async (query: GetOrdersQuery) => {
-	const { data } = await httpGet<PagedResult<OrderDto>>('/orders', {
+	const { data } = await httpGet<PagedResult<OrderDto>>('/app/orders', {
 		params: query,
 	});
 	return data;
 };
 
 export const getOrderById = async (id: string) => {
-	const { data } = await httpGet<OrderDto>(`/orders/${id}`);
+	const { data } = await httpGet<OrderDto>(`/app/orders/${id}`);
 	return data;
 };
 
 export const createOrder = async (payload: CreateOrderRequest) => {
-	const { data } = await httpPost<{ id: string }>('/orders', payload);
+	const { data } = await httpPost<{ id: string }>('/app/orders', payload);
 	return data;
 };
 
 export const updateOrder = async (id: string, payload: UpdateOrderRequest) => {
-	await httpPut(`/orders/${id}`, payload);
+	await httpPut(`/app/orders/${id}`, payload);
 };
 
 export const deleteOrder = async (id: string) => {
-	await httpDelete(`/orders/${id}`);
+	await httpDelete(`/app/orders/${id}`);
 };
 
 export const updateOrderStatus = async (orderId: string, status: string) => {
-	await httpPut(`/orders/${orderId}/status`, { orderId, status });
+	await httpPut(`/app/orders/${orderId}/status`, { orderId, status });
 };
 
 export const updateOrderItem = async (orderItemId: string, payload: UpdateOrderItemRequest) => {
@@ -143,7 +143,7 @@ export const updateOrderItem = async (orderItemId: string, payload: UpdateOrderI
 };
 
 export const getOrderPrint = async (orderId: string, printType: 'Receive' | 'Delivery' = 'Receive') => {
-	const { data } = await httpGet<OrderPrintDto>(`/orders/${orderId}/print`, {
+	const { data } = await httpGet<OrderPrintDto>(`/app/orders/${orderId}/print`, {
 		params: { printType },
 	});
 	return data;

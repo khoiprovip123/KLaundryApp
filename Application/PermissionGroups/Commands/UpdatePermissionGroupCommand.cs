@@ -1,4 +1,3 @@
-using Domain.Entity;
 using Domain.Interfaces;
 using Domain.Service;
 using MediatR;
@@ -45,11 +44,7 @@ namespace Application.PermissionGroups.Commands
                 throw new Exception("Tên nhóm quyền đã tồn tại trong công ty này");
 
             // Cập nhật thông tin
-            permissionGroup.Name = request.Name;
-            permissionGroup.Description = request.Description;
-            permissionGroup.Permissions = permissionGroup.Permissions ?? new PermissionList();
-            permissionGroup.Permissions.Items = request.Permissions ?? new List<string>();
-            permissionGroup.Active = request.Active;
+            permissionGroup.UpdateDetails(request.Name, request.Description, request.Permissions, request.Active);
 
             await _permissionGroupService.UpdateAsync(permissionGroup);
 

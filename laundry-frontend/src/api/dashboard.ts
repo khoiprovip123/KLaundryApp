@@ -45,21 +45,21 @@ export type GetDashboardStatsQuery = {
 };
 
 export const getDashboardStats = async (query?: GetDashboardStatsQuery) => {
-	const { data } = await httpGet<DashboardStatsDto>('/dashboard/stats', {
+	const { data } = await httpGet<DashboardStatsDto>('/app/dashboard/stats', {
 		params: query,
 	});
 	return data;
 };
 
 export const getCountOrdersTodayByStatus = async (query?: GetDashboardStatsQuery) => {
-	const { data } = await httpGet<GetCountOrdersTodayByStatusDto[]>('/dashboard/GetCountOrdersToday', {
+	const { data } = await httpGet<GetCountOrdersTodayByStatusDto[]>('/app/dashboard/GetCountOrdersToday', {
 		params: query,
 	});
 	return data;
 };
 
 export const getRevenueForTheDay = async () => {
-	const { data } = await httpGet<object>('/dashboard/GetRevenueForTheDay');
+	const { data } = await httpGet<object>('/app/dashboard/GetRevenueForTheDay');
 	return data;
 };
 

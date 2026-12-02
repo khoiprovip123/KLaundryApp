@@ -44,9 +44,7 @@ namespace Application.Employees.Commands
                 throw new UnauthorizedAccessException("Không thể cập nhật SuperAdmin hoặc chủ cửa hàng");
 
             // Cập nhật thông tin
-            user.Email = request.Email;
-            user.PhoneNumber = request.PhoneNumber;
-            user.Active = request.Active;
+            user.UpdateProfile(request.Email, request.PhoneNumber, request.Active);
 
             var updateResult = await _userManager.UpdateAsync(user);
             if (!updateResult.Succeeded)

@@ -1,13 +1,10 @@
-using Application.DTOs;
-using Domain.Interfaces;
-using Domain.Service;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Application.DTOs;
+using Application.Reports.Abstractions;
+using Domain.Interfaces;
+using MediatR;
 
 namespace Application.Reports.Queries
 {
@@ -23,29 +20,45 @@ namespace Application.Reports.Queries
 
     public class GetRevenueReportQueryHandler : IRequestHandler<GetRevenueReportQuery, RevenueReportDto>
     {
-        private readonly IOrderService _orderService;
-        private readonly IPaymentService _paymentService;
-        private readonly IPartnerService _partnerService;
+        private readonly IReportReadService _reportReadService;
         private readonly IWorkContext _workContext;
 
         public GetRevenueReportQueryHandler(
-            IOrderService orderService,
-            IPaymentService paymentService,
-            IPartnerService partnerService,
+            IReportReadService reportReadService,
             IWorkContext workContext)
         {
-            _orderService = orderService;
-            _paymentService = paymentService;
-            _partnerService = partnerService;
+            _reportReadService = reportReadService;
             _workContext = workContext;
         }
 
         public async Task<RevenueReportDto> Handle(GetRevenueReportQuery request, CancellationToken cancellationToken)
         {
-           
+            // Khoảng ngày: mặc định hôm nay nếu client không truyền; đảm bảo from <= to.
+            var dateFrom = (request.DateFrom == default ? DateTime.Today : request.DateFrom).Date;
+            var dateTo = (request.DateTo == default ? DateTime.Today : request.DateTo).Date;
+            if (dateTo < dateFrom)
+                (dateFrom, dateTo) = (dateTo, dateFrom);
 
-            return new RevenueReportDto();
+            var report = new RevenueReportDto
+            {
+                DateFrom = dateFrom,
+                DateTo = dateTo
+            };
+
+            // Fail-closed: không có company trong token thì không trả dữ liệu.
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                return report;
+
+            // Luôn dùng CompanyId từ token, bỏ qua request.CompanyId (không tin client).
+            return await _reportReadService.GetRevenueReportAsync(
+                companyId.Value,
+                dateFrom,
+                dateTo,
+                request.IncludeByService,
+                request.IncludeByCustomer,
+                request.IncludeDailyDetails,
+                cancellationToken);
         }
     }
 }
-

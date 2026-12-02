@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Domain.Entity
 {
@@ -39,6 +40,18 @@ namespace Domain.Entity
         /// Trạng thái hoạt động
         /// </summary>
         public bool Active { get; set; } = true;
+
+        /// <summary>
+        /// Cập nhật thông tin nhóm quyền
+        /// </summary>
+        public void UpdateDetails(string name, string description, IEnumerable<string> permissions, bool active)
+        {
+            Name = name;
+            Description = description;
+            Permissions ??= new PermissionList();
+            Permissions.Items = permissions?.ToList() ?? new List<string>();
+            Active = active;
+        }
     }
 }
 

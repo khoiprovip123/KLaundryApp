@@ -44,7 +44,6 @@ try
 
     services.AddRouting(options => options.LowercaseUrls = true);
 
-    services.ConfigureDomainServices(configuration);
     services.ConfigureInfraServices(configuration);
     services.ConfigureApplicationServices(configuration);
 

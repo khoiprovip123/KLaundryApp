@@ -3,12 +3,9 @@ using Domain.Interfaces;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Reflection;
 
 namespace Application.Orders.Commands
 {
@@ -26,40 +23,35 @@ namespace Application.Orders.Commands
         private readonly IOrderService _orderService;
         private readonly IAsyncRepository<OrderItem> _orderItemRepository;
 
-        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IWorkContext _workContext;
 
         public UpdateOrderItemCommandHandler(
             IOrderService orderService,
             IAsyncRepository<OrderItem> orderItemRepository,
-            IHttpContextAccessor httpContextAccessor,
             IWorkContext workContext)
         {
             _orderService = orderService;
             _orderItemRepository = orderItemRepository;
-            _httpContextAccessor = httpContextAccessor;
             _workContext = workContext;
         }
 
         public async Task<Unit> Handle(UpdateOrderItemCommand request, CancellationToken cancellationToken)
         {
-            // Lấy CompanyId từ WorkContext
+            // Lấy CompanyId từ WorkContext (fail-closed)
             var companyId = _workContext.CompanyId;
-            var isSuperAdmin = _workContext.IsSuperAdmin;
-            if (companyId == null && !isSuperAdmin)
+            if (companyId == null)
             {
                 throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
             }
 
             // Lấy OrderItem
-            var orderItem = await _orderItemRepository.SearchQuery(x => x.Id == request.OrderItemId).FirstOrDefaultAsync();
-            //var b = await _orderService.SearchQuery(x => x.Id == orderItem.OrderId).FirstOrDefaultAsync();
+            var orderItem = await _orderItemRepository.GetByIdAsync(request.OrderItemId);
 
             if (orderItem == null)
                 throw new UserFriendlyException("Chi tiết dịch vụ không tồn tại.", "ORDER_ITEM_NOT_FOUND");
 
             // Kiểm tra quyền truy cập theo CompanyId
-            if (orderItem.CompanyId != companyId && !isSuperAdmin)
+            if (orderItem.CompanyId != companyId)
                 throw new UserFriendlyException("Bạn không có quyền cập nhật chi tiết dịch vụ này.", "ORDER_ITEM_ACCESS_DENIED");
             // Validate dữ liệu
             if (request.Quantity < 0)
@@ -74,21 +66,19 @@ namespace Application.Orders.Commands
             if (orderItem.IsWeightBased && request.WeightInKg.HasValue && request.WeightInKg.Value < 0)
                 throw new UserFriendlyException("Số kg không được âm.", "INVALID_WEIGHT");
 
-            orderItem.TotalPrice = request.TotalPrice;
-            orderItem.Quantity = request.Quantity;
-            orderItem.UnitPrice = request.UnitPrice;
-            orderItem.WeightInKg = request.WeightInKg ?? orderItem.WeightInKg;
+            orderItem.UpdateDetails(request.Quantity, request.UnitPrice, request.TotalPrice, request.WeightInKg);
 
             // Lưu OrderItem
             await _orderItemRepository.UpdateAsync(orderItem);
 
-            var idO = orderItem.OrderId;
-            var order = await _orderService.GetByIdAsync(idO);
-
+            var order = await _orderService.GetWithDetailsAsync(orderItem.OrderId, cancellationToken);
 
             // Tính lại tổng tiền của Order
-            _orderService.ComputeAmountForOrder(order);
-            await _orderService.UpdateAsync(order);
+            if (order != null)
+            {
+                order.RecalculateAmounts();
+                await _orderService.UpdateAsync(order);
+            }
 
             return Unit.Value;
         }

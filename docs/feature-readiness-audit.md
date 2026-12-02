@@ -4,6 +4,30 @@
 > Phương pháp: rà controller/handler/route/API client read-only; các kết luận nặng được xác minh trực tiếp trong mã nguồn.
 > Lưu ý: frontend đang ở cây làm việc **refactor admin/app dở dang** (chưa commit), nên phần "wiring" phản ánh trạng thái hiện tại, không phải bản đã release.
 
+---
+
+## Cập nhật 2026-12-02 — batch sửa đầu tiên
+
+Đã khắc phục các P0/P1 độc lập (23 file):
+
+- **FE wiring**: sửa prefix `/app|/admin`, `/partners→/customers`, `/permissiongroups→/permission-groups`, bỏ double `/api` ở auth.
+- **Auth scheme**: thêm `[Authorize(AuthenticationSchemes = "AppScheme")]` cho Payments, PrintTemplates, IRSequences, OrderItems, OrderPayments, Export.
+- **Khoá cửa hàng**: enforce `Company` exists/`Active`/`PeriodLockDate` khi login + refresh.
+- **Reports/Dashboard**: implement thật, fail-closed theo `_workContext.CompanyId`, bỏ tin `request.CompanyId`.
+- **Payments/Print**: `GetPayments` phân trang/lọc thật, `GetPaymentById` map thật + ownership, `RenderOrderPrint` tính `paidAmount` theo đúng order, `GetOrderPrint` in mặc định trả dữ liệu thật.
+
+Kiểm chứng: backend build **0 error / 0 warning**, test **20/20**, FE `tsc` + `vite build` **pass**.
+
+Giả định cần biết:
+- Doanh thu báo cáo = **tổng giá trị đơn (`TotalPrice`)**, không phải tiền thực thu; công nợ/đã thu tách field riêng.
+- Dashboard `OverdueOrders = 0` (Order chưa có trường ngày hẹn trả).
+- `PaymentDto.CreatedBy/UpdatedBy` để null (DTO `Guid?` vs `BaseEntity` dùng `string`).
+- `GetPayments` trả 1 dòng/phiếu thu; nếu 1 phiếu phân bổ nhiều đơn thì `OrderId/OrderCode` lấy đơn đầu tiên.
+
+Chưa làm (ngoài batch): multi-store ops (Branch, audit cross-tenant, UI quản trị chuỗi), integration test PostgreSQL + CI, logout/revoke, chống trùng IRSequence, tenant per-DB (đã chốt **giữ DB chung**).
+
+---
+
 ## 0. Kết luận nhanh
 
 | Câu hỏi | Trả lời |
@@ -90,7 +114,7 @@ Hệ quả: module thanh toán, in template, export Excel, IR sequence, sửa or
 |---|---|---|---|
 | 1 | `Company.Active` / `PeriodLockDate` không được enforce → khoá cửa hàng vô tác dụng, user vẫn login/ghi | P1 | `LaundryAPI/Controllers/App/AuthController.cs:81-90`; không nơi nào đọc 2 field ngoài CRUD |
 | 2 | 6 controller không xác thực được (mục 2.1) | P1 | xem trên |
-| 3 | Tenant DB riêng dormant/hỏng: `MultiTenancy:Enabled=false`, `AppTenantDbContext` không có migration (bảng `Tenants` chưa tạo), không list/manage tenant | P1/P2 | `LaundryAPI/appsettings.json:18-22`, `LaundryAPI/Program.cs:254-255` |
+| 3 | Tenant DB riêng dormant: `MultiTenancy:Enabled=false`, `AppTenantDbContext` không có migration (bảng `Tenants` chưa tạo). **Quyết định 2026-12-02: giữ dùng chung 1 DB**, nhánh per-DB để dormant, không ưu tiên | — (deferred) | `LaundryAPI/appsettings.json:18-22`, `LaundryAPI/Program.cs:254-255` |
 | 4 | Onboarding chưa đủ: tạo company không transaction, không seed dữ liệu mặc định, không trả companyId | P1 | `Application/Companies/Commands/CreateCompanyCommand.cs:42-93` |
 | 5 | SuperAdmin cross-tenant không có audit log | P2 | `Application/Companies/Commands/DeleteCompanyDataCommand.cs`; không có hạ tầng audit |
 | 6 | Không có `Branch` — mỗi Company = 1 cửa hàng, không mô hình chuỗi | P2 | không có entity liên quan |
@@ -129,7 +153,7 @@ Hệ quả: module thanh toán, in template, export Excel, IR sequence, sửa or
 2. **Thêm `AuthenticationSchemes`** cho 6 controller + test gọi thật.
 3. **Implement** `GetRevenueReportQuery`, `GetDashboardStatsQuery`, `GetPayments`/`GetPaymentById`, sửa in mặc định + `paidAmount` theo order.
 4. **Enforce** `Company.Active`/`PeriodLockDate`.
-5. **Quyết định dứt điểm tenant-DB riêng**: hoàn thiện migration + quản lý tenant (list/manage), hoặc bỏ hẳn nhánh per-DB để giảm phức tạp.
+5. **Giữ dùng chung 1 DB** (đã chốt 2026-12-02): không làm migration/quản lý tenant per-DB lúc này; cách ly dữ liệu dựa vào `CompanyId` (global filter + write guard). Nhánh tenant-DB để dormant, dọn/hoàn thiện khi thực sự scale.
 6. Trước khi bán SaaS: audit cross-tenant, onboarding + seed mặc định, chi nhánh (nếu cần), báo cáo chuỗi, integration test + CI, logout/revoke.
 
 ## 7. Ghi chú

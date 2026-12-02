@@ -15,17 +15,17 @@ export type RoleDto = {
 };
 
 export const getAllPermissions = async (): Promise<PermissionDto[]> => {
-	const { data } = await http.get<PermissionDto[]>('/roles/permissions');
+	const { data } = await http.get<PermissionDto[]>('/app/roles/permissions');
 	return data;
 };
 
 export const getAllRoles = async (): Promise<RoleDto[]> => {
-	const { data } = await http.get<RoleDto[]>('/roles');
+	const { data } = await http.get<RoleDto[]>('/app/roles');
 	return data;
 };
 
 export const getRolePermissions = async (roleName: string): Promise<string[]> => {
-	const { data } = await http.get<string[]>(`/roles/${roleName}/permissions`);
+	const { data } = await http.get<string[]>(`/app/roles/${roleName}/permissions`);
 	return data;
 };
 

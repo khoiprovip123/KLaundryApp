@@ -1,46 +1,42 @@
-﻿using Application.DTOs;
-using Domain.Interfaces;
-using Domain.Service;
-using LHK.Share.Exceptions;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
+using Application.Dashboard.Abstractions;
+using Domain.Interfaces;
+using MediatR;
 
 namespace Application.Dashboard.Queries
 {
     public class GetRevenueForTheDayQuery : IRequest<object>
     {
+        // ponytail: giữ property để không đổi route/model-binding; giá trị bị bỏ qua,
+        // company luôn lấy từ token (không tin client).
         public Guid CompanyId { get; set; }
     }
 
     public class GetRevenueForTheDayQueryHandler : IRequestHandler<GetRevenueForTheDayQuery, object>
     {
-        private readonly IPaymentOrderService _paymentOrderService;
+        private readonly IDashboardReadService _dashboardReadService;
         private readonly IWorkContext _workContext;
 
         public GetRevenueForTheDayQueryHandler(
-            IWorkContext workContext,
-            IPaymentOrderService paymentOrderService)
+            IDashboardReadService dashboardReadService,
+            IWorkContext workContext)
         {
+            _dashboardReadService = dashboardReadService;
             _workContext = workContext;
-            _paymentOrderService = paymentOrderService;
         }
 
         public async Task<object> Handle(GetRevenueForTheDayQuery request, CancellationToken cancellationToken)
         {
-            var companyId = request.CompanyId;
-            var today = DateTime.Today;
+            // Fail-closed: không có company trong token thì doanh thu = 0.
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                return new { RevenueToDay = 0m };
 
-            var revenue = await _paymentOrderService.SearchQuery(x => x.CompanyId == companyId)
-                .AsNoTracking()
-                .Where(x => x.DateCreated >= today.AbsoluteBeginOfDate() && x.DateCreated < today.AbsoluteEndOfDate())
-                .SumAsync(x => x.AmountAllocated); ;
-
-            return  new {RevenueToDay = revenue};
+            return await _dashboardReadService.GetRevenueForTheDayAsync(
+                companyId.Value,
+                cancellationToken);
         }
     }
 }

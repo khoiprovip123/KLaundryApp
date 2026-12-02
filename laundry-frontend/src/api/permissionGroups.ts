@@ -45,40 +45,40 @@ export type RemoveEmployeesFromPermissionGroupRequest = {
 };
 
 export const getPermissionGroups = async (query: GetPermissionGroupsQuery) => {
-	const { data } = await http.get<PagedResult<PermissionGroupDto>>('/permissiongroups', {
+	const { data } = await http.get<PagedResult<PermissionGroupDto>>('/app/permission-groups', {
 		params: query,
 	});
 	return data;
 };
 
 export const getPermissionGroupById = async (id: string) => {
-	const { data } = await http.get<PermissionGroupDto>(`/permissiongroups/${id}`);
+	const { data } = await http.get<PermissionGroupDto>(`/app/permission-groups/${id}`);
 	return data;
 };
 
 export const getEmployeesByPermissionGroup = async (id: string) => {
-	const { data } = await http.get(`/permissiongroups/${id}/employees`);
+	const { data } = await http.get(`/app/permission-groups/${id}/employees`);
 	return data;
 };
 
 export const createPermissionGroup = async (payload: CreatePermissionGroupRequest) => {
-	const { data } = await http.post<{ id: string }>('/permissiongroups', payload);
+	const { data } = await http.post<{ id: string }>('/app/permission-groups', payload);
 	return data;
 };
 
 export const updatePermissionGroup = async (id: string, payload: UpdatePermissionGroupRequest) => {
-	await http.put(`/permissiongroups/${id}`, payload);
+	await http.put(`/app/permission-groups/${id}`, payload);
 };
 
 export const deletePermissionGroup = async (id: string) => {
-	await http.delete(`/permissiongroups/${id}`);
+	await http.delete(`/app/permission-groups/${id}`);
 };
 
 export const addEmployeesToPermissionGroup = async (id: string, payload: AddEmployeesToPermissionGroupRequest) => {
-	await http.post(`/permissiongroups/${id}/employees`, payload);
+	await http.post(`/app/permission-groups/${id}/employees`, payload);
 };
 
 export const removeEmployeesFromPermissionGroup = async (id: string, payload: RemoveEmployeesFromPermissionGroupRequest) => {
-	await http.delete(`/permissiongroups/${id}/employees`, { data: payload });
+	await http.delete(`/app/permission-groups/${id}/employees`, { data: payload });
 };
 

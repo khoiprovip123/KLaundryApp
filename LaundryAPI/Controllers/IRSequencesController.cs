@@ -1,6 +1,7 @@
 using Domain.Entity;
 using Domain.Service;
 using LaundryAPI.Attributes;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ namespace LaundryAPI.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
+	[Authorize(AuthenticationSchemes = "AppScheme")]
 	public class IRSequencesController : BaseApiController
 	{
 		private readonly IIRSequenceService _sequenceService;

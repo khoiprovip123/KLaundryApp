@@ -29,16 +29,17 @@ namespace Domain.Services.Commands
 			var service = await _serviceService.GetByIdAsync(request.Id);
 			if (service == null) throw new Exception("Dịch vụ không tồn tại");
 
-			service.Name = request.Name;
-			service.UnitPrice = request.UnitPrice;
-			service.UnitOfMeasure = request.UnitOfMeasure ?? "kg";
-			service.IsWeightBased = request.IsWeightBased;
-			service.MinimumWeight = request.MinimumWeight;
-			service.MinimumPrice = request.MinimumPrice;
-			service.Description = request.Description ?? string.Empty;
-			// Không cho phép sửa mã dịch vụ - giữ nguyên mã cũ
-			// service.DefaultCode = request.DefaultCode ?? string.Empty;
-			service.Active = request.Active;
+			// Không cho phép sửa mã dịch vụ - UpdateDetails giữ nguyên DefaultCode
+			service.UpdateDetails(
+				request.Name,
+				request.UnitPrice,
+				request.UnitOfMeasure,
+				request.IsWeightBased,
+				request.MinimumWeight,
+				request.MinimumPrice,
+				request.Description);
+
+			service.SetActive(request.Active);
 
 			await _serviceService.UpdateAsync(service);
 			return Unit.Value;

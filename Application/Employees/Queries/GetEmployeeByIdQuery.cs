@@ -1,9 +1,8 @@
 using Application.DTOs;
+using Application.Employees.Abstractions;
 using Domain.Interfaces;
+using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Domain.Entity;
 
 namespace Application.Employees.Queries
 {
@@ -14,43 +13,32 @@ namespace Application.Employees.Queries
 
     public class GetEmployeeByIdQueryHandler : IRequestHandler<GetEmployeeByIdQuery, EmployeeDto>
     {
-        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IEmployeeReadService _employeeReadService;
         private readonly IWorkContext _workContext;
 
-        public GetEmployeeByIdQueryHandler(UserManager<ApplicationUser> userManager, IWorkContext workContext)
+        public GetEmployeeByIdQueryHandler(IEmployeeReadService employeeReadService, IWorkContext workContext)
         {
-            _userManager = userManager;
+            _employeeReadService = employeeReadService;
             _workContext = workContext;
         }
 
         public async Task<EmployeeDto> Handle(GetEmployeeByIdQuery request, CancellationToken cancellationToken)
         {
-            var user = await _userManager.FindByIdAsync(request.Id);
-            if (user == null)
-                throw new Exception("Không tìm thấy nhân viên");
+            // Fail-closed: app token phải mang company.
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
-            // Kiểm tra quyền: SuperAdmin hoặc UserRoot của cùng company
-            if (!_workContext.IsSuperAdmin)
-            {
-                if (user.CompanyId != _workContext.CompanyId)
-                    throw new UnauthorizedAccessException("Bạn không có quyền xem nhân viên này");
-            }
+            // Cross-company → null (coi như không tồn tại), không lộ dữ liệu tenant khác.
+            var employee = await _employeeReadService.GetEmployeeByIdAsync(
+                companyId.Value,
+                request.Id,
+                cancellationToken);
 
-            var roles = await _userManager.GetRolesAsync(user);
+            if (employee == null)
+                throw new UserFriendlyException("Không tìm thấy nhân viên", "EMPLOYEE_NOT_FOUND");
 
-            return new EmployeeDto
-            {
-                Id = user.Id,
-                UserName = user.UserName ?? string.Empty,
-                Email = user.Email ?? string.Empty,
-                PhoneNumber = user.PhoneNumber ?? string.Empty,
-                CompanyId = user.CompanyId,
-                CompanyName = user.Company?.CompanyName ?? string.Empty,
-                IsUserRoot = user.IsUserRoot,
-                Active = user.Active,
-                Roles = roles.ToList()
-            };
+            return employee;
         }
     }
 }
-

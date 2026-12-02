@@ -1,6 +1,7 @@
 ﻿using Domain.Entity;
 using Domain.Interfaces;
 using Infrastucture.EntityConfigurations;
+using Infrastucture.Interfaces;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;

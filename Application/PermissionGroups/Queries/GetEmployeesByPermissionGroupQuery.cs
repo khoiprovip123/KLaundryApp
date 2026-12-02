@@ -1,6 +1,7 @@
 using Application.DTOs;
+using Application.PermissionGroups.Abstractions;
 using Domain.Interfaces;
-using Domain.Service;
+using LHK.Share.Exceptions;
 using MediatR;
 
 namespace Application.PermissionGroups.Queries
@@ -12,44 +13,34 @@ namespace Application.PermissionGroups.Queries
 
     public class GetEmployeesByPermissionGroupQueryHandler : IRequestHandler<GetEmployeesByPermissionGroupQuery, List<EmployeeDto>>
     {
-        private readonly IPermissionGroupService _permissionGroupService;
+        private readonly IPermissionGroupReadService _permissionGroupReadService;
         private readonly IWorkContext _workContext;
 
-        public GetEmployeesByPermissionGroupQueryHandler(IPermissionGroupService permissionGroupService, IWorkContext workContext)
+        public GetEmployeesByPermissionGroupQueryHandler(
+            IPermissionGroupReadService permissionGroupReadService,
+            IWorkContext workContext)
         {
-            _permissionGroupService = permissionGroupService;
+            _permissionGroupReadService = permissionGroupReadService;
             _workContext = workContext;
         }
 
         public async Task<List<EmployeeDto>> Handle(GetEmployeesByPermissionGroupQuery request, CancellationToken cancellationToken)
         {
-            var permissionGroup = await _permissionGroupService.GetByIdAsync(request.PermissionGroupId);
+            // Fail-closed: app token phải mang company.
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                throw new UserFriendlyException("Không xác định được cửa hàng của người dùng.", "COMPANY_NOT_FOUND");
 
-            if (permissionGroup == null)
-                throw new Exception("Không tìm thấy nhóm quyền");
+            // Cross-company → null, coi như không tồn tại.
+            var employees = await _permissionGroupReadService.GetEmployeesByPermissionGroupAsync(
+                companyId.Value,
+                request.PermissionGroupId,
+                cancellationToken);
 
-            // Kiểm tra quyền: SuperAdmin hoặc UserRoot của cùng company
-            if (!_workContext.IsSuperAdmin)
-            {
-                if (permissionGroup.CompanyId != _workContext.CompanyId)
-                    throw new UnauthorizedAccessException("Bạn không có quyền xem nhân viên trong nhóm quyền này");
-            }
+            if (employees == null)
+                throw new UserFriendlyException("Không tìm thấy nhóm quyền", "PERMISSION_GROUP_NOT_FOUND");
 
-            var employees = await _permissionGroupService.GetEmployeesByPermissionGroupIdAsync(request.PermissionGroupId);
-
-            return employees.Select(e => new EmployeeDto
-            {
-                Id = e.Id,
-                UserName = e.UserName ?? string.Empty,
-                Email = e.Email ?? string.Empty,
-                PhoneNumber = e.PhoneNumber ?? string.Empty,
-                CompanyId = e.CompanyId,
-                CompanyName = e.Company?.CompanyName ?? string.Empty,
-                IsUserRoot = e.IsUserRoot,
-                Active = e.Active,
-                Roles = new List<string>() // Không còn roles nữa
-            }).ToList();
+            return employees;
         }
     }
 }
-

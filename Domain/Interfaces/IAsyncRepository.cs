@@ -1,49 +1,49 @@
-﻿using Domain.Interfaces;
+﻿// Repository interface duy nhất (đã consolidate IRepository + IAsyncRepository).
+// Các member lộ EF/Infrastructure (Table, SqlQuery, GetEntry, SearchQuery(ISpecification),
+// ListAsync(spec), FirstOrDefaultAsync(spec), CountAsync(spec), Bulk*, Ensure*,
+// ExcuteSqlCommandAsync, DbContext) đã được xoá — không còn caller ngoài Infrastructure.
+// IQueryable ở đây là System.Linq, không kéo tham chiếu EF vào Domain.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Domain.Interfaces
 {
-    public interface IAsyncRepository<T> : IRepository<T> where T : class
+    public interface IAsyncRepository<T> where T : class
     {
+        /// <summary>
+        /// Get entity by identifier
+        /// </summary>
+        T GetById(params object[] keyValues);
+
         Task<T> GetByIdAsync(object id);
-        Task<IReadOnlyList<T>> ListAllAsync();
-        Task<IReadOnlyList<T>> ListAsync(ISpecification<T> spec);
-        Task<IReadOnlyList<T>> ListAsync(ISpecification<T> spec, Func<IQueryable<T>, IOrderedQueryable<T>> sort = null,
-            string includes = "",
-            int offset = 0, int limit = int.MaxValue, bool isPagingEnabled = true);
-        Task<T> FirstOrDefaultAsync(ISpecification<T> spec, Func<IQueryable<T>, IOrderedQueryable<T>> sort = null,
-            string includes = "");
+
+        /// <summary>
+        /// Insert entity
+        /// </summary>
+        T Insert(T entity);
+
+        void Update(T entity);
+
+        void Delete(T entity);
+
         Task<T> InsertAsync(T entity);
+
         Task<IEnumerable<T>> InsertAsync(IEnumerable<T> entities, bool autoSave = true);
 
         Task UpdateAsync(T entity);
+
         Task UpdateAsync(IEnumerable<T> entities, bool autoSave = true);
+
         Task DeleteAsync(T entity);
+
         Task DeleteAsync(IEnumerable<T> entities, bool autoSave = true);
-        Task<int> CountAsync(ISpecification<T> spec);
-        Task<int> ExcuteSqlCommandAsync(string sql, params object[] parameters);
 
-        Task<IList<T>> BulkInsertAsync(IList<T> entities);
-        Task<IList<T>> BulkInsertIncludeGraphAsync(IList<T> entities);
+        Task<List<T>> SearchAsync(Expression<Func<T, bool>> domain = null, int offSet = 0, int limit = int.MaxValue);
 
-        Task BulkInsertOrUpdateAsync(IList<T> entities);
-
-        Task BulkUpdateAsync(IList<T> entities);
-
-        Task BulkDeleteAsync(IList<T> entities);
-
-        Task<IList<T>> BulkSearchAsync(IList<T> items, string fieldName);
-
-        IDbContext DbContext { get; }
-
-        Task EnsureCollectionLoadedAsync<TProperty>(T entity, Expression<Func<T, IEnumerable<TProperty>>> propertyExpression, CancellationToken cancellationToken = default) where TProperty : class;
-
-        Task EnsurePropertyLoadedAsync<TProperty>(T entity, Expression<Func<T, TProperty>> propertyExpression, CancellationToken cancellationToken = default) where TProperty : class;
-
+        IQueryable<T> SearchQuery(Expression<Func<T, bool>> domain = null, Func<IQueryable<T>, IOrderedQueryable<T>> orderBy = null, int offSet = 0, int limit = 0,
+            bool isPagingEnabled = false);
     }
 }

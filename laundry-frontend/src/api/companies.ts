@@ -44,29 +44,29 @@ export type UpdateCompanyRequest = {
 };
 
 export const getCompanies = async (query: GetCompaniesQuery) => {
-	const { data } = await http.get<PagedResult<CompanyDto>>('/companies', {
+	const { data } = await http.get<PagedResult<CompanyDto>>('/admin/companies', {
 		params: query,
 	});
 	return data;
 };
 
 export const getCompanyById = async (id: string) => {
-	const { data } = await http.get<CompanyDto>(`/companies/${id}`);
+	const { data } = await http.get<CompanyDto>(`/admin/companies/${id}`);
 	return data;
 };
 
 export const createCompany = async (payload: CreateCompanyRequest) => {
-	await http.post('/companies', payload);
+	await http.post('/admin/companies', payload);
 };
 
 export const updateCompany = async (id: string, payload: UpdateCompanyRequest) => {
-	await http.put(`/companies/${id}`, payload);
+	await http.put(`/admin/companies/${id}`, payload);
 };
 
 export const deleteCompany = async (id: string) => {
-	await http.delete(`/companies/${id}`);
+	await http.delete(`/admin/companies/${id}`);
 };
 
 export const deleteCompanyData = async (companyId: string): Promise<void> => {
-	await http.delete(`/companies/${companyId}/data`);
+	await http.delete(`/admin/companies/${companyId}/data`);
 };

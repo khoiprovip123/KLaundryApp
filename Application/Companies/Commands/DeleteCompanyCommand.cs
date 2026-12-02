@@ -23,7 +23,7 @@ namespace Application.Companies.Commands
 				throw new Exception("Company không tồn tại");
 
 			// Soft delete: đặt Active = false để tránh lỗi FK
-			company.Active = false;
+			company.Deactivate();
 			await _companyService.UpdateAsync(company);
 
 			return Unit.Value;

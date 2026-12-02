@@ -1,7 +1,6 @@
-﻿using Application.DTOs;
-using Domain.Service;
+﻿using Application.Companies.Abstractions;
+using Application.DTOs;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace Application.Companies.Queries
 {
@@ -13,37 +12,17 @@ namespace Application.Companies.Queries
 
 	class GetPageCompanyQueryHandler : IRequestHandler<GetPageCompanyQuery, PagedResult<CompanyDto>>
 	{
-		private readonly ICompanyService _companyService;
-		public GetPageCompanyQueryHandler(ICompanyService companyService)
+		private readonly ICompanyReadService _companyReadService;
+		public GetPageCompanyQueryHandler(ICompanyReadService companyReadService)
 		{
-			_companyService = companyService;
+			_companyReadService = companyReadService;
 		}
 		public async Task<PagedResult<CompanyDto>> Handle(GetPageCompanyQuery request, CancellationToken cancellationToken)
 		{
-			var companies = _companyService.SearchQuery();
-			var totalItems = await companies.CountAsync(cancellationToken);
-
-			// Đảm bảo sử dụng AsNoTracking() và chỉ select các fields cần thiết
-			var items = await companies
-				.AsNoTracking() // Thêm AsNoTracking() để tăng performance
-				.OrderByDescending(x => x.SubscriptionStartDate)
-				.Skip(request.Offset)
-				.Take(request.Limit)
-				.Select(c => new CompanyDto
-				{
-					Id = c.Id,
-					CompanyName = c.CompanyName,
-					OwnerName = c.OwnerName,
-					Phone = c.Phone,
-					SubscriptionStartDate = c.SubscriptionStartDate,
-					PeriodLockDate = c.PeriodLockDate,
-					Active = c.Active
-				}).ToListAsync(cancellationToken);
-
-			return new PagedResult<CompanyDto>(totalItems, request.Offset, request.Limit)
-			{
-				Items = items
-			};
+			return await _companyReadService.GetCompaniesAsync(
+				request.Limit,
+				request.Offset,
+				cancellationToken);
 		}
 	}
 

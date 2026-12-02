@@ -1,13 +1,10 @@
-using Application.DTOs;
-using Domain.Interfaces;
-using Domain.Service;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Application.Dashboard.Abstractions;
+using Application.DTOs;
+using Domain.Interfaces;
+using MediatR;
 
 namespace Application.Dashboard.Queries
 {
@@ -20,27 +17,30 @@ namespace Application.Dashboard.Queries
 
     public class GetDashboardStatsQueryHandler : IRequestHandler<GetDashboardStatsQuery, DashboardStatsDto>
     {
-        private readonly IOrderService _orderService;
-        private readonly IPaymentService _paymentService;
-        private readonly IPartnerService _partnerService;
+        private readonly IDashboardReadService _dashboardReadService;
         private readonly IWorkContext _workContext;
 
         public GetDashboardStatsQueryHandler(
-            IOrderService orderService,
-            IPaymentService paymentService,
-            IPartnerService partnerService,
+            IDashboardReadService dashboardReadService,
             IWorkContext workContext)
         {
-            _orderService = orderService;
-            _paymentService = paymentService;
-            _partnerService = partnerService;
+            _dashboardReadService = dashboardReadService;
             _workContext = workContext;
         }
 
         public async Task<DashboardStatsDto> Handle(GetDashboardStatsQuery request, CancellationToken cancellationToken)
         {
-            var a = new DashboardStatsDto();
-            return a;
+            // Fail-closed: không có company trong token thì trả DTO rỗng.
+            var companyId = _workContext.CompanyId;
+            if (companyId == null)
+                return new DashboardStatsDto();
+
+            // Luôn dùng CompanyId từ token, bỏ qua request.CompanyId (không tin client).
+            return await _dashboardReadService.GetDashboardStatsAsync(
+                companyId.Value,
+                request.DateFrom,
+                request.DateTo,
+                cancellationToken);
         }
     }
 }

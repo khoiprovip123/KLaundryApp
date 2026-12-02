@@ -1,5 +1,4 @@
-﻿using Domain.Interfaces;
-using Infrastucture.Data;
+﻿using Infrastucture.Data;
 using Infrastucture.Interfaces;
 using Microsoft.EntityFrameworkCore.Storage;
 

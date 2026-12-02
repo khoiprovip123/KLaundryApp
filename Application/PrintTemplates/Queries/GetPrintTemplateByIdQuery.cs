@@ -1,9 +1,6 @@
 using Application.DTOs;
-using Domain.Service;
+using Application.PrintTemplates.Abstractions;
 using MediatR;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Application.PrintTemplates.Queries
 {
@@ -14,34 +11,22 @@ namespace Application.PrintTemplates.Queries
 
     public class GetPrintTemplateByIdQueryHandler : IRequestHandler<GetPrintTemplateByIdQuery, PrintTemplateDto>
     {
-        private readonly IPrintTemplateService _templateService;
+        private readonly IPrintTemplateReadService _printTemplateReadService;
 
-        public GetPrintTemplateByIdQueryHandler(IPrintTemplateService templateService)
+        public GetPrintTemplateByIdQueryHandler(IPrintTemplateReadService printTemplateReadService)
         {
-            _templateService = templateService;
+            _printTemplateReadService = printTemplateReadService;
         }
 
         public async Task<PrintTemplateDto> Handle(GetPrintTemplateByIdQuery request, CancellationToken cancellationToken)
         {
-            var template = await _templateService.GetByIdAsync(request.Id);
+            var template = await _printTemplateReadService.GetPrintTemplateByIdAsync(request.Id, cancellationToken);
             if (template == null)
             {
                 throw new Exception("Template không tồn tại.");
             }
 
-            return new PrintTemplateDto
-            {
-                Id = template.Id,
-                Name = template.Name,
-                TemplateType = template.TemplateType,
-                HtmlTemplate = template.HtmlTemplate,
-                CssStyles = template.CssStyles,
-                IsActive = template.IsActive,
-                IsDefault = template.IsDefault,
-                Description = template.Description,
-                CompanyId = template.CompanyId
-            };
+            return template;
         }
     }
 }
-

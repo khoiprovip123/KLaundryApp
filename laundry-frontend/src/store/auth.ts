@@ -46,8 +46,8 @@ export const useAuthStore = create<AuthState>()(
       login: async (email: string, password: string, area: 'admin' | 'app') => {
         try {
           const endpoint = area === 'admin'
-            ? '/api/admin/auth/login'
-            : '/api/app/auth/login';
+            ? '/admin/auth/login'
+            : '/app/auth/login';
 
           const response = await client.post(endpoint, { email, password });
 
@@ -91,8 +91,8 @@ export const useAuthStore = create<AuthState>()(
         }
 
         const endpoint = tokenType === 'admin'
-          ? '/api/admin/auth/refresh'
-          : '/api/app/auth/refresh';
+          ? '/admin/auth/refresh'
+          : '/app/auth/refresh';
 
         // Backend nhận { refreshToken } — không phải { token }
         const response = await client.post(endpoint, { refreshToken });

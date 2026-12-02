@@ -3,7 +3,6 @@ using Domain.Interfaces;
 using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,18 +19,18 @@ namespace Application.Payments.Commands
     public class CancelPaymentCommandHandler : IRequestHandler<CancelPaymentCommand, Unit>
     {
         private readonly IOrderService _orderService;
-        private readonly IPaymentOrderService _paymentOrderService;
+        private readonly IAsyncRepository<PaymentOrder> _paymentOrderRepository;
         private readonly IWorkContext _workContext;
         private readonly IAsyncRepository<Payment> _paymentRepository;
 
         public CancelPaymentCommandHandler(
             IOrderService orderService,
-            IPaymentOrderService paymentOrderService,
+            IAsyncRepository<PaymentOrder> paymentOrderRepository,
             IWorkContext workContext,
             IAsyncRepository<Payment> paymentRepository)
         {
             _orderService = orderService;
-            _paymentOrderService = paymentOrderService;
+            _paymentOrderRepository = paymentOrderRepository;
             _workContext = workContext;
             _paymentRepository = paymentRepository;
         }
@@ -52,8 +51,7 @@ namespace Application.Payments.Commands
                 throw new UserFriendlyException("Bạn không có quyền hủy thanh toán này.", "PAYMENT_ACCESS_DENIED");
 
             // Load các PaymentOrder của Payment này
-            var existingPaymentOrders = await _paymentOrderService.SearchQuery(po => po.PaymentId == payment.Id)
-                .ToListAsync(cancellationToken);
+            var existingPaymentOrders = await _paymentOrderRepository.SearchAsync(po => po.PaymentId == payment.Id);
 
             // Kiểm tra Payment đã bị hủy chưa (kiểm tra xem có PaymentOrder nào có AmountAllocated âm không)
             var hasNegativeAllocation = existingPaymentOrders.Any(po => po.AmountAllocated < 0);
@@ -78,10 +76,7 @@ namespace Application.Payments.Commands
             var ordersToUpdate = new Dictionary<Guid, Order>();
             foreach (var orderId in orderIds)
             {
-                var order = await _orderService.SearchQuery(o => o.Id == orderId)
-                    .Include(o => o.OrderItems)
-                    .Include(o => o.PaymentOrders)
-                    .FirstOrDefaultAsync(cancellationToken);
+                var order = await _orderService.GetWithDetailsAsync(orderId, cancellationToken);
 
                 if (order == null)
                     continue;
@@ -94,7 +89,6 @@ namespace Application.Payments.Commands
             }
 
             // Rollback bằng cách tạo PaymentOrder với AmountAllocated âm (chuẩn ERP)
-            var rollbackPaymentOrders = new List<PaymentOrder>();
             foreach (var order in ordersToUpdate.Values)
             {
                 var paymentOrdersToRollback = positivePaymentOrders
@@ -103,55 +97,21 @@ namespace Application.Payments.Commands
 
                 foreach (var po in paymentOrdersToRollback)
                 {
-                    // Tạo PaymentOrder với AmountAllocated âm để rollback
-                    var rollbackPaymentOrder = new PaymentOrder
-                    {
-                        OrderId = order.Id,
-                        PaymentId = payment.Id,
-                        AmountAllocated = -po.AmountAllocated,
-                        CompanyId = companyId
-                    };
-
-                    rollbackPaymentOrders.Add(rollbackPaymentOrder);
-                    order.PaymentOrders.Add(rollbackPaymentOrder);
-                }
-
-                // Tính lại số tiền đã thanh toán và còn lại
-                _orderService.ComputeAmountForOrder(order);
-
-                // Cập nhật PaymentStatus
-                if (order.Residual <= 0)
-                {
-                    order.PaymentStatus = "paid";
-                }
-                else if (order.PaidAmount > 0)
-                {
-                    order.PaymentStatus = "partially_paid";
-                }
-                else
-                {
-                    order.PaymentStatus = "unpaid";
+                    order.RollbackPaymentAllocation(payment.Id, po.AmountAllocated, companyId);
                 }
             }
 
-            // Lưu các PaymentOrder rollback
-            if (rollbackPaymentOrders.Any())
+            // Cập nhật các Order (bao gồm các PaymentOrder rollback)
+            if (ordersToUpdate.Any())
             {
-                await _paymentOrderService.CreateAsync(rollbackPaymentOrders);
+                await _orderService.UpdateAsync(ordersToUpdate.Values);
             }
 
             // Cập nhật Note của Payment để ghi lại lý do hủy
             if (!string.IsNullOrWhiteSpace(request.Reason))
             {
-                var currentNote = string.IsNullOrWhiteSpace(payment.Note) ? "" : payment.Note + "\n";
-                payment.Note = $"{currentNote}[Hủy: {DateTime.Now:yyyy-MM-dd HH:mm:ss}] {request.Reason}";
+                payment.MarkCancelled(request.Reason, DateTime.Now);
                 await _paymentRepository.UpdateAsync(payment);
-            }
-
-            // Cập nhật các Order
-            if (ordersToUpdate.Any())
-            {
-                await _orderService.UpdateAsync(ordersToUpdate.Values);
             }
 
             return Unit.Value;

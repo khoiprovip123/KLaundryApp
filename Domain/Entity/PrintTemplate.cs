@@ -48,6 +48,21 @@ namespace Domain.Entity
         /// </summary>
         public Guid? CompanyId { get; set; }
         public Company Company { get; set; }
+
+        /// <summary>
+        /// Cập nhật thông tin template
+        /// </summary>
+        public void UpdateDetails(string name, string templateType, string htmlTemplate, string cssStyles,
+            bool isActive, bool isDefault, string description)
+        {
+            Name = name;
+            TemplateType = templateType;
+            HtmlTemplate = htmlTemplate;
+            CssStyles = cssStyles;
+            IsActive = isActive;
+            IsDefault = isDefault;
+            Description = description;
+        }
     }
 }
 

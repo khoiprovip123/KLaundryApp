@@ -12,6 +12,7 @@ namespace Domain.Entity
     {
 
        private readonly static Regex rx = new Regex(@"^(?:.*?)(\d{0,9})(?:\D*?)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex phoneDigitsRx = new Regex(@"\d+", RegexOptions.Compiled);
 
         public Partner()
         {
@@ -77,22 +78,28 @@ namespace Domain.Entity
             // Nếu đã có PhoneLastThreeDigits thì dùng nó
             if (!string.IsNullOrEmpty(PhoneLastThreeDigits))
                 return PhoneLastThreeDigits;
-            
+
             // Nếu không có PhoneLastThreeDigits nhưng có Phone thì lấy 3 số cuối từ Phone
-            if (!string.IsNullOrEmpty(Phone))
-            {
-                var digitsOnly = new System.Text.RegularExpressions.Regex(@"\d+").Matches(Phone);
-                if (digitsOnly.Count > 0)
-                {
-                    var lastMatch = digitsOnly[digitsOnly.Count - 1];
-                    if (lastMatch.Value.Length >= 3)
-                        return lastMatch.Value.Substring(lastMatch.Value.Length - 3);
-                    else if (lastMatch.Value.Length > 0)
-                        return lastMatch.Value;
-                }
-            }
-            
-            return string.Empty;
+            return ExtractPhoneLastThreeDigits(Phone) ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Tách 3 số cuối từ chuỗi số điện thoại (dùng lại logic Regex hiện có).
+        /// Trả về null nếu không có chữ số nào.
+        /// </summary>
+        public static string? ExtractPhoneLastThreeDigits(string? phone)
+        {
+            if (string.IsNullOrEmpty(phone))
+                return null;
+
+            var digitsOnly = phoneDigitsRx.Matches(phone);
+            if (digitsOnly.Count == 0)
+                return null;
+
+            var lastMatch = digitsOnly[digitsOnly.Count - 1].Value;
+            return lastMatch.Length >= 3
+                ? lastMatch.Substring(lastMatch.Length - 3)
+                : lastMatch;
         }
         public string DisplayName { get; set; }
         private string _ref;
@@ -142,6 +149,44 @@ namespace Domain.Entity
         public Company? Company { get; set; }
         public string? UserId { get; set; }
         public ApplicationUser? User { get; set; }
+
+        /// <summary>
+        /// Cập nhật thông tin liên hệ. Name/Phone gán qua custom setter để giữ normalize/DisplayName.
+        /// PhoneLastThreeDigits ưu tiên giá trị truyền vào, nếu trống thì tự tách từ Phone.
+        /// </summary>
+        public void UpdateContactInfo(
+            string? name,
+            string? phone,
+            string? phoneLastThreeDigits,
+            string? notes,
+            string? address,
+            string? cityCode,
+            string? cityName,
+            string? districtCode,
+            string? districtName,
+            string? wardCode,
+            string? wardName)
+        {
+            Name = name ?? string.Empty;
+            Phone = phone ?? string.Empty;
+
+            PhoneLastThreeDigits = !string.IsNullOrEmpty(phoneLastThreeDigits)
+                ? phoneLastThreeDigits
+                : ExtractPhoneLastThreeDigits(phone) ?? phoneLastThreeDigits;
+
+            Notes = notes;
+            Address = address;
+            CityCode = cityCode;
+            CityName = cityName;
+            DistrictCode = districtCode;
+            DistrictName = districtName;
+            WardCode = wardCode;
+            WardName = wardName;
+        }
+
+        public void SetActive(bool active) => Active = active;
+
+        public void Deactivate() => Active = false;
 
 
         public void ComputeSplitSequence()
