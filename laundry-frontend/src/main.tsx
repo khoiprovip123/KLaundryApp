@@ -23,18 +23,6 @@ const ToastInitializer: React.FC<{ children: React.ReactNode }> = ({ children })
   return <>{children}</>;
 };
 
-const SessionLoader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const token = useAuthStore((s) => s.token);
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
-  useEffect(() => {
-    // Session will be validated by API calls
-    // Token exists = session is active
-  }, [token, isAuthenticated]);
-
-  return <>{children}</>;
-};
-
 const LoadingFallback = () => (
   <Box display="flex" justifyContent="center" alignItems="center" minH="100vh">
     <Spinner size="xl" />
@@ -46,8 +34,7 @@ const RootApp: React.FC = () => {
     <ChakraProvider>
       <BrowserRouter>
         <ToastInitializer>
-          <SessionLoader>
-            <Suspense fallback={<LoadingFallback />}>
+          <Suspense fallback={<LoadingFallback />}>
               <Routes>
                 {/* Public routes - Login pages */}
                 <Route path="/admin/login" element={<AdminLogin />} />
@@ -71,8 +58,7 @@ const RootApp: React.FC = () => {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
-          </SessionLoader>
-        </ToastInitializer>
+          </ToastInitializer>
       </BrowserRouter>
     </ChakraProvider>
   );

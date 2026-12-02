@@ -77,14 +77,10 @@ namespace Application.Partners.Queries
         {
             var partners = _partnerService.SearchQuery(p => p.IsCustomer);
 
-            // Lọc theo CompanyId nếu người dùng thuộc một công ty
-            var ctx = _httpContextAccessor.HttpContext;
+            // Fail-closed: luôn lọc theo CompanyId. companyId null (token thiếu claim)
+            // → filter == null trả về rỗng thay vì toàn bộ companies.
             var companyId = _workContext.CompanyId;
-
-            if (companyId != null)
-            {
-                partners = partners.Where(p => p.CompanyId == companyId);
-            }
+            partners = partners.Where(p => p.CompanyId == companyId);
 
             if (!string.IsNullOrWhiteSpace(request.Search))
             {

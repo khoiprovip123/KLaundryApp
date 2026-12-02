@@ -120,8 +120,12 @@ namespace Domain.Service
 
         public async Task<PermissionList> GetPermissionGroupsByUserIdAsync(string userId)
         {
+            // Chạy được cả lúc login (chưa có company claim) và đã đăng nhập.
+            // Query đã giới hạn theo membership của chính userId nên bỏ tenant filter là an toàn.
             var listPermissions = await _permissionGroupRepository
-                .SearchQuery(pg => pg.EmployeePermissionGroups.Any(epg => epg.EmployeeId == userId)).AsNoTracking()
+                .SearchQuery(pg => pg.EmployeePermissionGroups.Any(epg => epg.EmployeeId == userId))
+                .IgnoreQueryFilters()
+                .AsNoTracking()
                 .Select(pg => pg.Permissions)
                 .FirstOrDefaultAsync();
 
@@ -130,9 +134,12 @@ namespace Domain.Service
 
         public async Task<List<string>> GetUserPermissionsAsync(string userId)
         {
-            // Query từ PermissionGroup thông qua EmployeePermissionGroup để lấy tất cả permissions
+            // Query từ PermissionGroup thông qua EmployeePermissionGroup để lấy tất cả permissions.
+            // Bỏ tenant filter vì được gọi lúc login (chưa có claim) — phạm vi đã bị giới hạn
+            // bởi EmployeeId == userId (user chỉ thuộc company của mình).
             var permissionGroups = await _permissionGroupRepository
                 .SearchQuery(pg => pg.Active && pg.EmployeePermissionGroups.Any(epg => epg.EmployeeId == userId))
+                .IgnoreQueryFilters()
                 .ToListAsync();
 
             if (permissionGroups == null || !permissionGroups.Any())

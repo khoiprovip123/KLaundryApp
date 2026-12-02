@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Domain.Entity
 {
-    public class Service : BaseEntity
+    public class Service : BaseEntity, ICompanyOwnedEntity
     {
         public string Name { get; set; }
         public decimal UnitPrice { get; set; }

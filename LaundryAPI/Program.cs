@@ -14,16 +14,20 @@ using LaundryAPI.Filters;
 using LHK.Share;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System;
+using System.Linq;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -57,9 +61,31 @@ try
     services.AddCors(options =>
     {
         options.AddPolicy("DefaultCorsPolicy", policy =>
-            policy.AllowAnyOrigin()
-                  .AllowAnyHeader()
-                  .AllowAnyMethod());
+        {
+            // Chỉ cho CORS từ origins cấu hình (Cors:AllowedOrigins).
+            // Deploy chuẩn: frontend + API cùng origin qua nginx proxy → không cần CORS nào.
+            var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+            if (allowedOrigins.Length > 0)
+            {
+                policy.WithOrigins(allowedOrigins)
+                      .AllowAnyHeader()
+                      .AllowAnyMethod();
+            }
+        });
+    });
+
+    // Rate limiting cho các endpoint auth (chống brute-force)
+    services.AddRateLimiter(options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.AddPolicy("auth", context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
     });
 
 
@@ -73,11 +99,16 @@ try
     // Cấu hình Identity
     builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
     {
-        options.Password.RequireDigit = false;
+        options.Password.RequireDigit = true;
         options.Password.RequireLowercase = false;
         options.Password.RequireUppercase = false;
         options.Password.RequireNonAlphanumeric = false;
-        options.Password.RequiredLength = 6;
+        options.Password.RequiredLength = 8;
+
+        // Khóa tạm account sau 5 lần sai liên tiếp (dùng cùng CheckPasswordSignInAsync lockoutOnFailure: true)
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        options.Lockout.MaxFailedAccessAttempts = 5;
     })
     .AddEntityFrameworkStores<LaundryDbContext>()
     .AddDefaultTokenProviders();
@@ -92,6 +123,8 @@ try
     .AddJwtBearer("AdminScheme", options =>
     {
         var adminJwtSettings = builder.Configuration.GetSection("Jwt:Admin");
+        if (string.IsNullOrWhiteSpace(adminJwtSettings["Key"]))
+            throw new InvalidOperationException("Thiếu cấu hình Jwt:Admin:Key — set env Jwt__Admin__Key (xem .env.example)");
         var key = Convert.FromBase64String(adminJwtSettings["Key"]);
 
         options.RequireHttpsMetadata = environment.IsProduction();
@@ -116,6 +149,8 @@ try
     .AddJwtBearer("AppScheme", options =>
     {
         var appJwtSettings = builder.Configuration.GetSection("Jwt:App");
+        if (string.IsNullOrWhiteSpace(appJwtSettings["Key"]))
+            throw new InvalidOperationException("Thiếu cấu hình Jwt:App:Key — set env Jwt__App__Key (xem .env.example)");
         var key = Convert.FromBase64String(appJwtSettings["Key"]);
 
         options.RequireHttpsMetadata = environment.IsProduction();
@@ -205,15 +240,64 @@ try
 
     // Register JWT service
     services.AddScoped<LaundryAPI.Services.IJwtService, LaundryAPI.Services.JwtService>();
+    services.AddScoped<LaundryAPI.Services.IRefreshTokenService, LaundryAPI.Services.RefreshTokenService>();
 
     var app = builder.Build();
 
-    // Migrations are already applied via SQL scripts
-    // using (var scope = app.Services.CreateScope())
-    // {
-    //     var db = scope.ServiceProvider.GetRequiredService<LaundryDbContext>();
-    //     db.Database.Migrate();
-    // }
+    // Migration khi startup + bootstrap SuperAdmin (thay thế RoleSeederService và
+    // các endpoint /UpdateMigrations, /CreateAdmin trước đây vốn public)
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<LaundryDbContext>();
+        db.Database.Migrate();
+
+        var tenantDb = scope.ServiceProvider.GetRequiredService<AppTenantDbContext>();
+        tenantDb.Database.Migrate();
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
+        foreach (var roleName in new[]
+                 {
+                     Domain.Constants.Roles.SuperAdmin,
+                     Domain.Constants.Roles.UserRoot,
+                     Domain.Constants.Roles.Admin,
+                     Domain.Constants.Roles.Manager,
+                     Domain.Constants.Roles.Employee,
+                     Domain.Constants.Roles.Customer
+                 })
+        {
+            if (!await roleManager.RoleExistsAsync(roleName))
+                await roleManager.CreateAsync(new ApplicationRole { Name = roleName });
+        }
+
+        // Tạo SuperAdmin duy nhất lúc bootstrap từ cấu hình (bỏ qua nếu đã tồn tại).
+        // Không set Seed:SuperAdmin:* → bỏ qua (vẫn tạo được admin qua tenant seeder).
+        var adminEmail = configuration["Seed:SuperAdmin:Email"];
+        var adminPassword = configuration["Seed:SuperAdmin:Password"];
+        if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var admin = await userManager.FindByEmailAsync(adminEmail);
+            if (admin == null)
+            {
+                admin = new ApplicationUser
+                {
+                    UserName = adminEmail,
+                    Email = adminEmail,
+                    EmailConfirmed = true,
+                    Active = true,
+                    IsSuperAdmin = true,
+                    IsUserRoot = true
+                };
+                var createResult = await userManager.CreateAsync(admin, adminPassword);
+                if (!createResult.Succeeded)
+                    throw new InvalidOperationException(
+                        "Không tạo được SuperAdmin lúc bootstrap: "
+                        + string.Join("; ", createResult.Errors.Select(e => e.Description)));
+                await userManager.AddToRoleAsync(admin, Domain.Constants.Roles.SuperAdmin);
+            }
+        }
+    }
+
     // Pipeline
     if (environment.IsDevelopment())
     {
@@ -229,6 +313,7 @@ try
 
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
 
     app.MapControllers();
     app.MapHealthChecks("/health");

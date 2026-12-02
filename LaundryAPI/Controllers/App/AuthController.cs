@@ -1,69 +1,110 @@
 using Application.Auth.Commands;
+using Domain.Constants;
+using Domain.Entity;
+using Domain.Service;
+using Infrastucture.Data;
 using LaundryAPI.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Domain.Entity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 namespace LaundryAPI.Controllers.App;
 
 [Route("api/app/auth")]
 [ApiController]
 [AllowAnonymous]
+[EnableRateLimiting("auth")]
 public class AuthController : BaseApiController
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly IJwtService _jwtService;
+    private readonly IPermissionGroupService _permissionGroupService;
+    private readonly IRefreshTokenService _refreshTokenService;
+    private readonly LaundryDbContext _db;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
-        IJwtService jwtService)
+        SignInManager<ApplicationUser> signInManager,
+        IJwtService jwtService,
+        IPermissionGroupService permissionGroupService,
+        IRefreshTokenService refreshTokenService,
+        LaundryDbContext db)
     {
         _userManager = userManager;
+        _signInManager = signInManager;
         _jwtService = jwtService;
+        _permissionGroupService = permissionGroupService;
+        _refreshTokenService = refreshTokenService;
+        _db = db;
     }
 
     [HttpPost("login")]
     public async Task<IActionResult> AppLogin([FromBody] LoginCommand command)
     {
-        // 1. Validate credentials
         var user = await _userManager.FindByEmailAsync(command.Email);
         if (user == null)
-        {
             return BadRequest(new { message = "Invalid credentials" });
-        }
 
-        var passwordValid = await _userManager.CheckPasswordAsync(user, command.Password);
-        if (!passwordValid)
-        {
+        // lockoutOnFailure: true → khóa account sau N lần sai liên tiếp (chống brute-force)
+        var signIn = await _signInManager.CheckPasswordSignInAsync(user, command.Password, lockoutOnFailure: true);
+        if (!signIn.Succeeded)
             return BadRequest(new { message = "Invalid credentials" });
-        }
 
-        // 2. Get user's CompanyId
-        var userId = Guid.TryParse(user.Id, out var guid) ? guid : Guid.Empty;
-        var companyId = await GetUserCompanyId(userId);
-        if (string.IsNullOrEmpty(companyId))
-        {
-            return BadRequest(new { message = "Access denied: No company assigned" });
-        }
+        var (ok, error) = await ValidateAppUserAsync(user);
+        if (!ok)
+            return BadRequest(new { message = error });
 
-        // 3. Check user is NOT SuperAdmin
-        var isSuperAdmin = await _userManager.IsInRoleAsync(user, "SuperAdmin");
-        if (isSuperAdmin)
-        {
-            return BadRequest(new { message = "Access denied: Please use Admin login" });
-        }
+        return await BuildLoginResponseAsync(user);
+    }
 
-        // 4. Get company name and permissions
-        var companyName = await GetCompanyName(companyId);
-        var permissions = await GetUserPermissions(userId);
+    [HttpPost("refresh")]
+    public async Task<IActionResult> AppRefresh([FromBody] RefreshTokenCommand command)
+    {
+        var rotated = await _refreshTokenService.RotateAsync(command.RefreshToken, "app");
+        if (rotated == null)
+            return Unauthorized(new { message = "Invalid refresh token" });
 
-        // 5. Generate App JWT with CompanyId
+        var user = await _userManager.FindByIdAsync(rotated.Value.UserId);
+        if (user == null || !user.Active)
+            return Unauthorized(new { message = "Invalid refresh token" });
+
+        var (ok, error) = await ValidateAppUserAsync(user);
+        if (!ok)
+            return Unauthorized(new { message = error });
+
+        return await BuildLoginResponseAsync(user, rotated.Value.NewRefreshToken);
+    }
+
+    private async Task<(bool Ok, string Error)> ValidateAppUserAsync(ApplicationUser user)
+    {
+        if (await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
+            return (false, "Access denied: Please use Admin login");
+        if (!user.Active)
+            return (false, "Access denied: Account is inactive");
+        if (user.CompanyId == null)
+            return (false, "Access denied: No company assigned");
+        return (true, string.Empty);
+    }
+
+    private async Task<IActionResult> BuildLoginResponseAsync(ApplicationUser user, string? refreshToken = null)
+    {
+        var companyId = user.CompanyId!.Value.ToString();
+        var companyName = await _db.Companies
+            .Where(c => c.Id == user.CompanyId.Value)
+            .Select(c => c.CompanyName)
+            .FirstOrDefaultAsync() ?? string.Empty;
+        var permissions = await ResolvePermissionsAsync(user);
+
         var token = _jwtService.GenerateAppToken(user, companyId, companyName, permissions);
+        refreshToken ??= await _refreshTokenService.IssueAsync(user.Id, "app", user.CompanyId.Value);
 
         return Ok(new
         {
             token,
+            refreshToken,
             tokenType = "app",
             user = new
             {
@@ -72,42 +113,19 @@ public class AuthController : BaseApiController
                 email = user.Email,
                 companyId,
                 companyName,
-                role = await GetUserRole(userId),
+                role = user.IsUserRoot ? Roles.UserRoot : Roles.Employee,
+                isSuperAdmin = false,
                 permissions
             }
         });
     }
 
-    [HttpPost("refresh")]
-    public async Task<IActionResult> AppRefresh([FromBody] RefreshTokenCommand command)
+    private async Task<List<string>> ResolvePermissionsAsync(ApplicationUser user)
     {
-        // Validate refresh token with TokenType = "app"
-        // TODO: Implement refresh token validation
-        return BadRequest(new { message = "Refresh token not implemented yet" });
-    }
+        // Khớp semantics của PermissionGroupService.HasAccess: UserRoot/SuperAdmin có toàn quyền
+        if (user.IsSuperAdmin || user.IsUserRoot)
+            return Roles.Permissions.UserRootPermissions.ToList();
 
-    private async Task<string?> GetUserCompanyId(Guid userId)
-    {
-        // TODO: Get CompanyId from database
-        // For now, return null
-        return null;
-    }
-
-    private async Task<string> GetUserRole(Guid userId)
-    {
-        // TODO: Get user role from database
-        return "CompanyAdmin";
-    }
-
-    private async Task<string?> GetCompanyName(string companyId)
-    {
-        // TODO: Get company name from database
-        return "Default Company";
-    }
-
-    private async Task<List<string>> GetUserPermissions(Guid userId)
-    {
-        // TODO: Get permissions from database
-        return new List<string>();
+        return await _permissionGroupService.GetUserPermissionsAsync(user.Id);
     }
 }

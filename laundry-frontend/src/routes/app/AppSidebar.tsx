@@ -1,10 +1,9 @@
 import { Box, Text, VStack } from '@chakra-ui/react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { useAuthStore } from '../../store/auth';
+import { NavLink } from 'react-router-dom';
 import { appNavConfig } from './navConfig';
+import { useAuthStore } from '../../store/auth';
 
 export const AppSidebar = () => {
-  const location = useLocation();
   const { hasPermission } = useAuthStore();
 
   const filteredNav = appNavConfig.filter((item) => {

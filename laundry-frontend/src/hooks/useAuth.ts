@@ -3,95 +3,40 @@ import type { Permission } from '../constants/permissions';
 import type { Role } from '../constants/roles';
 
 /**
- * Hook để kiểm tra authorization và lấy thông tin user
+ * Hook để kiểm tra authorization và lấy thông tin user.
+ * Đọc trực tiếp state của useAuthStore (user/role/permissions).
  */
 export const useAuth = () => {
-	const userInfo = useAuthStore((s) => s.userInfo);
+	const user = useAuthStore((s) => s.user);
 	const token = useAuthStore((s) => s.token);
+	const role = useAuthStore((s) => s.role);
+	const permissions = useAuthStore((s) => s.permissions);
 
-	/**
-	 * Kiểm tra user có permission không
-	 */
-	const hasPermission = (permission: Permission | string): boolean => {
-		if (!userInfo) return false;
-		
-		// SuperAdmin có tất cả permissions
-		if (userInfo.isSuperAdmin) return true;
-		
-		// Kiểm tra permissions có tồn tại và là array không
-		if (!userInfo.permissions || !Array.isArray(userInfo.permissions)) return false;
-		
-		return userInfo.permissions.includes(permission);
-	};
+	const isSuperAdmin = role === 'SuperAdmin' || user?.isSuperAdmin === true;
+	const userPermissions: string[] = permissions ?? [];
 
-	/**
-	 * Kiểm tra user có một trong các permissions không
-	 */
-	const hasAnyPermission = (permissions: (Permission | string)[]): boolean => {
-		if (!userInfo) return false;
-		
-		if (userInfo.isSuperAdmin) return true;
-		
-		// Kiểm tra permissions có tồn tại và là array không
-		if (!userInfo.permissions || !Array.isArray(userInfo.permissions)) return false;
-		
-		return permissions.some(permission => userInfo.permissions.includes(permission));
-	};
+	const hasPermission = (permission: Permission | string): boolean =>
+		isSuperAdmin || userPermissions.includes(permission as string);
 
-	/**
-	 * Kiểm tra user có tất cả permissions không
-	 */
-	const hasAllPermissions = (permissions: (Permission | string)[]): boolean => {
-		if (!userInfo) return false;
-		
-		if (userInfo.isSuperAdmin) return true;
-		
-		// Kiểm tra permissions có tồn tại và là array không
-		if (!userInfo.permissions || !Array.isArray(userInfo.permissions)) return false;
-		
-		return permissions.every(permission => userInfo.permissions.includes(permission));
-	};
+	const hasAnyPermission = (list: (Permission | string)[]): boolean =>
+		isSuperAdmin || list.some((p) => userPermissions.includes(p as string));
 
-	/**
-	 * Kiểm tra user có role không
-	 */
-	const hasRole = (role: Role | string): boolean => {
-		if (!userInfo) return false;
-		
-		if (userInfo.isSuperAdmin) return true;
-		
-		// Kiểm tra roles có tồn tại và là array không
-		if (!userInfo.roles || !Array.isArray(userInfo.roles)) return false;
-		
-		return userInfo.roles.includes(role);
-	};
+	const hasAllPermissions = (list: (Permission | string)[]): boolean =>
+		isSuperAdmin || list.every((p) => userPermissions.includes(p as string));
 
-	/**
-	 * Kiểm tra user có một trong các roles không
-	 */
-	const hasAnyRole = (roles: (Role | string)[]): boolean => {
-		if (!userInfo) return false;
-		
-		if (userInfo.isSuperAdmin) return true;
-		
-		// Kiểm tra roles có tồn tại và là array không
-		if (!userInfo.roles || !Array.isArray(userInfo.roles)) return false;
-		
-		return roles.some(role => userInfo.roles.includes(role));
-	};
+	const hasRole = (r: Role | string): boolean =>
+		isSuperAdmin || role === r;
 
-	/**
-	 * Kiểm tra user có company không
-	 */
-	const hasCompany = (): boolean => {
-		return userInfo?.companyId != null;
-	};
+	const hasAnyRole = (list: (Role | string)[]): boolean =>
+		isSuperAdmin || list.some((r) => role === r);
+
+	const hasCompany = (): boolean => user?.companyId != null;
 
 	return {
-		userInfo,
+		userInfo: user,
 		token,
-		isAuthenticated: !!token && !!userInfo,
-		isSuperAdmin: userInfo?.isSuperAdmin ?? false,
+		isAuthenticated: !!token && !!user,
+		isSuperAdmin,
 		hasPermission,
 		hasAnyPermission,
 		hasAllPermissions,
@@ -100,4 +45,3 @@ export const useAuth = () => {
 		hasCompany,
 	};
 };
-

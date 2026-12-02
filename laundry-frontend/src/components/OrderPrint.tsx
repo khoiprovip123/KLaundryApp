@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Spinner } from '@chakra-ui/react';
-import { useToast } from '../hooks/useToast';
 import { getOrderPrint, type OrderPrintDto } from '../api/orders';
 import { FaPrint } from 'react-icons/fa';
 
@@ -13,7 +12,6 @@ interface OrderPrintProps {
 const OrderPrint: React.FC<OrderPrintProps> = ({ orderId, printType = 'Receive', onClose }) => {
 	const [printData, setPrintData] = useState<OrderPrintDto | null>(null);
 	const [loading, setLoading] = useState(true);
-	const toast = useToast();
 
 	useEffect(() => {
 		const loadPrintData = async () => {
@@ -150,7 +148,7 @@ const OrderPrint: React.FC<OrderPrintProps> = ({ orderId, printType = 'Receive',
 						width="100%"
 						border="1px solid"
 						borderColor="gray.300"
-						borderCollapse="collapse"
+						style={{ borderCollapse: "collapse" }}
 					>
 						<Box as="thead" bg="gray.100">
 							<Box as="tr">

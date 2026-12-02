@@ -9,11 +9,13 @@ interface User {
   email: string;
   companyId?: string;
   companyName?: string;
+  isSuperAdmin?: boolean;
 }
 
 interface AuthState {
   // Token info
   token: string | null;
+  refreshToken: string | null;
   tokenType: 'admin' | 'app' | null;
 
   // User info
@@ -24,7 +26,7 @@ interface AuthState {
   // Actions
   login: (email: string, password: string, area: 'admin' | 'app') => Promise<void>;
   logout: () => void;
-  refreshToken: () => Promise<void>;
+  refreshSession: () => Promise<void>;
   isAuthenticated: () => boolean;
   hasPermission: (permission: Permission) => boolean;
   isAdmin: () => boolean;
@@ -35,6 +37,7 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       token: null,
+      refreshToken: null,
       tokenType: null,
       user: null,
       role: null,
@@ -48,10 +51,11 @@ export const useAuthStore = create<AuthState>()(
 
           const response = await client.post(endpoint, { email, password });
 
-          const { token, tokenType, user } = response.data;
+          const { token, refreshToken, tokenType, user } = response.data;
 
           set({
             token,
+            refreshToken: refreshToken ?? null,
             tokenType,
             user: {
               userId: user.userId,
@@ -59,6 +63,7 @@ export const useAuthStore = create<AuthState>()(
               email: user.email,
               companyId: user.companyId,
               companyName: user.companyName,
+              isSuperAdmin: user.isSuperAdmin ?? false,
             },
             role: user.role,
             permissions: user.permissions || [],
@@ -71,6 +76,7 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         set({
           token: null,
+          refreshToken: null,
           tokenType: null,
           user: null,
           role: null,
@@ -78,22 +84,22 @@ export const useAuthStore = create<AuthState>()(
         });
       },
 
-      refreshToken: async () => {
-        const { token, tokenType } = get();
-        if (!token || !tokenType) {
-          throw new Error('No token to refresh');
+      refreshSession: async () => {
+        const { refreshToken, tokenType } = get();
+        if (!refreshToken || !tokenType) {
+          throw new Error('No refresh token');
         }
 
         const endpoint = tokenType === 'admin'
           ? '/api/admin/auth/refresh'
           : '/api/app/auth/refresh';
 
-        try {
-          const response = await client.post(endpoint, { token });
-          set({ token: response.data.token });
-        } catch (error) {
-          throw error;
-        }
+        // Backend nhận { refreshToken } — không phải { token }
+        const response = await client.post(endpoint, { refreshToken });
+        set({
+          token: response.data.token,
+          refreshToken: response.data.refreshToken ?? refreshToken,
+        });
       },
 
       isAuthenticated: () => {
@@ -102,7 +108,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       hasPermission: (permission: Permission) => {
-        const { permissions } = get();
+        const { permissions, role } = get();
+        if (role === 'SuperAdmin') return true;
         return permissions.includes(permission);
       },
 
@@ -120,6 +127,7 @@ export const useAuthStore = create<AuthState>()(
       name: 'auth-storage',
       partialize: (state) => ({
         token: state.token,
+        refreshToken: state.refreshToken,
         tokenType: state.tokenType,
         user: state.user,
         role: state.role,

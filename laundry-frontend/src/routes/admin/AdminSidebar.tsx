@@ -1,9 +1,8 @@
 import { Box, Text, VStack } from '@chakra-ui/react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { adminNavConfig } from './navConfig';
 
 export const AdminSidebar = () => {
-  const location = useLocation();
 
   return (
     <Box w="250px" bg="gray.900" color="white" p="4">

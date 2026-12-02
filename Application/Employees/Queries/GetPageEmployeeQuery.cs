@@ -30,14 +30,16 @@ namespace Application.Employees.Queries
             var query = _userManager.Users.AsQueryable();
 
             // SuperAdmin có thể xem tất cả, nhưng nếu có CompanyId filter thì filter theo đó
-            // UserRoot chỉ xem nhân viên của company mình
+            // UserRoot chỉ xem nhân viên của company mình.
+            // ApplicationUser không có global filter (cần cho login) nên phải filter tường minh,
+            // và KHÔNG tin CompanyId do client gửi lên.
             if (!_workContext.IsSuperAdmin)
             {
-                var companyId = request.CompanyId ?? _workContext.CompanyId;
-                if (companyId.HasValue)
-                {
-                    query = query.Where(u => u.CompanyId == companyId.Value);
-                }
+                var companyId = _workContext.CompanyId;
+                if (!companyId.HasValue)
+                    return new PagedResult<EmployeeDto>(0, request.Offset, request.Limit);
+
+                query = query.Where(u => u.CompanyId == companyId.Value);
             }
             else if (request.CompanyId.HasValue)
             {

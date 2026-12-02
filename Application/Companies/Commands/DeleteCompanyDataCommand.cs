@@ -51,16 +51,21 @@ namespace Application.Companies.Commands
 
         public async Task Handle(DeleteCompanyDataCommand request, CancellationToken cancellationToken)
         {
+            var isSuperAdmin = _workContext?.IsSuperAdmin ?? false;
             var currentCompanyId = _workContext?.CompanyId;
-            
-            // Chỉ cho phép xóa dữ liệu của chính company của user
-            if (currentCompanyId != request.CompanyId)
+
+            // SuperAdmin (endpoint admin đã authorize riêng) được thao tác cross-tenant;
+            // user thường chỉ được xóa dữ liệu của chính company mình.
+            if (!isSuperAdmin && currentCompanyId != request.CompanyId)
             {
-                throw new Exception("Không có quyền xóa dữ liệu của company này.");
+                throw new UnauthorizedAccessException("Không có quyền xóa dữ liệu của company này.");
             }
 
+            // Cross-tenant maintenance: bỏ global filter, nhưng mọi query đều giới hạn
+            // tường minh theo request.CompanyId.
             // 1. Xóa Payments trước (vì có foreign key đến Orders)
             var payments = await _paymentService.SearchQuery(p => p.CompanyId == request.CompanyId)
+                .IgnoreQueryFilters()
                 .ToListAsync(cancellationToken);
             if (payments.Any())
             {
@@ -69,9 +74,10 @@ namespace Application.Companies.Commands
 
             // 2. Xóa Orders và OrderItems (OrderItems sẽ được xóa cascade)
             var orders = await _orderService.SearchQuery(o => o.CompanyId == request.CompanyId)
+                .IgnoreQueryFilters()
                 .Include(o => o.OrderItems)
                 .ToListAsync(cancellationToken);
-            
+
             if (orders.Any())
             {
                 await _orderService.DeleteAsync(orders);
@@ -79,6 +85,7 @@ namespace Application.Companies.Commands
 
             // 3. Xóa Partners
             var partners = await _partnerService.SearchQuery(p => p.CompanyId == request.CompanyId)
+                .IgnoreQueryFilters()
                 .ToListAsync(cancellationToken);
             if (partners.Any())
             {
@@ -87,6 +94,7 @@ namespace Application.Companies.Commands
 
             // 4. Xóa Services
             var services = await _serviceService.SearchQuery(s => s.CompanyId == request.CompanyId)
+                .IgnoreQueryFilters()
                 .ToListAsync(cancellationToken);
             if (services.Any())
             {
@@ -95,6 +103,7 @@ namespace Application.Companies.Commands
 
             // 5. Xóa PrintTemplates
             var printTemplates = await _printTemplateService.SearchQuery(t => t.CompanyId == request.CompanyId)
+                .IgnoreQueryFilters()
                 .ToListAsync(cancellationToken);
             if (printTemplates.Any())
             {
@@ -103,6 +112,7 @@ namespace Application.Companies.Commands
 
             // 6. Xóa IRSequences
             var irSequences = await _irSequenceService.SearchQuery(s => s.CompanyId == request.CompanyId)
+                .IgnoreQueryFilters()
                 .ToListAsync(cancellationToken);
             if (irSequences.Any())
             {
@@ -111,15 +121,17 @@ namespace Application.Companies.Commands
 
             // 7. Xóa EmployeePermissionGroups trước (liên kết với PermissionGroups của company)
             var permissionGroupIds = await _permissionGroupService.SearchQuery(pg => pg.CompanyId == request.CompanyId)
+                .IgnoreQueryFilters()
                 .Select(pg => pg.Id)
                 .ToListAsync(cancellationToken);
-            
+
             if (permissionGroupIds.Any())
             {
                 var employeePermissionGroups = await _employeePermissionGroupRepository.Table
+                    .IgnoreQueryFilters()
                     .Where(epg => permissionGroupIds.Contains(epg.PermissionGroupId))
                     .ToListAsync(cancellationToken);
-                
+
                 if (employeePermissionGroups.Any())
                 {
                     await _employeePermissionGroupRepository.DeleteAsync(employeePermissionGroups, autoSave: false);
@@ -128,6 +140,7 @@ namespace Application.Companies.Commands
 
             // 8. Xóa PermissionGroups
             var permissionGroups = await _permissionGroupService.SearchQuery(pg => pg.CompanyId == request.CompanyId)
+                .IgnoreQueryFilters()
                 .ToListAsync(cancellationToken);
             if (permissionGroups.Any())
             {

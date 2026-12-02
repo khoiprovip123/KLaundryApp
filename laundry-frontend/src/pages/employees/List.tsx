@@ -25,7 +25,6 @@ import {
   ChevronRightIcon,
 } from "@chakra-ui/icons";
 import { FaUserTie } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
 import { deleteEmployee, getEmployees } from "../../api/employees";
 import type { EmployeeDto } from "../../api/employees";
 import EmployeeEditModal from "../../components/EmployeeEditModal";
@@ -42,7 +41,6 @@ const EmployeesList: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const toast = useToast();
-  const navigate = useNavigate();
 
   const load = async () => {
     setLoading(true);

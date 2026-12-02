@@ -26,6 +26,7 @@ public class JwtService : IJwtService
             new(ClaimTypes.Email, user.Email ?? string.Empty),
             new(ClaimTypes.Name, user.UserName ?? string.Empty),
             new(ClaimTypes.Role, "SuperAdmin"),
+            new("is_super_admin", "true"),
             new("tokenType", "admin")
         };
 
@@ -91,5 +92,11 @@ public class JwtService : IJwtService
     {
         // This will be replaced with actual role lookup
         return "CompanyAdmin";
+    }
+
+    public string GenerateRefreshToken()
+    {
+        var bytes = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        return Convert.ToBase64String(bytes);
     }
 }

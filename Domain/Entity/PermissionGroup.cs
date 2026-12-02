@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Domain.Entity
 {
-    public class PermissionGroup : BaseEntity
+    public class PermissionGroup : BaseEntity, ICompanyOwnedEntity
     {
         /// <summary>
         /// Tên nhóm quyền

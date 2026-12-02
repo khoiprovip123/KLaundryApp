@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Domain.Entity
 {
-    public class IRSequence : BaseEntity
+    public class IRSequence : BaseEntity, ICompanyOwnedEntity
     {
         public string Code { get; set; } = default!;
         public string Prefix { get; set; } = default!;

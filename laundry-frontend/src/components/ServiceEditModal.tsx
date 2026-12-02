@@ -11,8 +11,6 @@ import {
 	FormControl,
 	FormLabel,
 	Input,
-	NumberInput,
-	NumberInputField,
 	Stack,
 	Switch,
 	Textarea,
@@ -23,7 +21,6 @@ import {
 import { useToast } from '../hooks/useToast';
 import { getServiceById, updateService } from '../api/services';
 import type { UpdateServiceRequest } from '../api/services';
-import { numberToWords } from '../utils/numberToWords';
 import { formatPriceInput, parsePriceInput } from '../utils/currencyFormat';
 
 type Props = {

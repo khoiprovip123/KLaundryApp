@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Domain.Entity
 {
-    public class Order : BaseEntity, IAggregateRoot
+    public class Order : BaseEntity, IAggregateRoot, ICompanyOwnedEntity
     {
         public ICollection<OrderItem>? OrderItems { get; set; } = new List<OrderItem>();
         public ICollection<PaymentOrder> PaymentOrders { get; set; } = new List<PaymentOrder>();

@@ -8,7 +8,7 @@ using System.Xml.Linq;
 
 namespace Domain.Entity
 {
-    public class Partner : BaseEntity
+    public class Partner : BaseEntity, ICompanyOwnedEntity
     {
 
        private readonly static Regex rx = new Regex(@"^(?:.*?)(\d{0,9})(?:\D*?)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);

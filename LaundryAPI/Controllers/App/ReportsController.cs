@@ -23,8 +23,8 @@ public class ReportsController : BaseApiController
             return BadRequest("Invalid token: missing companyId");
         }
 
-        // Enforce CompanyId filter if the query supports it
-        // Note: GetRevenueReportQuery may need to be updated to include CompanyId property
+        // Enforce CompanyId filter (handler phải lọc theo CompanyId này)
+        query.CompanyId = companyId.Value;
 
         var res = await Mediator.Send(query);
         return Ok(res);

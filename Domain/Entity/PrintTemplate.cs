@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Domain.Entity
 {
-    public class PrintTemplate : BaseEntity
+    public class PrintTemplate : BaseEntity, ICompanyOwnedEntity
     {
         /// <summary>
         /// Tên template

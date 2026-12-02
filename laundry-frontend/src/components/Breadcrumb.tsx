@@ -1,6 +1,6 @@
 import React from 'react';
-import { Breadcrumb as ChakraBreadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator } from '@chakra-ui/react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { Breadcrumb as ChakraBreadcrumb, BreadcrumbItem, BreadcrumbLink } from '@chakra-ui/react';
+import { Link as RouterLink } from 'react-router-dom';
 import { ChevronRightIcon } from '@chakra-ui/icons';
 
 export type BreadcrumbItem = {

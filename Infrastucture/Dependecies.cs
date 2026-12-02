@@ -20,6 +20,10 @@ namespace Infrastucture
             services.AddMultiTenancy(configuration!);
         }
 
+        // Chỉ bật log nhạy cảm ở Development — Production không được log giá trị query params
+        private static readonly bool IsDevEnvironment =
+            !string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Production", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>
         /// Đăng ký toàn bộ hạ tầng Multi-tenancy:
         ///   - AppTenantDbContext  : Shared DB cố định — lưu danh sách tenant
@@ -44,8 +48,8 @@ namespace Infrastucture
                            warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning);
                            warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.QueryPossibleUnintendedUseOfEqualsWarning);
                        })
-                       .EnableSensitiveDataLogging()
-                       .EnableDetailedErrors());
+                       .EnableSensitiveDataLogging(IsDevEnvironment)
+                       .EnableDetailedErrors(IsDevEnvironment));
 
             // 3. LaundryDbContext — dynamic theo tenant hiện tại
             //    - MultiTenancy:Enabled = true  → dùng connection string của tenant (per-tenant DB)
@@ -73,8 +77,8 @@ namespace Infrastucture
                            warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning);
                            warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.QueryPossibleUnintendedUseOfEqualsWarning);
                        })
-                       .EnableSensitiveDataLogging()
-                       .EnableDetailedErrors();
+                       .EnableSensitiveDataLogging(IsDevEnvironment)
+                       .EnableDetailedErrors(IsDevEnvironment);
             });
 
             // 4. TenantStore — load tenant từ AppTenantDbContext theo subdomain/header/querystring

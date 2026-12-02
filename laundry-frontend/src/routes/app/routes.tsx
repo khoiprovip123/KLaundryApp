@@ -1,7 +1,6 @@
 import { lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AppLayout } from './AppLayout';
-import { Permissions } from '../../constants/permissions';
 
 // Lazy load pages
 const AppDashboard = lazy(() => import('../../pages/dashboard/Dashboard'));

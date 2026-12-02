@@ -1,3 +1,5 @@
+# Secrets đọc từ file .env (gitignored) — xem .env.example.
+# KHÔNG commit secret vào file này.
 services:
   laundry-postgres:
     image: postgres:alpine
@@ -5,21 +7,29 @@ services:
     environment:
       - POSTGRES_DB=LaundryDB
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=Laundry@Str0ng2024!
-    ports:
-      - "5432:5432"
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD trong .env (xem .env.example)}
+    # Không publish port ra host — chỉ network nội bộ của compose
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d LaundryDB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   laundry-redis:
     image: redis:alpine
     container_name: laundry-redis
-    ports:
-      - "6379:6379"
+    # Không publish port ra host — chỉ network nội bộ của compose
     volumes:
       - redis_data:/data
     restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   laundry-api:
     image: ghcr.io/khoiprovip123/laundry-api:latest
@@ -31,19 +41,21 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=Host=laundry-postgres;Port=5432;Database=LaundryDB;Username=postgres;Password=Laundry@Str0ng2024!
-      - ConnectionStrings__TenantSharedConnection=Host=laundry-postgres;Port=5432;Database=LaundrySharedDB;Username=postgres;Password=Laundry@Str0ng2024!
-      - ConnectionStrings__TenantBase=Host=laundry-postgres;Port=5432;Username=postgres;Password=Laundry@Str0ng2024!
+      - ConnectionStrings__DefaultConnection=Host=laundry-postgres;Port=5432;Database=LaundryDB;Username=postgres;Password=${POSTGRES_PASSWORD}
+      - ConnectionStrings__TenantSharedConnection=Host=laundry-postgres;Port=5432;Database=LaundrySharedDB;Username=postgres;Password=${POSTGRES_PASSWORD}
+      - ConnectionStrings__TenantBase=Host=laundry-postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD}
       - Redis__ConnectionString=laundry-redis:6379
-      - Jwt__Key=d4adV7b7r+6Dh1F8pD2hT4fP6x4cM9v+uQpUzUzXlSM=
-      - Jwt__Issuer=LaundryAPI
-      - Jwt__Audience=LaundryClient
-      - AdminKey=change-me-in-production
+      - Jwt__Admin__Key=${JWT_ADMIN_KEY:?Set JWT_ADMIN_KEY trong .env (xem .env.example)}
+      - Jwt__App__Key=${JWT_APP_KEY:?Set JWT_APP_KEY trong .env (xem .env.example)}
+      - Seed__SuperAdmin__Email=${SEED_SUPERADMIN_EMAIL:?Set SEED_SUPERADMIN_EMAIL trong .env}
+      - Seed__SuperAdmin__Password=${SEED_SUPERADMIN_PASSWORD:?Set SEED_SUPERADMIN_PASSWORD trong .env}
     ports:
       - "8080:8080"
     depends_on:
-      - laundry-postgres
-      - laundry-redis
+      laundry-postgres:
+        condition: service_healthy
+      laundry-redis:
+        condition: service_healthy
     restart: always
 
   laundry-frontend:

@@ -63,10 +63,6 @@ namespace Infrastucture.MultiTenancy
         /// </summary>
         private static string? ResolveSubdomain(string host)
         {
-            //muốn testDB thì chỉnh chổ này
-            host = "tiemgiatui";
-            return host;
-
             var parts = host.Split('.');
 
             if (parts.Length < 3) return null;

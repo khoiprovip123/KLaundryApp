@@ -1,4 +1,4 @@
-import { Box, Button, Container, Heading, Text } from '@chakra-ui/react';
+import { Button, Container, Heading, Text } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 
 export const AppUnauthorized = () => {
@@ -14,3 +14,5 @@ export const AppUnauthorized = () => {
     </Container>
   );
 };
+
+export default AppUnauthorized;

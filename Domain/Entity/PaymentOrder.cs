@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Domain.Entity
 {
-    public  class PaymentOrder : BaseEntity
+    public  class PaymentOrder : BaseEntity, ICompanyOwnedEntity
     {
         public Guid PaymentId { get; set; }
         public Guid OrderId { get; set; }

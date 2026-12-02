@@ -9,8 +9,8 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm install --legacy-peer-deps
+# Install dependencies — npm ci cho build tái lập được từ package-lock.json
+RUN npm ci
 
 # Copy source code
 COPY . .

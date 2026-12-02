@@ -4,57 +4,20 @@ import { useAuthStore } from '../store/auth';
 import { useToastStore } from '../store/toast';
 import { parseError, formatErrorWithCode } from '../utils/errorHandler';
 
-function resolveBaseUrl(): string {
-	// 1) Biến môi trường Vite (ưu tiên cao nhất — được set lúc build)
-	//    - Production k8s: VITE_API_BASE_URL=/api  → nginx proxy đến backend
-	//    - Local dev:      VITE_API_BASE_URL=http://localhost:44337/api
-	// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-	// @ts-ignore import.meta env typing
-	const fromEnv = import.meta?.env?.VITE_API_BASE_URL as string | undefined;
-	if (fromEnv) return fromEnv;
-
-	// 2) Subdomain URL tự động (tiemgiatui.klaundry.com → API cùng subdomain)
-	const fromSubdomain = resolveApiBaseUrlFromSubdomain();
-	if (fromSubdomain) return fromSubdomain;
-
-	// 3) Cấu hình runtime trong localStorage
-	const fromStorage = typeof window !== 'undefined' ? localStorage.getItem('apiBaseUrl') : null;
-	if (fromStorage) return fromStorage;
-
-	// 4) Fallback: localhost IIS Express
-	return 'https://localhost:44337/api';
+// 401 xảy ra ở khu vực nào thì redirect về login khu vực đó
+function loginPathForArea(): string {
+	return window.location.pathname.startsWith('/admin') ? '/admin/login' : '/app/login';
 }
 
-/**
- * Resolve base API URL theo subdomain hiện tại.
- *
- * Production:  frontend chạy tại tiemgiatui.klaundry.com
- *              → gọi API tại https://tiemgiatui.klaundry.com/api
- *              → backend tự đọc subdomain từ Host header
- *
- * Dev local:   thêm hosts file: 127.0.0.1 tiemgiatui.klaundry.com
- *              → truy cập frontend tại http://tiemgiatui.klaundry.com:5173
- *              → gọi API tại http://tiemgiatui.klaundry.com:44337/api
- */
-function resolveApiBaseUrlFromSubdomain(): string | null {
-	if (typeof window === 'undefined') return null;
+function resolveBaseUrl(): string {
+	// 1) Biến môi trường Vite (ưu tiên cao nhất — được set lúc build)
+	//    - Production: VITE_API_BASE_URL=/api  → nginx proxy đến backend
+	//    - Dev local : dùng vite proxy /api (vite.config.ts)
+	const fromEnv = (import.meta as any).env?.VITE_API_BASE_URL as string | undefined;
+	if (fromEnv) return fromEnv;
 
-	const hostname = window.location.hostname; // "tiemgiatui.klaundry.com"
-
-	// Bỏ qua nếu là địa chỉ IP (vd: 192.168.1.1, 172.29.141.135)
-	const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
-	if (isIpAddress) return null;
-
-	const parts = hostname.split('.');
-
-	// Chỉ xử lý khi có subdomain (>= 3 phần)
-	if (parts.length < 3 || parts[0] === 'www') return null;
-
-	// Giữ nguyên subdomain, chỉ đổi path thành /api
-	// VD: tiemgiatui.klaundry.com:5173 → http://tiemgiatui.klaundry.com:44337/api
-	// @ts-ignore
-	const apiPort = import.meta?.env?.VITE_API_PORT as string ?? '30081';
-	return `${window.location.protocol}//${hostname}:${apiPort}/api`;
+	// 2) Fallback: cùng origin (nginx proxy / vite proxy)
+	return '/api';
 }
 
 const baseURL = resolveBaseUrl();
@@ -87,12 +50,33 @@ http.interceptors.request.use(
 
 http.interceptors.response.use(
 	(res) => res,
-	(err: AxiosError) => {
-		// Xử lý 401 Unauthorized
+	async (err: AxiosError) => {
+		const config = err.config as any;
+
+		// Xử lý 401 Unauthorized: thử refresh rồi retry 1 lần, fail thì logout
 		if (err?.response?.status === 401) {
+			// 401 ở chính endpoint refresh → refresh token hết hạn, logout ngay
+			if (config?.url?.includes('/auth/refresh')) {
+				useAuthStore.getState().logout();
+				window.location.href = loginPathForArea();
+				return Promise.reject(err);
+			}
+
+			if (config && !config._retry) {
+				config._retry = true;
+				try {
+					await useAuthStore.getState().refreshSession();
+					config.headers = config.headers ?? {};
+					config.headers.Authorization = `Bearer ${useAuthStore.getState().token}`;
+					return http(config);
+				} catch {
+					// refresh fail → rơi xuống logout bên dưới
+				}
+			}
+
 			useAuthStore.getState().logout();
-			// Hard redirect to login
-			window.location.href = '/login';
+			// Redirect về login đúng khu vực (admin vào /admin, còn lại về /app)
+			window.location.href = loginPathForArea();
 			return Promise.reject(err);
 		}
 

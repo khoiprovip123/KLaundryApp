@@ -13,6 +13,7 @@ namespace Application.Reports.Queries
 {
     public class GetRevenueReportQuery : IRequest<RevenueReportDto>
     {
+        public Guid CompanyId { get; set; }
         public DateTime DateFrom { get; set; }
         public DateTime DateTo { get; set; }
         public bool IncludeByService { get; set; } = true;

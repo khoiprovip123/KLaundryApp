@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Domain.Entity;
 using Domain.Interfaces;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -14,6 +15,10 @@ namespace Infrastucture.Repository
 {
     public class EfRepository<T> : IAsyncRepository<T> where T : class
     {
+        // Entity thuộc company phải đi qua query thường (áp global filter) thay vì Find(),
+        // để lookup theo Id cũng không trả dữ liệu của company khác.
+        private static readonly bool IsCompanyOwned = typeof(ICompanyOwnedEntity).IsAssignableFrom(typeof(T));
+
         private readonly IDbContextProvider<LaundryDbContext> _provider;
         private LaundryDbContext Db => _provider.GetDbContext();
 
@@ -24,15 +29,36 @@ namespace Infrastucture.Repository
         public EfRepository(IDbContextProvider<LaundryDbContext> provider) => _provider = provider;
 
         public Task<T?> FindAsync(params object[] keys)
-            => Db.Set<T>().FindAsync(keys).AsTask();
+        {
+            if (IsCompanyOwned && keys.Length == 1 && keys[0] is Guid id)
+                return ByIdQuery(id).FirstOrDefaultAsync();
+
+            return Db.Set<T>().FindAsync(keys).AsTask();
+        }
 
         public IQueryable<T> QueryNoTracking()
             => Db.Set<T>().AsNoTracking();
 
         public async Task<T> GetByIdAsync(object id)
         {
+            if (IsCompanyOwned && id is Guid guid)
+                return (await ByIdQuery(guid).FirstOrDefaultAsync())!;
+
             var entity = await Db.Set<T>().FindAsync(id);
             return entity!;
+        }
+
+        // Truy vấn theo Id qua DbSet để global query filter (tenant) được áp dụng.
+        private IQueryable<T> ByIdQuery(Guid id)
+        {
+            var parameter = Expression.Parameter(typeof(T), "e");
+            var idProperty = Expression.Call(
+                typeof(EF), nameof(EF.Property), new[] { typeof(Guid) },
+                parameter, Expression.Constant(nameof(BaseEntity.Id)));
+            var predicate = Expression.Lambda<Func<T, bool>>(
+                Expression.Equal(idProperty, Expression.Constant(id)), parameter);
+
+            return Db.Set<T>().Where(predicate);
         }
 
         public Task<IReadOnlyList<T>> ListAllAsync()
@@ -191,7 +217,12 @@ namespace Infrastucture.Repository
             => Db.Entry(entity).Reference(propertyExpression).LoadAsync(cancellationToken);
 
         public T GetById(params object[] keyValues)
-            => Db.Set<T>().Find(keyValues)!;
+        {
+            if (IsCompanyOwned && keyValues.Length == 1 && keyValues[0] is Guid id)
+                return ByIdQuery(id).FirstOrDefault()!;
+
+            return Db.Set<T>().Find(keyValues)!;
+        }
 
         public T Insert(T entity)
         {

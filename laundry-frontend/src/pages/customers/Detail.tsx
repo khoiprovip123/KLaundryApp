@@ -8,7 +8,6 @@ import {
 	Heading,
 	Spinner,
 	Text,
-	useToast,
 	Badge,
 	VStack,
 	HStack,
@@ -44,7 +43,6 @@ const CustomerDetail: React.FC = () => {
 	const [orders, setOrders] = useState<OrderDto[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [loadingOrders, setLoadingOrders] = useState(false);
-	const toast = useToast();
 	const navigate = useNavigate();
 
 	useEffect(() => {
