@@ -18,6 +18,8 @@ const CustomerEdit: React.FC = () => {
 		active: true,
 	});
 	const [loading, setLoading] = useState(false);
+	// Chỉ cho lưu khi đã tải xong dữ liệu hiện tại — tránh ghi đè bằng form rỗng khi API lỗi.
+	const [loaded, setLoaded] = useState(false);
 	const toast = useToast();
 	const navigate = useNavigate();
 
@@ -34,6 +36,7 @@ const CustomerEdit: React.FC = () => {
 					dateOfBirth: data.dateOfBirth ? data.dateOfBirth.substring(0, 10) : null,
 					active: data.active,
 				});
+				setLoaded(true);
 			} catch (err: any) {
 				// Toast error đã được xử lý tự động bởi http wrapper
 			}
@@ -142,10 +145,11 @@ const CustomerEdit: React.FC = () => {
 								>
 									Hủy
 								</Button>
-								<Button 
-									type="submit" 
-									colorScheme="blue" 
+								<Button
+									type="submit"
+									colorScheme="blue"
 									isLoading={loading}
+									isDisabled={!loaded}
 									_focus={{ boxShadow: 'none', outline: 'none' }}
 								>
 									Lưu

@@ -34,6 +34,7 @@ import type { OrderDto } from '../../api/orders';
 import Breadcrumb from '../../components/Breadcrumb';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
+import EmptyState from '../../components/ui/EmptyState';
 import { EditIcon, AddIcon, SearchIcon } from '@chakra-ui/icons';
 import { FiAlertCircle, FiCreditCard, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
 import { getOrderStatusLabel, getOrderStatusColor } from '../../constants/orderStatus';
@@ -77,7 +78,7 @@ const CustomerDetail: React.FC = () => {
 					limit: 1000, // Lấy tất cả đơn hàng của khách hàng
 					offset: 0,
 				});
-				setOrders(result.items);
+				setOrders(result.items ?? []);
 			} catch (err: any) {
 				// Toast error đã được xử lý tự động bởi http wrapper
 			} finally {
@@ -99,7 +100,22 @@ const CustomerDetail: React.FC = () => {
 	}
 
 	if (!customer) {
-		return null;
+		// Response rỗng/không tải được: giữ khung trang thay vì màn hình trắng.
+		return (
+			<Box w="100%">
+				<PageHeader title="Khách hàng" />
+				<Card>
+					<CardBody>
+						<EmptyState
+							icon={<FiAlertCircle />}
+							title="Không tìm thấy khách hàng"
+							description="Khách hàng không tồn tại hoặc chưa tải được dữ liệu."
+							action={<Button onClick={() => navigate('/app/customers')}>Về danh sách</Button>}
+						/>
+					</CardBody>
+				</Card>
+			</Box>
+		);
 	}
 
 	const breadcrumbItems = [
@@ -109,8 +125,9 @@ const CustomerDetail: React.FC = () => {
 
 	// Tính toán thống kê từ dữ liệu đơn hàng thực tế
 	const totalOrders = orders.length;
-	const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
-	const totalDebt = orders.reduce((sum, order) => sum + order.remainingAmount, 0);
+	// Guard null: response thiếu field không được tạo ra NaN trên UI.
+	const totalRevenue = orders.reduce((sum, order) => sum + (order.totalAmount ?? 0), 0);
+	const totalDebt = orders.reduce((sum, order) => sum + (order.remainingAmount ?? 0), 0);
 	const totalAdvance = 0; // TODO: Tính từ Payment khi có API Payment
 
 	const formatCurrency = (amount: number) => {

@@ -32,6 +32,8 @@ const FinanceDebts = lazy(() => import('../../pages/finance/Debts'));
 const PromotionsList = lazy(() => import('../../pages/promotions/List'));
 const PromotionForm = lazy(() => import('../../pages/promotions/Form'));
 const PromotionDetail = lazy(() => import('../../pages/promotions/Detail'));
+const PrintingList = lazy(() => import('../../pages/printing/List'));
+const PrintingEdit = lazy(() => import('../../pages/printing/Edit'));
 
 export const appRoutes = [
   {
@@ -153,6 +155,14 @@ export const appRoutes = [
       {
         path: 'permission-groups/:id/employees',
         element: <ManageEmployees />,
+      },
+      {
+        path: 'printing',
+        element: <PrintingList />,
+      },
+      {
+        path: 'printing/:id',
+        element: <PrintingEdit />,
       },
       {
         path: 'reports',

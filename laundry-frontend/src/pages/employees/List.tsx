@@ -60,8 +60,8 @@ const EmployeesList: React.FC = () => {
 				offset,
 				search: search || undefined,
 			});
-			setItems(res.items);
-			setTotalItems(res.totalItems);
+			setItems(res.items ?? []);
+			setTotalItems(res.totalItems ?? 0);
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
 		} finally {

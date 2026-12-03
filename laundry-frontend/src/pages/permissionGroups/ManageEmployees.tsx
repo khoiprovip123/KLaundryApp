@@ -74,7 +74,7 @@ const ManageEmployees: React.FC = () => {
 			const res = await getEmployees({ limit: 1000 });
 			// Lọc ra các nhân viên chưa có trong nhóm
 			const existingIds = employees.map(e => e.id);
-			const availableEmployees = res.items.filter(e => !existingIds.includes(e.id));
+			const availableEmployees = (res.items ?? []).filter(e => !existingIds.includes(e.id));
 			setAllEmployees(availableEmployees);
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper

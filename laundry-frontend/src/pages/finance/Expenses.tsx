@@ -94,8 +94,8 @@ const Expenses: React.FC = () => {
 		setLoading(true);
 		try {
 			const res = await getExpenses({ limit: pageSize, offset, search: keyword || undefined });
-			setItems(res.items);
-			setTotalItems(res.totalItems);
+			setItems(res.items ?? []);
+			setTotalItems(res.totalItems ?? 0);
 		} catch {
 			// handled
 		} finally {
@@ -110,7 +110,7 @@ const Expenses: React.FC = () => {
 
 	useEffect(() => {
 		void getFinanceCategories('expense')
-			.then((res) => setCategories(res.items))
+			.then((res) => setCategories(res.items ?? []))
 			.catch(() => setCategories([]));
 	}, []);
 

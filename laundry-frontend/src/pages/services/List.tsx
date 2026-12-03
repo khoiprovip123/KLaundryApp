@@ -45,8 +45,8 @@ const ServicesList: React.FC = () => {
 		setLoading(true);
 		try {
 			const res = await getServices({ limit: pageSize, offset, search: keyword || undefined });
-			setItems(res.items);
-			setTotalItems(res.totalItems);
+			setItems(res.items ?? []);
+			setTotalItems(res.totalItems ?? 0);
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
 		} finally {

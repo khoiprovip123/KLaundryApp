@@ -2,6 +2,7 @@ import {
 	FiBarChart2,
 	FiHome,
 	FiPercent,
+	FiPrinter,
 	FiShield,
 	FiShoppingBag,
 	FiTag,
@@ -59,6 +60,12 @@ export const appNavConfig: AppNavItem[] = [
 		path: '/app/promotions',
 		icon: FiPercent,
 		permission: Permissions.Promotions_View,
+	},
+	{
+		label: 'Mẫu in',
+		path: '/app/printing',
+		icon: FiPrinter,
+		permission: Permissions.Orders_View,
 	},
 	{
 		label: 'Báo cáo',

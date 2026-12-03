@@ -91,10 +91,12 @@ const PromotionForm: React.FC = () => {
 	const [form, setForm] = useState<FormState>(initialState);
 	const [step, setStep] = useState(1);
 	const [saving, setSaving] = useState(false);
+	// Sửa chương trình: chỉ cho lưu khi đã tải đủ dữ liệu hiện tại (tránh ghi đè bằng form mặc định).
+	const [loaded, setLoaded] = useState(!isEdit);
 
 	useEffect(() => {
 		void getServices({ limit: 200, offset: 0 })
-			.then((res) => setServices(res.items))
+			.then((res) => setServices(res.items ?? []))
 			.catch(() => setServices([]));
 	}, []);
 
@@ -129,6 +131,7 @@ const PromotionForm: React.FC = () => {
 						rewardValidityDays: p.rewardValidityDays ?? null,
 						repeatCycle: p.repeatCycle,
 					});
+					setLoaded(true);
 				})
 				.catch(() => undefined);
 		}
@@ -505,10 +508,10 @@ const PromotionForm: React.FC = () => {
 							</Text>
 						</Box>
 						<HStack>
-							<Button variant="outline" onClick={() => save(false)} isLoading={saving}>
+							<Button variant="outline" onClick={() => save(false)} isLoading={saving} isDisabled={!loaded}>
 								Lưu nháp
 							</Button>
-							<Button colorScheme="blue" onClick={() => save(true)} isLoading={saving}>
+							<Button colorScheme="blue" onClick={() => save(true)} isLoading={saving} isDisabled={!loaded}>
 								Kích hoạt ngay
 							</Button>
 						</HStack>

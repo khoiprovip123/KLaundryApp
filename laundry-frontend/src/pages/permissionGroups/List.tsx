@@ -49,12 +49,8 @@ const PermissionGroupsList: React.FC = () => {
       const res = await getPermissionGroups({ limit: pageSize, offset });
       setItems(res.items || []);
       setTotalItems(res.totalItems || 0);
-    } catch (err: any) {
-      toast({
-        status: "error",
-        title: "Lỗi tải danh sách",
-        description: err?.message || "Có lỗi xảy ra",
-      });
+    } catch {
+      // Toast lỗi đã được xử lý tự động bởi http wrapper; giữ bảng trống + header.
       setItems([]);
       setTotalItems(0);
     } finally {

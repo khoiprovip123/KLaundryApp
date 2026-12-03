@@ -56,6 +56,10 @@ namespace Infrastucture.Data
         public DbSet<CustomerReward> CustomerRewards { get; set; }
         public DbSet<RewardRedemption> RewardRedemptions { get; set; }
         public DbSet<PromotionUsage> PromotionUsages { get; set; }
+        public DbSet<PrintDocumentTemplate> PrintDocumentTemplates { get; set; }
+        public DbSet<PrintDocumentTemplateVersion> PrintDocumentTemplateVersions { get; set; }
+        public DbSet<PrintPaperProfile> PrintPaperProfiles { get; set; }
+        public DbSet<PrintTemplateAssignment> PrintTemplateAssignments { get; set; }
         #endregion
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -83,6 +87,10 @@ namespace Infrastucture.Data
             builder.ApplyConfiguration(new CustomerRewardConfiguration());
             builder.ApplyConfiguration(new RewardRedemptionConfiguration());
             builder.ApplyConfiguration(new PromotionUsageConfiguration());
+            builder.ApplyConfiguration(new PrintDocumentTemplateConfiguration());
+            builder.ApplyConfiguration(new PrintDocumentTemplateVersionConfiguration());
+            builder.ApplyConfiguration(new PrintPaperProfileConfiguration());
+            builder.ApplyConfiguration(new PrintTemplateAssignmentConfiguration());
             base.OnModelCreating(builder);
 
             ApplyCompanyQueryFilters(builder);
@@ -119,6 +127,19 @@ namespace Infrastucture.Data
             builder.Entity<PrintTemplate>()
                 .HasQueryFilter(e => CurrentCompanyId != null
                     && (e.CompanyId == null || e.CompanyId == CurrentCompanyId));
+
+            // Printing module: template / version / paper global (CompanyId null) dùng chung;
+            // assignment luôn company-scoped.
+            builder.Entity<PrintDocumentTemplate>()
+                .HasQueryFilter(e => CurrentCompanyId != null
+                    && (e.CompanyId == null || e.CompanyId == CurrentCompanyId));
+            builder.Entity<PrintDocumentTemplateVersion>()
+                .HasQueryFilter(e => CurrentCompanyId != null
+                    && (e.CompanyId == null || e.CompanyId == CurrentCompanyId));
+            builder.Entity<PrintPaperProfile>()
+                .HasQueryFilter(e => CurrentCompanyId != null
+                    && (e.CompanyId == null || e.CompanyId == CurrentCompanyId));
+            builder.Entity<PrintTemplateAssignment>().HasQueryFilter(TenantFilter<PrintTemplateAssignment>());
 
             // Child entity không có CompanyId: lọc qua quan hệ cha (PermissionGroup).
             builder.Entity<EmployeePermissionGroup>()

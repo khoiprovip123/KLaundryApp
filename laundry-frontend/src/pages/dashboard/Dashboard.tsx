@@ -28,6 +28,7 @@ import {
 	FiUsers,
 } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
+import { palette } from '../../constants/colors';
 import { useNavigate } from 'react-router-dom';
 import {
 	Area,
@@ -76,6 +77,27 @@ const STATUS_META: Record<string, StatusMeta> = {
 	[OrderStatus.Delivered]: { label: 'Đã giao', icon: FiTruck, color: 'purple.600', bg: 'purple.50' },
 };
 
+// Fallback presentation-only khi API lỗi/chưa có dữ liệu: giữ nguyên layout + card hiển thị 0.
+const EMPTY_STATS: DashboardStatsDto = {
+	todayRevenue: 0,
+	weekRevenue: 0,
+	monthRevenue: 0,
+	yearRevenue: 0,
+	todayOrders: 0,
+	weekOrders: 0,
+	monthOrders: 0,
+	yearOrders: 0,
+	receivedOrders: 0,
+	processingOrders: 0,
+	completedOrders: 0,
+	deliveredOrders: 0,
+	totalDebt: 0,
+	debtOrders: 0,
+	topCustomers: [],
+	dailyRevenues: [],
+	overdueOrders: 0,
+};
+
 const StatusCard: React.FC<{ status: string; count: number }> = ({ status, count }) => {
 	const meta = STATUS_META[status];
 	if (!meta) return null;
@@ -120,8 +142,8 @@ const Dashboard: React.FC = () => {
 					dateTo: new Date().toISOString(),
 				}),
 			]);
-			setStats(dashboardStats);
-			setCountOrdersToday(ordersToday);
+			setStats(dashboardStats ?? null);
+			setCountOrdersToday(ordersToday ?? []);
 		} catch {
 			// Error toast is handled by the http wrapper; this drives the inline state.
 			setError(true);
@@ -134,28 +156,16 @@ const Dashboard: React.FC = () => {
 		void loadStats();
 	}, [loadStats]);
 
-	const statusCounts = new Map(countOrdersToday.map((item) => [item.status, item.count]));
+	const statusCounts = new Map((countOrdersToday ?? []).map((item) => [item.status, item.count]));
 
-	if (loading) {
+	// Chỉ khi lần tải đầu tiên chưa có dữ liệu mới hiện loader; lỗi/refresh giữ nguyên layout.
+	if (loading && !stats) {
 		return <PageLoader label="Đang tải tổng quan…" minH="60vh" />;
 	}
 
-	if (error || !stats) {
-		return (
-			<Alert status="error" borderRadius="md" alignItems="flex-start" flexDirection="column" gap={3}>
-				<HStack>
-					<AlertIcon />
-					<AlertDescription>Không thể tải dữ liệu tổng quan.</AlertDescription>
-				</HStack>
-				<Button size="sm" leftIcon={<FiRefreshCw />} onClick={() => void loadStats()} alignSelf="flex-end">
-					Thử lại
-				</Button>
-			</Alert>
-		);
-	}
-
-	const topCustomers = stats.topCustomers ?? [];
-	const dailyRevenues = stats.dailyRevenues ?? [];
+	const data = stats ?? EMPTY_STATS;
+	const topCustomers = data.topCustomers ?? [];
+	const dailyRevenues = data.dailyRevenues ?? [];
 	const maxRevenue = Math.max(1, ...dailyRevenues.map((d) => d.revenue));
 
 	return (
@@ -171,15 +181,20 @@ const Dashboard: React.FC = () => {
 						<Button variant="outline" leftIcon={<FiUsers />} onClick={() => navigate('/app/customers')}>
 							Khách hàng
 						</Button>
+						{error && (
+							<Button variant="ghost" leftIcon={<FiRefreshCw />} onClick={() => void loadStats()}>
+								Thử lại
+							</Button>
+						)}
 					</>
 				}
 			/>
 
-			{stats.overdueOrders > 0 && (
+			{data.overdueOrders > 0 && (
 				<Alert status="warning" borderRadius="md" mb={5} alignItems="center" flexWrap="wrap" gap={2}>
 					<AlertIcon />
 					<AlertDescription flex="1" fontSize="sm">
-						Có <strong>{stats.overdueOrders}</strong> đơn hàng quá hạn cần xử lý.
+						Có <strong>{data.overdueOrders}</strong> đơn hàng quá hạn cần xử lý.
 					</AlertDescription>
 					<Button
 						size="xs"
@@ -197,8 +212,8 @@ const Dashboard: React.FC = () => {
 			<SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4} mb={5}>
 				<StatCard
 					label="Doanh thu hôm nay"
-					value={formatCurrency(stats.todayRevenue)}
-					hint={`${stats.todayOrders} đơn hàng`}
+					value={formatCurrency(data.todayRevenue)}
+					hint={`${data.todayOrders} đơn hàng`}
 					icon={FiClock}
 					color="blue.600"
 					bg="blue.50"
@@ -206,27 +221,27 @@ const Dashboard: React.FC = () => {
 				/>
 				<StatCard
 					label="Doanh thu tháng này"
-					value={formatCurrency(stats.monthRevenue)}
-					hint={`${stats.monthOrders} đơn hàng`}
+					value={formatCurrency(data.monthRevenue)}
+					hint={`${data.monthOrders} đơn hàng`}
 					icon={FiCheckCircle}
 					color="green.600"
 					bg="green.50"
 				/>
 				<StatCard
 					label="Tổng công nợ"
-					value={formatCurrency(stats.totalDebt)}
-					hint={`${stats.debtOrders} đơn còn nợ`}
+					value={formatCurrency(data.totalDebt)}
+					hint={`${data.debtOrders} đơn còn nợ`}
 					icon={FiAlertTriangle}
-					color={stats.totalDebt > 0 ? 'red.600' : 'gray.500'}
-					bg={stats.totalDebt > 0 ? 'red.50' : 'gray.50'}
+					color={data.totalDebt > 0 ? 'red.600' : 'gray.500'}
+					bg={data.totalDebt > 0 ? 'red.50' : 'gray.50'}
 				/>
 				<StatCard
 					label="Đơn quá hạn"
-					value={stats.overdueOrders}
-					hint={stats.overdueOrders > 0 ? 'Cần xử lý sớm' : 'Không có đơn quá hạn'}
+					value={data.overdueOrders}
+					hint={data.overdueOrders > 0 ? 'Cần xử lý sớm' : 'Không có đơn quá hạn'}
 					icon={FiAlertTriangle}
-					color={stats.overdueOrders > 0 ? 'orange.600' : 'green.600'}
-					bg={stats.overdueOrders > 0 ? 'orange.50' : 'green.50'}
+					color={data.overdueOrders > 0 ? 'orange.600' : 'green.600'}
+					bg={data.overdueOrders > 0 ? 'orange.50' : 'green.50'}
 				/>
 			</SimpleGrid>
 
@@ -252,7 +267,7 @@ const Dashboard: React.FC = () => {
 									Doanh thu 7 ngày gần nhất
 								</Text>
 								<Text fontSize="sm" color="gray.400">
-									{formatCurrency(stats.weekRevenue)}
+									{formatCurrency(data.weekRevenue)}
 								</Text>
 							</Flex>
 							<Text fontSize="xs" color="gray.400" mb={4}>
@@ -270,35 +285,35 @@ const Dashboard: React.FC = () => {
 										<AreaChart data={dailyRevenues} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
 											<defs>
 												<linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-													<stop offset="0%" stopColor="#2563EB" stopOpacity={0.18} />
-													<stop offset="100%" stopColor="#2563EB" stopOpacity={0} />
+													<stop offset="0%" stopColor={palette.blue[600]} stopOpacity={0.18} />
+													<stop offset="100%" stopColor={palette.blue[600]} stopOpacity={0} />
 												</linearGradient>
 											</defs>
-											<CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+											<CartesianGrid strokeDasharray="3 3" vertical={false} stroke={palette.slate[200]} />
 											<XAxis
 												dataKey="date"
 												tickFormatter={formatShortDate}
 												tickLine={false}
 												axisLine={false}
-												tick={{ fill: '#94A3B8', fontSize: 12 }}
+												tick={{ fill: palette.slate[400], fontSize: 12 }}
 											/>
 											<YAxis
 												tickFormatter={formatCompactCurrency}
 												tickLine={false}
 												axisLine={false}
 												width={48}
-												tick={{ fill: '#94A3B8', fontSize: 12 }}
+												tick={{ fill: palette.slate[400], fontSize: 12 }}
 												domain={[0, Math.ceil(maxRevenue * 1.1)]}
 											/>
 											<Tooltip
 												formatter={(value: number) => [formatCurrency(value), 'Doanh thu']}
 												labelFormatter={formatFullDate}
-												contentStyle={{ borderRadius: 8, borderColor: '#E2E8F0', fontSize: 12 }}
+												contentStyle={{ borderRadius: 8, borderColor: palette.slate[200], fontSize: 12 }}
 											/>
 											<Area
 												type="monotone"
 												dataKey="revenue"
-												stroke="#2563EB"
+												stroke={palette.blue[600]}
 												strokeWidth={2}
 												fill="url(#revenueFill)"
 												name="Doanh thu"

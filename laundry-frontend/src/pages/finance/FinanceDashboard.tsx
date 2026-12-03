@@ -27,6 +27,21 @@ const rangeFor = (key: RangeKey): { dateFrom: string; dateTo: string } => {
 	return { dateFrom: day(first), dateTo: day(last) };
 };
 
+// Fallback presentation-only khi API lỗi/chưa có dữ liệu — giữ nguyên layout và card.
+const EMPTY_CASHBOOK: CashbookDashboardDto = {
+	paymentIncome: 0,
+	paymentCount: 0,
+	otherIncome: 0,
+	otherIncomeCount: 0,
+	expenseTotal: 0,
+	expenseCount: 0,
+	refundTotal: 0,
+	refundCount: 0,
+	netFlow: 0,
+	expenseByCategory: [],
+	incomeByMethod: [],
+};
+
 const RANGE_LABELS: { key: RangeKey; label: string }[] = [
 	{ key: 'today', label: 'Hôm nay' },
 	{ key: 'week', label: '7 ngày' },
@@ -42,7 +57,7 @@ const FinanceDashboard: React.FC = () => {
 	const load = useCallback(async () => {
 		setLoading(true);
 		try {
-			setData(await getCashbookDashboard(rangeFor(range)));
+			setData((await getCashbookDashboard(rangeFor(range))) ?? null);
 		} catch {
 			// toast đã xử lý ở http wrapper
 		} finally {
@@ -53,6 +68,11 @@ const FinanceDashboard: React.FC = () => {
 	useEffect(() => {
 		void load();
 	}, [load]);
+
+	// API lỗi/chưa có dữ liệu → hiển thị giá trị mặc định, giữ nguyên layout.
+	const view = data ?? EMPTY_CASHBOOK;
+	const expenseByCategory = view.expenseByCategory ?? [];
+	const incomeByMethod = view.incomeByMethod ?? [];
 
 	return (
 		<Box w="100%" display="flex" flexDirection="column" gap={4}>
@@ -76,41 +96,41 @@ const FinanceDashboard: React.FC = () => {
 				}
 			/>
 
-			{loading && !data ? (
+			{loading && !data && (
 				<Text fontSize="sm" color="gray.400">
 					Đang tải dữ liệu…
 				</Text>
-			) : data ? (
-				<>
+			)}
+			<>
 					<SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={4}>
 						<StatCard
 							label="Thu từ đơn hàng"
-							value={formatCurrency(data.paymentIncome)}
-							hint={`${data.paymentCount} giao dịch`}
+							value={formatCurrency(view.paymentIncome)}
+							hint={`${view.paymentCount} giao dịch`}
 							icon={FiCreditCard}
 							color="green.600"
 							bg="green.50"
 						/>
 						<StatCard
 							label="Thu khác"
-							value={formatCurrency(data.otherIncome)}
-							hint={`${data.otherIncomeCount} giao dịch`}
+							value={formatCurrency(view.otherIncome)}
+							hint={`${view.otherIncomeCount} giao dịch`}
 							icon={FiDollarSign}
 							color="teal.600"
 							bg="teal.50"
 						/>
 						<StatCard
 							label="Tổng chi"
-							value={formatCurrency(data.expenseTotal)}
-							hint={`${data.expenseCount} giao dịch`}
+							value={formatCurrency(view.expenseTotal)}
+							hint={`${view.expenseCount} giao dịch`}
 							icon={FiArrowUpCircle}
 							color="orange.600"
 							bg="orange.50"
 						/>
 						<StatCard
 							label="Hoàn tiền"
-							value={formatCurrency(data.refundTotal)}
-							hint={`${data.refundCount} giao dịch`}
+							value={formatCurrency(view.refundTotal)}
+							hint={`${view.refundCount} giao dịch`}
 							icon={FiRotateCcw}
 							color="red.600"
 							bg="red.50"
@@ -120,8 +140,8 @@ const FinanceDashboard: React.FC = () => {
 					<StatCard
 						label="Dòng tiền ròng (thu − chi − hoàn)"
 						value={
-							<Text color={data.netFlow >= 0 ? 'green.600' : 'red.600'} fontWeight={700}>
-								{formatCurrency(data.netFlow)}
+							<Text color={view.netFlow >= 0 ? 'green.600' : 'red.600'} fontWeight={700}>
+								{formatCurrency(view.netFlow)}
 							</Text>
 						}
 						hint="Không phải lợi nhuận — chưa tính giá vốn, khấu hao, công nợ"
@@ -134,13 +154,13 @@ const FinanceDashboard: React.FC = () => {
 							<Text fontWeight={700} mb={3}>
 								Chi theo danh mục
 							</Text>
-							{data.expenseByCategory.length === 0 ? (
+							{expenseByCategory.length === 0 ? (
 								<Text fontSize="sm" color="gray.400">
 									Chưa có khoản chi trong kỳ
 								</Text>
 							) : (
 								<VStack align="stretch" spacing={2}>
-									{data.expenseByCategory.map((c) => (
+									{expenseByCategory.map((c) => (
 										<Flex key={c.categoryId} justify="space-between">
 											<Text fontSize="sm" color="gray.600">
 												{c.categoryName}{' '}
@@ -160,13 +180,13 @@ const FinanceDashboard: React.FC = () => {
 							<Text fontWeight={700} mb={3}>
 								Thu theo phương thức
 							</Text>
-							{data.incomeByMethod.length === 0 ? (
+							{incomeByMethod.length === 0 ? (
 								<Text fontSize="sm" color="gray.400">
 									Chưa có tiền thu trong kỳ
 								</Text>
 							) : (
 								<VStack align="stretch" spacing={2}>
-									{data.incomeByMethod.map((m) => (
+									{incomeByMethod.map((m) => (
 										<Flex key={m.paymentMethod} justify="space-between">
 											<Text fontSize="sm" color="gray.600">
 												{getPaymentMethodLabel(m.paymentMethod)}{' '}
@@ -184,7 +204,6 @@ const FinanceDashboard: React.FC = () => {
 						</Box>
 					</SimpleGrid>
 				</>
-			) : null}
 		</Box>
 	);
 };

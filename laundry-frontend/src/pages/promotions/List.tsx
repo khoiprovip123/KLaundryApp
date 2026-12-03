@@ -75,7 +75,7 @@ const PromotionsList: React.FC = () => {
 		setLoading(true);
 		try {
 			const res = await getPromotions({ limit: 50, search: keyword || undefined, status: statusFilter });
-			setItems(res.items);
+			setItems(res.items ?? []);
 		} catch {
 			// handled
 		} finally {

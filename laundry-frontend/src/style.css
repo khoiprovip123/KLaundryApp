@@ -16,7 +16,7 @@ body {
 	margin: 0;
 	min-width: 320px;
 	overflow-x: hidden; /* never allow horizontal page scroll on mobile */
-	background-color: #f8fafc;
+	background-color: #f8fafc; /* slate-50 — đồng bộ constants/colors.ts */
 }
 
 #root {

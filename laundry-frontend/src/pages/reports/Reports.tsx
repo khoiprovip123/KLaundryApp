@@ -1,8 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-	Alert,
-	AlertDescription,
-	AlertIcon,
 	Box,
 	Button,
 	Card,
@@ -31,6 +28,7 @@ import {
 	YAxis,
 } from 'recharts';
 import { getRevenueReport, type RevenueReportDto } from '../../api/reports';
+import { palette } from '../../constants/colors';
 import { exportRevenueToExcel } from '../../api/export';
 import DateRangePicker from '../../components/DateRangePicker';
 import PageHeader from '../../components/ui/PageHeader';
@@ -51,10 +49,21 @@ const monthStart = () => {
 	return date.toISOString().split('T')[0];
 };
 
+// Fallback presentation-only: giữ nguyên bố cục (KPI, chart, bảng) khi API lỗi/chưa có dữ liệu.
+const EMPTY_REPORT: RevenueReportDto = {
+	dateFrom: '',
+	dateTo: '',
+	totalRevenue: 0,
+	totalOrders: 0,
+	totalDebt: 0,
+	revenueByService: [],
+	revenueByCustomer: [],
+	dailyDetails: [],
+};
+
 const Reports: React.FC = () => {
 	const [report, setReport] = useState<RevenueReportDto | null>(null);
 	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState(false);
 	const [dateFrom, setDateFrom] = useState(monthStart);
 	const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0]);
 	const toast = useToast();
@@ -63,7 +72,6 @@ const Reports: React.FC = () => {
 		if (!dateFrom || !dateTo) return;
 
 		setLoading(true);
-		setError(false);
 		try {
 			const data = await getRevenueReport({
 				dateFrom,
@@ -72,10 +80,9 @@ const Reports: React.FC = () => {
 				includeByCustomer: true,
 				includeDailyDetails: true,
 			});
-			setReport(data);
+			setReport(data ?? null);
 		} catch (err: any) {
-			// Toast error đã được xử lý tự động bởi http wrapper
-			setError(true);
+			// Toast error đã được xử lý tự động bởi http wrapper; UI giữ layout + fallback.
 		} finally {
 			setLoading(false);
 		}
@@ -106,8 +113,12 @@ const Reports: React.FC = () => {
 		}
 	};
 
-	const averageOrderValue =
-		report && report.totalOrders > 0 ? report.totalRevenue / report.totalOrders : 0;
+	const data = report ?? EMPTY_REPORT;
+	const loaded = report !== null;
+	const dailyDetails = data.dailyDetails ?? [];
+	const revenueByService = data.revenueByService ?? [];
+	const revenueByCustomer = data.revenueByCustomer ?? [];
+	const averageOrderValue = data.totalOrders > 0 ? data.totalRevenue / data.totalOrders : 0;
 
 	return (
 		<Box w="100%">
@@ -139,25 +150,15 @@ const Reports: React.FC = () => {
 				</CardBody>
 			</Card>
 
-			{loading ? (
+			{loading && !report ? (
 				<PageLoader label="Đang tính báo cáo…" minH="360px" />
-			) : error ? (
-				<Alert status="error" borderRadius="md">
-					<AlertIcon />
-					<AlertDescription>Không thể tải báo cáo. Vui lòng thử lại.</AlertDescription>
-				</Alert>
-			) : !report ? (
-				<Card>
-					<CardBody>
-						<EmptyState icon={<FiBarChart2 />} title="Chưa có dữ liệu" description="Chọn khoảng thời gian và nhấn “Xem báo cáo”." />
-					</CardBody>
-				</Card>
 			) : (
 				<>
 					<SimpleGridStats
-						revenue={report.totalRevenue}
-						orders={report.totalOrders}
-						debt={report.totalDebt}
+						loaded={loaded}
+						revenue={data.totalRevenue}
+						orders={data.totalOrders}
+						debt={data.totalDebt}
 						averageOrderValue={averageOrderValue}
 					/>
 
@@ -167,13 +168,13 @@ const Reports: React.FC = () => {
 							<Text fontWeight={600} color="gray.800" mb={4}>
 								Doanh thu theo ngày
 							</Text>
-							{report.dailyDetails.length === 0 ? (
+							{dailyDetails.length === 0 ? (
 								<EmptyState icon={<FiBarChart2 />} title="Chưa có dữ liệu trong khoảng thời gian này" />
 							) : (
 								<Box h={{ base: '240px', md: '300px' }}>
 									<ResponsiveContainer width="100%" height="100%">
-										<BarChart data={report.dailyDetails} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-											<CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+										<BarChart data={dailyDetails} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+											<CartesianGrid strokeDasharray="3 3" vertical={false} stroke={palette.slate[200]} />
 											<XAxis
 												dataKey="date"
 												tickFormatter={(value) =>
@@ -181,21 +182,21 @@ const Reports: React.FC = () => {
 												}
 												tickLine={false}
 												axisLine={false}
-												tick={{ fill: '#94A3B8', fontSize: 12 }}
+												tick={{ fill: palette.slate[400], fontSize: 12 }}
 											/>
 											<YAxis
 												tickFormatter={formatCompactCurrency}
 												tickLine={false}
 												axisLine={false}
 												width={48}
-												tick={{ fill: '#94A3B8', fontSize: 12 }}
+												tick={{ fill: palette.slate[400], fontSize: 12 }}
 											/>
 											<Tooltip
 												formatter={(value: number) => [formatCurrency(value), 'Doanh thu']}
 												labelFormatter={(value) => new Date(value).toLocaleDateString('vi-VN')}
-												contentStyle={{ borderRadius: 8, borderColor: '#E2E8F0', fontSize: 12 }}
+												contentStyle={{ borderRadius: 8, borderColor: palette.slate[200], fontSize: 12 }}
 											/>
-											<Bar dataKey="revenue" fill="#2563EB" name="Doanh thu" radius={[4, 4, 0, 0]} />
+											<Bar dataKey="revenue" fill={palette.blue[600]} name="Doanh thu" radius={[4, 4, 0, 0]} />
 										</BarChart>
 									</ResponsiveContainer>
 								</Box>
@@ -210,7 +211,7 @@ const Reports: React.FC = () => {
 									<Text fontWeight={600} color="gray.800" mb={4}>
 										Doanh thu theo dịch vụ
 									</Text>
-									{report.revenueByService.length === 0 ? (
+									{revenueByService.length === 0 ? (
 										<EmptyState title="Chưa có dữ liệu" />
 									) : (
 										<TableContainer>
@@ -224,7 +225,7 @@ const Reports: React.FC = () => {
 													</Tr>
 												</Thead>
 												<Tbody>
-													{report.revenueByService.map((item) => (
+													{revenueByService.map((item) => (
 														<Tr key={item.serviceId}>
 															<Td fontSize="sm">{item.serviceName}</Td>
 															<Td isNumeric fontSize="sm" fontWeight={600} className="tabular-nums">
@@ -252,7 +253,7 @@ const Reports: React.FC = () => {
 									<Text fontWeight={600} color="gray.800" mb={4}>
 										Doanh thu theo khách hàng
 									</Text>
-									{report.revenueByCustomer.length === 0 ? (
+									{revenueByCustomer.length === 0 ? (
 										<EmptyState title="Chưa có dữ liệu" />
 									) : (
 										<TableContainer maxH="400px" overflowY="auto">
@@ -266,7 +267,7 @@ const Reports: React.FC = () => {
 													</Tr>
 												</Thead>
 												<Tbody>
-													{report.revenueByCustomer.map((item) => (
+													{revenueByCustomer.map((item) => (
 														<Tr key={item.partnerId}>
 															<Td fontSize="sm">{item.partnerDisplayName || item.partnerName}</Td>
 															<Td isNumeric fontSize="sm" fontWeight={600} className="tabular-nums">
@@ -302,22 +303,23 @@ const Reports: React.FC = () => {
 // KPI row extracted to keep the main render readable; it is a top-level component,
 // not redefined on every render.
 const SimpleGridStats: React.FC<{
+	loaded: boolean;
 	revenue: number;
 	orders: number;
 	debt: number;
 	averageOrderValue: number;
-}> = ({ revenue, orders, debt, averageOrderValue }) => (
+}> = ({ loaded, revenue, orders, debt, averageOrderValue }) => (
 	<Grid templateColumns={{ base: '1fr', sm: 'repeat(2, 1fr)', xl: 'repeat(4, 1fr)' }} gap={4} mb={4}>
-		<StatCard label="Tổng doanh thu" value={formatCurrency(revenue)} icon={FiBarChart2} color="blue.600" bg="blue.50" emphasis />
-		<StatCard label="Tổng đơn hàng" value={orders} icon={FiFileText} color="green.600" bg="green.50" />
+		<StatCard label="Tổng doanh thu" value={loaded ? formatCurrency(revenue) : '—'} icon={FiBarChart2} color="blue.600" bg="blue.50" emphasis />
+		<StatCard label="Tổng đơn hàng" value={loaded ? orders : '—'} icon={FiFileText} color="green.600" bg="green.50" />
 		<StatCard
 			label="Tổng công nợ"
-			value={formatCurrency(debt)}
+			value={loaded ? formatCurrency(debt) : '—'}
 			icon={FiBarChart2}
 			color={debt > 0 ? 'orange.600' : 'gray.500'}
 			bg={debt > 0 ? 'orange.50' : 'gray.50'}
 		/>
-		<StatCard label="Giá trị TB / đơn" value={formatCurrency(averageOrderValue)} icon={FiFileText} color="purple.600" bg="purple.50" />
+		<StatCard label="Giá trị TB / đơn" value={loaded ? formatCurrency(averageOrderValue) : '—'} icon={FiFileText} color="purple.600" bg="purple.50" />
 	</Grid>
 );
 

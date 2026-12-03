@@ -52,7 +52,7 @@ const Categories: React.FC = () => {
 		setLoading(true);
 		try {
 			const res = await getFinanceCategories();
-			setItems(res.items);
+			setItems(res.items ?? []);
 		} catch {
 			// handled
 		} finally {

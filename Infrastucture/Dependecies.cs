@@ -9,6 +9,7 @@ using Application.Promotions.Abstractions;
 using Application.Refunds.Abstractions;
 using Application.Payments.Abstractions;
 using Application.PermissionGroups.Abstractions;
+using Application.Printing.Abstractions;
 using Application.PrintTemplates.Abstractions;
 using Application.Reports.Abstractions;
 using Application.Services.Abstractions;
@@ -20,6 +21,7 @@ using Infrastucture.MultiTenancy;
 using Infrastucture.Persistence;
 using Infrastucture.Persistence.Services;
 using Infrastucture.Queries;
+using Infrastucture.Rendering.Printing;
 using Infrastucture.Repository;
 using Infrastucture.Services;
 using Microsoft.EntityFrameworkCore;
@@ -78,6 +80,13 @@ namespace Infrastucture
             services.AddScoped<ICompanyDataMaintenanceService, CompanyDataMaintenanceService>();
             services.AddScoped<IIRSequenceReadService, Queries.IRSequenceReadService>();
             services.AddScoped<IOrderPrintRenderer, Rendering.OrderPrintRenderer>();
+            // Printing module (template/version/paper/assignment + Scriban renderer)
+            services.AddMemoryCache();
+            services.AddScoped<LaundryInvoiceDataProvider>();
+            services.AddScoped<IPrintDocumentDefinition, LaundryInvoiceDefinition>();
+            services.AddScoped<IPrintDocumentRegistry, PrintDocumentRegistry>();
+            services.AddSingleton<IPrintTemplateValidator, ScribanPrintTemplateValidator>();
+            services.AddScoped<IPrintRenderer, ScribanPrintRenderer>();
             services.AddScoped<Application.Common.Abstractions.IExcelExportService, Rendering.ExcelExportService>();
 
             // Auth token services — interface ở Application.Common.Abstractions, impl EF/JWT ở đây.

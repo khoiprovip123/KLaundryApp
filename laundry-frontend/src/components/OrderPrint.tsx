@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Spinner } from '@chakra-ui/react';
 import { getOrderPrint, type OrderPrintDto } from '../api/orders';
+import { renderPrint } from '../api/printing';
+import { printHtml } from '../utils/printService';
 import { FaPrint } from 'react-icons/fa';
 
 interface OrderPrintProps {
@@ -11,25 +13,48 @@ interface OrderPrintProps {
 
 const OrderPrint: React.FC<OrderPrintProps> = ({ orderId, printType = 'Receive', onClose }) => {
 	const [printData, setPrintData] = useState<OrderPrintDto | null>(null);
+	const [customHtml, setCustomHtml] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
+		let cancelled = false;
 		const loadPrintData = async () => {
 			setLoading(true);
 			try {
+				// Ưu tiên mẫu in tuỳ chỉnh (Printing module); fallback legacy nếu chưa có template published.
+				try {
+					const rendered = await renderPrint('laundry_invoice', orderId, undefined, printType);
+					if (!cancelled) {
+						setCustomHtml(rendered.html);
+						setPrintData(null);
+						return;
+					}
+				} catch {
+					// ponytail: fallback legacy renderer cho cửa hàng chưa publish template Printing
+				}
 				const data = await getOrderPrint(orderId, printType);
-				setPrintData(data);
+				if (!cancelled) {
+					setPrintData(data);
+					setCustomHtml(null);
+				}
 			} catch (err: any) {
 				// Toast error đã được xử lý tự động
 			} finally {
-				setLoading(false);
+				if (!cancelled) setLoading(false);
 			}
 		};
 
 		void loadPrintData();
+		return () => {
+			cancelled = true;
+		};
 	}, [orderId, printType]);
 
 	const handlePrint = () => {
+		if (customHtml) {
+			void printHtml(customHtml);
+			return;
+		}
 		window.print();
 	};
 
@@ -52,6 +77,42 @@ const OrderPrint: React.FC<OrderPrintProps> = ({ orderId, printType = 'Receive',
 		return (
 			<Box p={8} textAlign="center">
 				<Spinner size="xl" />
+			</Box>
+		);
+	}
+
+	if (customHtml) {
+		return (
+			<Box>
+				<Box className="no-print" mb={4} textAlign="right">
+					<Button
+						leftIcon={<FaPrint />}
+						colorScheme="blue"
+						onClick={handlePrint}
+						_focus={{ boxShadow: 'none', outline: 'none' }}
+					>
+						In phiếu
+					</Button>
+					{onClose && (
+						<Button ml={2} onClick={onClose} _focus={{ boxShadow: 'none', outline: 'none' }}>
+							Đóng
+						</Button>
+					)}
+				</Box>
+				<Box
+					className="print-content"
+					border="1px solid"
+					borderColor="gray.200"
+					borderRadius="md"
+					overflow="hidden"
+					bg="white"
+				>
+					<iframe
+						title="order-print-preview"
+						srcDoc={customHtml}
+						style={{ width: '100%', height: 600, border: 'none', display: 'block', background: 'white' }}
+					/>
+				</Box>
 			</Box>
 		);
 	}

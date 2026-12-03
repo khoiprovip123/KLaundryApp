@@ -1,6 +1,7 @@
 using Domain.Constants;
 using Domain.Entity;
 using Infrastucture.Persistence;
+using Infrastucture.Rendering.Printing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +26,9 @@ public static class StartupInitializer
 
         var tenantDb = services.GetRequiredService<AppTenantDbContext>();
         tenantDb.Database.Migrate();
+
+        // Seed khổ giấy + template mặc định cho module Printing (idempotent, dữ liệu global).
+        await PrintingSeeder.EnsureSeededAsync(configuration);
 
         var roleManager = services.GetRequiredService<RoleManager<ApplicationRole>>();
         foreach (var roleName in new[]

@@ -94,8 +94,8 @@ const OtherIncomePage: React.FC = () => {
 		setLoading(true);
 		try {
 			const res = await getOtherIncomes({ limit: pageSize, offset, search: keyword || undefined });
-			setItems(res.items);
-			setTotalItems(res.totalItems);
+			setItems(res.items ?? []);
+			setTotalItems(res.totalItems ?? 0);
 		} catch {
 			// handled
 		} finally {
@@ -110,7 +110,7 @@ const OtherIncomePage: React.FC = () => {
 
 	useEffect(() => {
 		void getFinanceCategories('income')
-			.then((res) => setCategories(res.items))
+			.then((res) => setCategories(res.items ?? []))
 			.catch(() => setCategories([]));
 	}, []);
 

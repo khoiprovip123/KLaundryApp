@@ -1,8 +1,11 @@
 import { extendTheme, type ThemeConfig } from '@chakra-ui/react';
+import { palette } from './constants/colors';
 
 /**
  * KLaundry design system.
  * - Neutral "slate" surfaces + a single restrained blue accent.
+ * - Màu nguồn duy nhất ở `constants/colors.ts` — theme chỉ map scales đó vào Chakra,
+ *   vì vậy token Chakra (`gray.500`, `blue.600`…) luôn khớp hex dùng ở recharts/print.
  * - Typography tuned for Vietnamese readability (Inter).
  * - Light-only: operational tooling must be legible on cheap shop monitors.
  */
@@ -11,40 +14,20 @@ const config: ThemeConfig = {
 	useSystemColorMode: false,
 };
 
-// Tailwind "slate" — cooler, calmer than Chakra's default gray.
-const gray = {
-	50: '#F8FAFC',
-	100: '#F1F5F9',
-	200: '#E2E8F0',
-	300: '#CBD5E1',
-	400: '#94A3B8',
-	500: '#64748B',
-	600: '#475569',
-	700: '#334155',
-	800: '#1E293B',
-	900: '#0F172A',
-};
-
-// Deep, confident blue. Replaces the default palette so existing
-// `colorScheme="blue"` usages inherit the new accent with no page churn.
-const blue = {
-	50: '#EFF6FF',
-	100: '#DBEAFE',
-	200: '#BFDBFE',
-	300: '#93C5FD',
-	400: '#60A5FA',
-	500: '#3B82F6',
-	600: '#2563EB',
-	700: '#1D4ED8',
-	800: '#1E40AF',
-	900: '#1E3A8A',
-};
-
 const focusRing = '0 0 0 3px rgba(37, 99, 235, 0.35)';
 
 const theme = extendTheme({
 	config,
-	colors: { gray, blue, brand: blue },
+	colors: {
+		gray: palette.slate,
+		blue: palette.blue,
+		brand: palette.blue,
+		green: palette.green,
+		red: palette.red,
+		orange: palette.orange,
+		purple: palette.purple,
+		teal: palette.teal,
+	},
 	fonts: {
 		heading: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
 		body: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",

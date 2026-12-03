@@ -35,6 +35,7 @@ import { DeleteIcon, CloseIcon, AddIcon } from '@chakra-ui/icons';
 import { FaUser, FaList, FaFilter, FaPlus, FaChevronDown, FaExchangeAlt } from 'react-icons/fa';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FiArrowLeft, FiPackage } from 'react-icons/fi';
+import { palette } from '../../constants/colors';
 import PageHeader from '../../components/ui/PageHeader';
 import { getServices } from '../../api/services';
 import { getCustomers, getCustomerById, createCustomer } from '../../api/customers';
@@ -147,7 +148,7 @@ const OrderCreate: React.FC = () => {
 				offset: 0,
 				search: serviceSearch || undefined,
 			});
-			setServices(res.items.filter(s => s.active));
+			setServices((res.items ?? []).filter(s => s.active));
 			setCurrentPage(1);
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
@@ -165,7 +166,7 @@ const OrderCreate: React.FC = () => {
 				offset: 0,
 				search: searchTerm && searchTerm.length >= 1 ? searchTerm : undefined,
 			});
-			setCustomers(res.items.filter(c => c.active));
+			setCustomers((res.items ?? []).filter(c => c.active));
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
 		} finally {
@@ -220,13 +221,8 @@ const OrderCreate: React.FC = () => {
 							customerSearch: customer.displayName || customer.name,
 						});
 					}
-				} catch (err: any) {
-					toast({
-						status: 'error',
-						title: 'Không thể tải thông tin khách hàng',
-						duration: 3000,
-						isClosable: true,
-					});
+				} catch {
+					// Toast lỗi đã được xử lý tự động bởi http wrapper; form vẫn dùng được.
 				}
 			}
 		};
@@ -1149,7 +1145,7 @@ const OrderCreate: React.FC = () => {
 																alignItems="center"
 																justifyContent="center"
 															>
-																<FiPackage size={26} color="#CBD5E1" />
+																<FiPackage size={26} color={palette.slate[300]} />
 															</Box>
 															<Text fontSize="sm" fontWeight="medium" color="gray.800" noOfLines={2}>
 																{service.name}

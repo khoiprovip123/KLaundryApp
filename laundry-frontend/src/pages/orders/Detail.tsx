@@ -44,6 +44,7 @@ import { Permissions } from '../../constants/permissions';
 import Breadcrumb from '../../components/Breadcrumb';
 import PageHeader from '../../components/ui/PageHeader';
 import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
+import EmptyState from '../../components/ui/EmptyState';
 import { ChevronLeftIcon, DeleteIcon, AddIcon, EditIcon, CheckIcon, CloseIcon } from '@chakra-ui/icons';
 import { getOrderStatusColor, OrderStatus, OrderStatusLabels } from '../../constants/orderStatus';
 import { getPaymentMethodLabel } from '../../constants/paymentMethod';
@@ -95,7 +96,7 @@ const OrderDetail: React.FC = () => {
 		setLoading(true);
 		try {
 			const data = await getOrderById(id);
-			setOrder(data);
+			setOrder(data ? { ...data, orderItems: data.orderItems ?? [] } : null);
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
 			navigate('/orders');
@@ -107,7 +108,7 @@ const OrderDetail: React.FC = () => {
 	const loadRefunds = async () => {
 		try {
 			const res = await getRefunds({ orderId: id, limit: 100 });
-			setRefunds(res.items);
+			setRefunds(res.items ?? []);
 		} catch {
 			// handled
 		}
@@ -119,7 +120,7 @@ const OrderDetail: React.FC = () => {
 		setLoadingPayments(true);
 		try {
 			const res = await getPayments({ orderId: id, limit: 100 });
-			setPayments(res);
+			setPayments(res ?? []);
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
 		} finally {
@@ -147,7 +148,7 @@ const OrderDetail: React.FC = () => {
 			});
 			// Reload order data
 			const updatedOrder = await getOrderById(id);
-			setOrder(updatedOrder);
+			setOrder(updatedOrder ? { ...updatedOrder, orderItems: updatedOrder.orderItems ?? [] } : null);
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
 		} finally {
@@ -366,7 +367,21 @@ const OrderDetail: React.FC = () => {
 	}
 
 	if (!order) {
-		return null;
+		// Response rỗng/không tải được: giữ khung trang thay vì màn hình trắng.
+		return (
+			<Box w="100%">
+				<PageHeader title="Đơn hàng" />
+				<Card>
+					<CardBody>
+						<EmptyState
+							title="Không tìm thấy đơn hàng"
+							description="Đơn hàng không tồn tại hoặc chưa tải được dữ liệu."
+							action={<Button onClick={() => navigate('/app/orders')}>Về danh sách</Button>}
+						/>
+					</CardBody>
+				</Card>
+			</Box>
+		);
 	}
 
 	const breadcrumbItems = [

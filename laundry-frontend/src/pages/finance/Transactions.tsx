@@ -45,8 +45,8 @@ const Transactions: React.FC = () => {
 				sourceType,
 				search: keyword || undefined,
 			});
-			setItems(res.items);
-			setTotalItems(res.totalItems);
+			setItems(res.items ?? []);
+			setTotalItems(res.totalItems ?? 0);
 		} catch {
 			// handled
 		} finally {

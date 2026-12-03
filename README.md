@@ -284,3 +284,5 @@ Tài khoản đăng nhập (đã test login app API):
 - Nhân viên: nhanvien@klaundry.local / Employee@123
 - Khách: khachhang@klaundry.local / Customer@123
 - Admin panel: admin@local / Admin@12345 (từ appsettings.Development)
+
+dotnet ef database update --context LaundryDbContext

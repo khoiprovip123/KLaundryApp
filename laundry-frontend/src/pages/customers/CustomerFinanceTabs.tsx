@@ -75,9 +75,9 @@ export const DebtTab: React.FC<{ partnerId: string }> = ({ partnerId }) => {
 	const [refunds, setRefunds] = useState<RefundDto[]>([]);
 
 	useEffect(() => {
-		void getCustomerDebt(partnerId).then(setDebt).catch(() => setDebt(null));
+		void getCustomerDebt(partnerId).then((d) => setDebt(d ? { ...d, outstandingOrders: d.outstandingOrders ?? [] } : null)).catch(() => setDebt(null));
 		void getPayments({ partnerId, limit: 50 }).then((r) => setPayments(Array.isArray(r) ? r : [])).catch(() => setPayments([]));
-		void getRefunds({ partnerId, limit: 50 }).then((r) => setRefunds(r.items)).catch(() => setRefunds([]));
+		void getRefunds({ partnerId, limit: 50 }).then((r) => setRefunds(r.items ?? [])).catch(() => setRefunds([]));
 	}, [partnerId]);
 
 	if (!debt) return <Text fontSize="sm" color="gray.400">Chưa có dữ liệu công nợ</Text>;
@@ -196,7 +196,7 @@ export const LoyaltyTab: React.FC<{ partnerId: string }> = ({ partnerId }) => {
 	const load = () => {
 		void getCustomerLoyalty(partnerId).then(setLoyalty).catch(() => setLoyalty(null));
 		void getCustomerProgress(partnerId).then(setProgress).catch(() => setProgress([]));
-		void getLoyaltyTransactions(partnerId, 50).then((r) => setTransactions(r.items)).catch(() => setTransactions([]));
+		void getLoyaltyTransactions(partnerId, 50).then((r) => setTransactions(r.items ?? [])).catch(() => setTransactions([]));
 	};
 
 	useEffect(load, [partnerId]);
