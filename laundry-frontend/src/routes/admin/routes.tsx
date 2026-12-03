@@ -3,7 +3,6 @@ import { Navigate } from 'react-router-dom';
 import { AdminLayout } from './AdminLayout';
 
 // Lazy load pages
-const AdminDashboard = lazy(() => import('../../pages/dashboard/Dashboard'));
 const CompaniesList = lazy(() => import('../../pages/companies/List'));
 const CompanyCreate = lazy(() => import('../../pages/companies/Create'));
 const CompanyEdit = lazy(() => import('../../pages/companies/Edit'));
@@ -11,16 +10,18 @@ const AdminUnauthorized = lazy(() => import('../../pages/admin/Unauthorized'));
 
 export const adminRoutes = [
   {
-    path: '/admin',
+    path: '',
     element: <AdminLayout />,
     children: [
+      // Admin không có dashboard riêng: Dashboard page gọi API app (/api/app/*) nên
+      // sẽ 401 với token admin. Mặc định đưa thẳng vào Companies.
       {
         index: true,
-        element: <Navigate to="/admin/dashboard" replace />,
+        element: <Navigate to="/admin/companies" replace />,
       },
       {
         path: 'dashboard',
-        element: <AdminDashboard />,
+        element: <Navigate to="/admin/companies" replace />,
       },
       {
         path: 'companies',

@@ -40,12 +40,12 @@ namespace Infrastucture.Queries
                 query = query.Where(p => p.PartnerId == partnerId.Value);
 
             if (dateFrom.HasValue)
-                query = query.Where(p => p.PaymentDate >= dateFrom.Value);
+                query = query.Where(p => p.PaymentDate >= dateFrom.Value.AbsoluteBeginOfDate());
 
             if (dateTo.HasValue)
             {
                 // Bao trùm trọn ngày của DateTo (client thường gửi yyyy-MM-dd).
-                var dateToExclusive = dateTo.Value.Date.AddDays(1);
+                var dateToExclusive = dateTo.Value.AbsoluteBeginOfDate().AddDays(1);
                 query = query.Where(p => p.PaymentDate < dateToExclusive);
             }
 

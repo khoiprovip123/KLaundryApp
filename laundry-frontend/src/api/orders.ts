@@ -19,6 +19,7 @@ export type OrderDto = {
 	createdBy?: string | null;
 	updatedBy?: string | null;
 	orderItems: OrderItemDto[];
+	orderItemCount?: number;
 };
 
 export type OrderItemDto = {

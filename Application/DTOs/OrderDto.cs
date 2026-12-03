@@ -27,6 +27,9 @@ namespace Application.DTOs
         public string? CreatedById { get; set; }
         public string? UpdatedById { get; set; }
         public List<OrderItemDto> OrderItems { get; set; } = new List<OrderItemDto>();
+
+        /// <summary>Số dịch vụ trong đơn — cho list query (không load cả OrderItems).</summary>
+        public int OrderItemCount { get; set; }
     }
 
     public class OrderItemDto

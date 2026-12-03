@@ -31,7 +31,9 @@ const LoadingFallback = () => (
 
 const RootApp: React.FC = () => {
   return (
-    <ChakraProvider>
+    <ChakraProvider
+      toastOptions={{ defaultOptions: { position: 'top-right' } }}
+    >
       <BrowserRouter>
         <ToastInitializer>
           <Suspense fallback={<LoadingFallback />}>

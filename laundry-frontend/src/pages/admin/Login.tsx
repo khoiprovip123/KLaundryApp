@@ -18,7 +18,7 @@ export const AdminLogin = () => {
 
     try {
       await login(email, password, 'admin');
-      navigate('/admin/dashboard');
+      navigate('/admin/companies');
     } catch (error: any) {
       if (error.response?.status === 403) {
         toast({

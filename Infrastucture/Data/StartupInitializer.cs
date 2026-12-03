@@ -17,7 +17,8 @@ namespace Infrastucture.Data;
 /// </summary>
 public static class StartupInitializer
 {
-    public static async Task InitializeDatabaseAsync(IServiceProvider services, IConfiguration configuration)
+    public static async Task InitializeDatabaseAsync(
+        IServiceProvider services, IConfiguration configuration, bool seedSampleData = false)
     {
         var db = services.GetRequiredService<LaundryDbContext>();
         db.Database.Migrate();
@@ -44,30 +45,34 @@ public static class StartupInitializer
         // Không set Seed:SuperAdmin:* → bỏ qua (vẫn tạo được admin qua tenant seeder).
         var adminEmail = configuration["Seed:SuperAdmin:Email"];
         var adminPassword = configuration["Seed:SuperAdmin:Password"];
-        if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
-            return;
-
-        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-        var admin = await userManager.FindByEmailAsync(adminEmail);
-        if (admin != null)
-            return;
-
-        admin = new ApplicationUser
+        if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
         {
-            UserName = adminEmail,
-            Email = adminEmail,
-            EmailConfirmed = true,
-            Active = true,
-            IsSuperAdmin = true,
-            IsUserRoot = true
-        };
+            var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+            var admin = await userManager.FindByEmailAsync(adminEmail);
+            if (admin == null)
+            {
+                admin = new ApplicationUser
+                {
+                    UserName = adminEmail,
+                    Email = adminEmail,
+                    EmailConfirmed = true,
+                    Active = true,
+                    IsSuperAdmin = true,
+                    IsUserRoot = true
+                };
 
-        var createResult = await userManager.CreateAsync(admin, adminPassword);
-        if (!createResult.Succeeded)
-            throw new InvalidOperationException(
-                "Không tạo được SuperAdmin lúc bootstrap: "
-                + string.Join("; ", createResult.Errors.Select(e => e.Description)));
+                var createResult = await userManager.CreateAsync(admin, adminPassword);
+                if (!createResult.Succeeded)
+                    throw new InvalidOperationException(
+                        "Không tạo được SuperAdmin lúc bootstrap: "
+                        + string.Join("; ", createResult.Errors.Select(e => e.Description)));
 
-        await userManager.AddToRoleAsync(admin, Roles.SuperAdmin);
+                await userManager.AddToRoleAsync(admin, Roles.SuperAdmin);
+            }
+        }
+
+        // Dữ liệu mẫu chỉ seed ở Development (idempotent — có company là bỏ qua).
+        if (seedSampleData)
+            await SampleDataSeeder.EnsureSeededAsync(configuration);
     }
 }

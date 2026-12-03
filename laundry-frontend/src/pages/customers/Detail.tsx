@@ -302,7 +302,7 @@ const CustomerDetail: React.FC = () => {
 																		{order.code}
 																	</Button>
 																</Td>
-																<Td>{order.orderItems.length}</Td>
+																<Td>{order.orderItemCount ?? order.orderItems?.length ?? 0}</Td>
 																<Td fontWeight="semibold">{formatCurrency(order.totalAmount)}</Td>
 																<Td color="green.600">{formatCurrency(order.paidAmount)}</Td>
 																<Td color={order.remainingAmount > 0 ? 'red.500' : 'green.500'} fontWeight="semibold">

@@ -1,14 +1,8 @@
 import { useToast as useChakraToast } from '@chakra-ui/react';
-import type { UseToastOptions } from '@chakra-ui/react';
 
+// Position mặc định (top-right) lấy từ ChakraProvider.toastOptions trong main.tsx.
 export const useToast = () => {
 	const toast = useChakraToast();
-
-	return (options: UseToastOptions) => {
-		return toast({
-			...options,
-			position: options.position || 'top',
-		});
-	};
+	return toast;
 };
 

@@ -26,7 +26,7 @@ const AppUnauthorized = lazy(() => import('../../pages/app/Unauthorized'));
 
 export const appRoutes = [
   {
-    path: '/app',
+    path: '',
     element: <AppLayout />,
     children: [
       {

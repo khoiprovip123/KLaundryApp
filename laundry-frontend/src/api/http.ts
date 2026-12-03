@@ -222,7 +222,7 @@ function handleHttpError(err: unknown, silent?: boolean): void {
 			status: 'error',
 			duration: 5000,
 			isClosable: true,
-			position: 'top-right',
+			// position lấy từ ChakraProvider.toastOptions (top-right) — 1 chỗ duy nhất toàn app.
 		});
 	}
 }

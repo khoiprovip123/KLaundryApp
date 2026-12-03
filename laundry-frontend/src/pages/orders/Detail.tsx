@@ -281,7 +281,6 @@ const OrderDetail: React.FC = () => {
 			toast({
 				status: 'success',
 				title: 'Cập nhật dịch vụ thành công',
-				position: 'top',
 				duration: 2000,
 				isClosable: true,
 			});

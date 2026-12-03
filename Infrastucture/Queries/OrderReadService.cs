@@ -45,14 +45,14 @@ namespace Infrastucture.Queries
             // Lọc theo DateFrom (từ đầu ngày)
             if (dateFrom.HasValue)
             {
-                var from = dateFrom.Value.Date;
+                var from = dateFrom.Value.AbsoluteBeginOfDate();
                 orders = orders.Where(o => o.DateCreated >= from);
             }
 
             // Lọc theo DateTo (đến cuối ngày - bao gồm cả ngày đó)
             if (dateTo.HasValue)
             {
-                var dateToEnd = dateTo.Value.Date.AddDays(1);
+                var dateToEnd = dateTo.Value.AbsoluteBeginOfDate().AddDays(1);
                 orders = orders.Where(o => o.DateCreated < dateToEnd);
             }
 
@@ -90,6 +90,7 @@ namespace Infrastucture.Queries
                     PaymentStatus = o.PaymentStatus ?? string.Empty,
                     Notes = o.Notes ?? string.Empty,
                     DateCreated = o.DateCreated,
+                    OrderItemCount = o.OrderItems!.Count,
                 })
                 .ToListAsync(cancellationToken);
 

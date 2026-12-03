@@ -65,6 +65,8 @@ namespace Application.Companies.Commands
 				var user = new ApplicationUser()
 				{
 					UserName = request.UserName,
+					// App login dùng FindByEmailAsync → phải set Email để chủ cửa hàng đăng nhập được.
+					Email = request.UserName,
 					CompanyId = company.Id,
 					IsUserRoot = true, // Đánh dấu là chủ cửa hàng (UserRoot)
 					Active = true,

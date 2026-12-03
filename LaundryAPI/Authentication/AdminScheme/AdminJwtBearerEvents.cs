@@ -35,7 +35,8 @@ public class AdminJwtBearerEvents : JwtBearerEvents
         // Subscribe to the OnAuthenticationFailed event
         OnAuthenticationFailed = async (AuthenticationFailedContext context) =>
         {
-            context.Response.Headers.Append("Token-Error", context.Exception.Message);
+            // Header HTTP chỉ nhận ASCII 1 dòng — message của IdentityModel có newline → Kestrel 500.
+            context.Response.Headers.Append("Token-Error", ToHeaderSafe(context.Exception.Message));
 
             if (context.Exception is SecurityTokenExpiredException expired)
             {
@@ -52,5 +53,18 @@ public class AdminJwtBearerEvents : JwtBearerEvents
             context.Response.Headers.Append("WWW-Authenticate", $"Bearer scheme=\"AdminScheme\"");
             await Task.CompletedTask;
         };
+    }
+
+    /// <summary>Chuẩn hoá message thành 1 dòng ASCII để an toàn khi set HTTP header.</summary>
+    private static string ToHeaderSafe(string? message)
+    {
+        if (string.IsNullOrEmpty(message))
+            return string.Empty;
+
+        var chars = message
+            .Select(c => c is '\r' or '\n' or '\t' ? ' ' : c)
+            .Where(c => c >= 0x20 && c < 0x7F)
+            .ToArray();
+        return new string(chars);
     }
 }

@@ -45,7 +45,12 @@ namespace Application.Payments.Commands
             if (payment == null)
                 throw new UserFriendlyException("Thanh toán không tồn tại.", "PAYMENT_NOT_FOUND");
 
-            var paymentOrders = await _paymentOrderRepository.SearchAsync(po => po.PaymentId == payment.Id);
+            // SearchQuery (TRACKED) — không dùng SearchAsync (AsNoTracking): PaymentOrders
+            // còn được load qua navigation của Order bên dưới; trộn 2 instance cùng key
+            // làm EF throw "another instance with the key value is already being tracked".
+            var paymentOrders = _paymentOrderRepository
+                .SearchQuery(po => po.PaymentId == payment.Id)
+                .ToList();
 
             if (paymentOrders.Count == 0)
             {
@@ -68,7 +73,9 @@ namespace Application.Payments.Commands
                 ordersToUpdate[orderId] = order;
             }
 
-            await _paymentOrderRepository.DeleteAsync(paymentOrders);
+            // autoSave: false — nếu save ngay, EF detach PaymentOrder khỏi navigation của Order,
+            // RemovePaymentAllocations bên dưới không tìm thấy → PaidAmount/Status không được recalc.
+            await _paymentOrderRepository.DeleteAsync(paymentOrders, autoSave: false);
 
             foreach (var order in ordersToUpdate.Values)
             {

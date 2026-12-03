@@ -195,6 +195,11 @@ try
     {
         // Đăng ký Global Exception Filter
         options.Filters.Add<GlobalExceptionFilter>();
+    })
+    .AddJsonOptions(options =>
+    {
+        // Chuẩn hoá DateTime trong body về UTC (Npgsql timestamptz chỉ nhận Kind=Utc).
+        options.JsonSerializerOptions.Converters.Add(new LaundryAPI.Serialization.UtcDateTimeJsonConverter());
     });
     services.AddEndpointsApiExplorer();
     services.AddSwaggerGen(c =>
@@ -242,7 +247,7 @@ try
     // Migration + seed role + bootstrap SuperAdmin — logic đặt ở Infrastructure (StartupInitializer).
     using (var scope = app.Services.CreateScope())
     {
-        await StartupInitializer.InitializeDatabaseAsync(scope.ServiceProvider, configuration);
+        await StartupInitializer.InitializeDatabaseAsync(scope.ServiceProvider, configuration, environment.IsDevelopment());
     }
 
     // Pipeline
