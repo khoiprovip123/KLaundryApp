@@ -30,6 +30,7 @@ import type { PermissionGroupDto } from "../../api/permissionGroups";
 import { deletePermissionGroup, getPermissionGroups } from "../../api/permissionGroups";
 import { ChevronLeftIcon, ChevronRightIcon, AddIcon, EditIcon, DeleteIcon, SettingsIcon } from "@chakra-ui/icons";
 import { ProtectedButton } from "../../components/ProtectedButton";
+import PageHeader from "../../components/ui/PageHeader";
 
 const PermissionGroupsList: React.FC = () => {
   const [items, setItems] = useState<PermissionGroupDto[]>([]);
@@ -116,18 +117,16 @@ const PermissionGroupsList: React.FC = () => {
   };
 
   return (
-    <Box className="flex flex-col h-full w-full p-4" bg="gray.50">
-      <Flex justify="space-between" align="center" mb={6}>
-        <Heading size="lg" color="gray.700">Quản lý nhóm quyền</Heading>
-        <ProtectedButton
-          leftIcon={<AddIcon />}
-          colorScheme="blue"
-          onClick={() => navigate("/permission-groups/new")}
-          size="md"
-        >
-          Thêm nhóm quyền mới
-        </ProtectedButton>
-      </Flex>
+    <Box className="flex flex-col h-full w-full">
+      <PageHeader
+        title="Nhóm quyền"
+        description="Tập hợp quyền truy cập để gán cho nhân viên"
+        actions={
+          <ProtectedButton leftIcon={<AddIcon />} colorScheme="blue" onClick={() => navigate('/app/permission-groups/new')}>
+            Thêm nhóm quyền
+          </ProtectedButton>
+        }
+      />
 
       {loading && items.length === 0 ? (
         <Flex justify="center" align="center" h="400px">
@@ -144,15 +143,7 @@ const PermissionGroupsList: React.FC = () => {
       ) : (
         <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={6} flex="1" overflowY="auto" pb={4}>
           {items.map((item) => (
-            <Card 
-              key={item.id} 
-              shadow="md" 
-              borderRadius="lg" 
-              overflow="hidden" 
-              _hover={{ shadow: "xl", transform: "translateY(-2px)" }} 
-              transition="all 0.2s"
-              bg="white"
-            >
+            <Card key={item.id}>
               <CardHeader bg={item.active ? "blue.50" : "gray.50"} pb={3}>
                 <Flex justify="space-between" align="start">
                   <VStack align="start" spacing={2} flex="1">
@@ -169,7 +160,7 @@ const PermissionGroupsList: React.FC = () => {
                         aria-label="Quản lý nhân viên"
                         icon={<SettingsIcon />}
                         colorScheme="blue"
-                        onClick={() => navigate(`/permission-groups/${item.id}/employees`)}
+                        onClick={() => navigate(`/app/permission-groups/${item.id}/employees`)}
                       />
                     </Tooltip>
                     <Tooltip label="Sửa nhóm quyền">
@@ -177,7 +168,7 @@ const PermissionGroupsList: React.FC = () => {
                         aria-label="Sửa"
                         icon={<EditIcon />}
                         colorScheme="gray"
-                        onClick={() => navigate(`/permission-groups/${item.id}/edit`)}
+                        onClick={() => navigate(`/app/permission-groups/${item.id}/edit`)}
                       />
                     </Tooltip>
                     <Tooltip label="Xóa nhóm quyền">
@@ -225,7 +216,7 @@ const PermissionGroupsList: React.FC = () => {
                     leftIcon={<SettingsIcon />}
                     colorScheme="blue"
                     variant="outline"
-                    onClick={() => navigate(`/permission-groups/${item.id}/employees`)}
+                    onClick={() => navigate(`/app/permission-groups/${item.id}/employees`)}
                     w="full"
                   >
                     Quản lý nhân viên

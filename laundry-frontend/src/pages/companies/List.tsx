@@ -10,7 +10,6 @@ import {
   Button,
   ButtonGroup,
   Flex,
-  Heading,
   IconButton,
   Select,
   Spinner,
@@ -28,6 +27,7 @@ import type { CompanyDto } from "../../api/companies";
 import { deleteCompany, getCompanies } from "../../api/companies";
 import { ChevronLeftIcon, ChevronRightIcon, AddIcon } from "@chakra-ui/icons";
 import CompanyEditModal from "../../components/CompanyEditModal";
+import PageHeader from "../../components/ui/PageHeader";
 import { ProtectedButton } from "../../components/ProtectedButton";
 import { useAuth } from "../../hooks/useAuth";
 import { Permissions } from "../../constants/permissions";
@@ -133,21 +133,23 @@ const CompaniesList: React.FC = () => {
 
   return (
     <Box className="flex flex-col h-full w-full">
-      <Flex justify="space-between" className="bg-white border-b border-gray-200" align="center" p={2}>
-        <Heading size="md">Cửa hàng</Heading>
-        <ProtectedButton
-          permission={Permissions.Companies_Create}
-          leftIcon={<AddIcon />}
-          colorScheme="blue"
-          onClick={() => navigate("/companies/new")}
-          _focus={{ boxShadow: 'none', outline: 'none' }}
-        >
-          Thêm mới
-        </ProtectedButton>
-      </Flex>
+      <PageHeader
+        title="Cửa hàng"
+        description="Danh sách cửa hàng trên hệ thống"
+        actions={
+          <ProtectedButton
+            permission={Permissions.Companies_Create}
+            leftIcon={<AddIcon />}
+            colorScheme="blue"
+            onClick={() => navigate('/admin/companies/new')}
+          >
+            Thêm cửa hàng
+          </ProtectedButton>
+        }
+      />
 
-      <div className="p-2 flex-1 w-full overflow-hidden flex flex-col">
-        <div className="bg-white w-full h-full rounded-md flex flex-col overflow-hidden">
+      <div className="flex-1 w-full overflow-hidden flex flex-col">
+        <div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden">
           <TableContainer 
                 flex="1"
                 minH="0"

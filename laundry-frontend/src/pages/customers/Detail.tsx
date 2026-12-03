@@ -5,7 +5,6 @@ import {
 	Card,
 	CardBody,
 	Flex,
-	Heading,
 	Spinner,
 	Text,
 	Badge,
@@ -33,7 +32,10 @@ import type { CustomerDto } from '../../api/customers';
 import { getOrders } from '../../api/orders';
 import type { OrderDto } from '../../api/orders';
 import Breadcrumb from '../../components/Breadcrumb';
+import PageHeader from '../../components/ui/PageHeader';
+import StatCard from '../../components/ui/StatCard';
 import { EditIcon, AddIcon, SearchIcon } from '@chakra-ui/icons';
+import { FiAlertCircle, FiCreditCard, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
 import { getOrderStatusLabel, getOrderStatusColor } from '../../constants/orderStatus';
 
 const CustomerDetail: React.FC = () => {
@@ -120,44 +122,26 @@ const CustomerDetail: React.FC = () => {
 	return (
 		<Box className="flex flex-col h-full w-full bg-gray-50">
 			{/* Header với Breadcrumb */}
-			<Box className="bg-white px-4 py-3">
-				<Flex justify="space-between" align="center">
-					<VStack align="start" spacing={1}>
-						<Breadcrumb items={breadcrumbItems} />
-						<Heading size="md" color="gray.800">
-							Thông tin khách hàng {customer.displayName || `[${customer.ref}] ${customer.name}`}
-						</Heading>
-					</VStack>
-					<HStack spacing={2}>
-						<Button
-							leftIcon={<EditIcon />}
-							colorScheme="blue"
-							variant="outline"
-							onClick={() => navigate(`/customers/${id}/edit`)}
-							_focus={{ boxShadow: 'none', outline: 'none' }}
-						>
-							Sửa
-						</Button>
-					</HStack>
-				</Flex>
-			</Box>
-
-			{/* Tabs */}
-			<Box className="bg-white">
-				<Tabs colorScheme="blue">
-					<TabList className="px-4">
-						<Tab>Hồ sơ</Tab>
-						<Tab>Đơn hàng</Tab>
-						<Tab>Lịch sử</Tab>
-						<Tab>Công nợ</Tab>
-					</TabList>
-				</Tabs>
-			</Box>
+			<PageHeader
+				breadcrumb={<Breadcrumb items={breadcrumbItems} />}
+				title={customer.displayName || `[${customer.ref}] ${customer.name}`}
+				description={`Khách hàng · ${customer.phone}`}
+				actions={
+					<Button
+						leftIcon={<EditIcon />}
+						colorScheme="blue"
+						variant="outline"
+						onClick={() => navigate(`/app/customers/${id}/edit`)}
+					>
+						Chỉnh sửa
+					</Button>
+				}
+			/>
 
 			{/* Main Content - 2 Columns */}
-			<Flex flex="1" overflow="hidden" className="p-4 gap-4">
+			<Flex flex="1" direction={{ base: 'column', xl: 'row' }} gap={4} overflow={{ base: 'visible', xl: 'hidden' }}>
 				{/* Left Column - Main Info */}
-				<Box flex="1" overflowY="auto" className="space-y-4">
+				<Box flex="1" minW={0} overflowY="auto" className="space-y-4">
 					{/* Customer Profile Card */}
 					<Card>
 						<CardBody>
@@ -190,54 +174,22 @@ const CustomerDetail: React.FC = () => {
 
 					{/* Financial Summary Cards */}
 					<SimpleGrid columns={{ base: 2, md: 4 }} spacing={4}>
-						<Card bg="blue.50" borderColor="blue.200" borderWidth="1px">
-							<CardBody>
-								<VStack align="start" spacing={1}>
-									<Text fontSize="sm" color="gray.600">
-										Tổng đơn hàng
-									</Text>
-									<Text fontSize="xl" fontWeight="bold" color="blue.700">
-										{totalOrders}
-									</Text>
-								</VStack>
-							</CardBody>
-						</Card>
-						<Card bg="green.50" borderColor="green.200" borderWidth="1px">
-							<CardBody>
-								<VStack align="start" spacing={1}>
-									<Text fontSize="sm" color="gray.600">
-										Doanh thu
-									</Text>
-									<Text fontSize="xl" fontWeight="bold" color="green.700">
-										{formatCurrency(totalRevenue)}
-									</Text>
-								</VStack>
-							</CardBody>
-						</Card>
-						<Card bg="orange.50" borderColor="orange.200" borderWidth="1px">
-							<CardBody>
-								<VStack align="start" spacing={1}>
-									<Text fontSize="sm" color="gray.600">
-										Công nợ
-									</Text>
-									<Text fontSize="xl" fontWeight="bold" color="orange.700">
-										{formatCurrency(totalDebt)}
-									</Text>
-								</VStack>
-							</CardBody>
-						</Card>
-						<Card bg="purple.50" borderColor="purple.200" borderWidth="1px">
-							<CardBody>
-								<VStack align="start" spacing={1}>
-									<Text fontSize="sm" color="gray.600">
-										Tạm ứng
-									</Text>
-									<Text fontSize="xl" fontWeight="bold" color="purple.700">
-										{formatCurrency(totalAdvance)}
-									</Text>
-								</VStack>
-							</CardBody>
-						</Card>
+						<StatCard label="Tổng đơn hàng" value={totalOrders} icon={FiShoppingBag} color="blue.600" bg="blue.50" />
+						<StatCard
+							label="Doanh thu"
+							value={formatCurrency(totalRevenue)}
+							icon={FiTrendingUp}
+							color="green.600"
+							bg="green.50"
+						/>
+						<StatCard
+							label="Công nợ"
+							value={formatCurrency(totalDebt)}
+							icon={FiAlertCircle}
+							color={totalDebt > 0 ? 'red.600' : 'gray.500'}
+							bg={totalDebt > 0 ? 'red.50' : 'gray.50'}
+						/>
+						<StatCard label="Tạm ứng" value={formatCurrency(totalAdvance)} icon={FiCreditCard} color="purple.600" bg="purple.50" />
 					</SimpleGrid>
 
 					{/* Order History Table */}
@@ -338,7 +290,7 @@ const CustomerDetail: React.FC = () => {
 				</Box>
 
 				{/* Right Column - Activity Timeline */}
-				<Box w="350px" overflowY="auto">
+				<Box w={{ base: '100%', xl: '350px' }} flexShrink={0} overflowY={{ base: 'visible', xl: 'auto' }}>
 					<Card>
 						<CardBody>
 							<Tabs>

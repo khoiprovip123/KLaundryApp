@@ -32,7 +32,9 @@ import {
 import { DeleteIcon, CloseIcon, AddIcon } from '@chakra-ui/icons';
 // @ts-ignore
 import { FaUser, FaList, FaFilter, FaPlus, FaChevronDown, FaExchangeAlt } from 'react-icons/fa';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { FiArrowLeft, FiPackage } from 'react-icons/fi';
+import PageHeader from '../../components/ui/PageHeader';
 import { getServices } from '../../api/services';
 import { getCustomers, getCustomerById, createCustomer } from '../../api/customers';
 import type { CreateCustomerRequest } from '../../api/customers';
@@ -83,6 +85,7 @@ const getServiceTotal = (item: SelectedService): number => {
 
 const OrderCreate: React.FC = () => {
 	const [searchParams] = useSearchParams();
+	const navigate = useNavigate();
 	const customerIdFromUrl = searchParams.get('customerId');
 	
 	const [services, setServices] = useState<ServiceDto[]>([]);
@@ -302,7 +305,6 @@ const OrderCreate: React.FC = () => {
 			service,
 			quantity: 1,
 		};
-		console.log(newService);
 		const newServices = [...activeTab.selectedServices, newService];
 		updateTab(activeTabId, { selectedServices: newServices });
 	};
@@ -356,7 +358,6 @@ const OrderCreate: React.FC = () => {
 
 	// Cập nhật giá tổng cho dịch vụ (không tự động điều chỉnh giá đơn vị)
 	const handleUpdateTotalPrice = (serviceEntryId: string, totalPrice: number) => {
-		console.log(totalPrice);
 		if (totalPrice < 0) return; // Không cho phép giá tổng âm
 		const newServices = activeTab.selectedServices.map(s => {
 			if (s.id === serviceEntryId) {
@@ -371,7 +372,6 @@ const OrderCreate: React.FC = () => {
 			}
 			return s;
 		});
-		console.log(newServices);
 		updateTab(activeTabId, { selectedServices: newServices });
 	};
 
@@ -558,6 +558,16 @@ const OrderCreate: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full bg-gray-50">
+			<PageHeader
+				title="Tạo đơn hàng"
+				description="Chọn khách hàng, dịch vụ và số lượng để lên đơn"
+				actions={
+					<Button variant="ghost" leftIcon={<FiArrowLeft />} onClick={() => navigate('/app/orders')}>
+						Quay lại
+					</Button>
+				}
+			/>
+
 			{/* Tabs Bar */}
 			<Box bg="white" borderBottom="1px solid" borderColor="gray.200" px={{ base: 2, md: 4, xl: 6 }} py={{ base: 2, md: 3 }}>
 				<Flex 
@@ -591,7 +601,7 @@ const OrderCreate: React.FC = () => {
 									<Text
 										fontSize="sm"
 										fontWeight={tab.id === activeTabId ? 'semibold' : 'normal'}
-										color={tab.id === activeTabId ? 'orange.500' : 'gray.700'}
+										color={tab.id === activeTabId ? 'blue.700' : 'gray.700'}
 										noOfLines={1}
 									>
 										{tab.name}
@@ -1072,7 +1082,7 @@ const OrderCreate: React.FC = () => {
 																alignItems="center"
 																justifyContent="center"
 															>
-																<Text fontSize="2xl" color="gray.400">📦</Text>
+																<FiPackage size={26} color="#CBD5E1" />
 															</Box>
 															<Text fontSize="sm" fontWeight="medium" color="gray.800" noOfLines={2}>
 																{service.name}
@@ -1174,7 +1184,7 @@ const OrderCreate: React.FC = () => {
 							}}
 							_focus={{ boxShadow: 'none', outline: 'none' }}
 						>
-							ĐẶT HÀNG
+							Tạo đơn hàng
 						</Button>
 					</Box>
 				</Box>

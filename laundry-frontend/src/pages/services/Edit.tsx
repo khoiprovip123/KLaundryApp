@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, Flex, FormControl, FormLabel, Heading, HStack, Input, Stack, Switch, Textarea, Divider } from '@chakra-ui/react';
+import PageHeader from '../../components/ui/PageHeader';
+import { Box, Button, FormControl, FormLabel, Heading, HStack, Input, Stack, Switch, Textarea, Divider } from '@chakra-ui/react';
 import { useToast } from '../../hooks/useToast';
 import { getServiceById, updateService } from '../../api/services';
 import type { UpdateServiceRequest } from '../../api/services';
@@ -107,12 +108,10 @@ const ServiceEdit: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<Flex justify="space-between" className="bg-white border-b border-gray-200" align="center" p={2}>
-				<Heading size="md">Sửa dịch vụ</Heading>
-			</Flex>
+			<PageHeader title="Sửa dịch vụ" />
 
-			<div className="p-2 flex-1 w-full overflow-hidden flex flex-col">
-				<div className="bg-white w-full h-full rounded-md flex flex-col overflow-hidden p-4">
+			<div className="flex-1 w-full overflow-auto">
+				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">
 					<Box as="form" onSubmit={handleSubmit} className="h-full flex flex-col">
 						<Stack spacing={4} className="flex-1">
 							<FormControl isRequired>
@@ -199,8 +198,7 @@ const ServiceEdit: React.FC = () => {
 								<Switch isChecked={form.active} onChange={(e) => update('active', e.target.checked)} />
 							</FormControl>
 							<HStack mt="auto" pt={4}>
-								<Button 
-									onClick={() => navigate('/services')}
+								<Button variant="ghost" onClick={() => navigate('/services')}
 									_focus={{ boxShadow: 'none', outline: 'none' }}
 								>
 									Hủy

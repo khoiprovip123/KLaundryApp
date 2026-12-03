@@ -141,11 +141,11 @@ const ManageEmployees: React.FC = () => {
 	}
 
 	return (
-		<Box className="flex flex-col h-full w-full p-4">
+		<Box className="flex flex-col h-full w-full">
 			<Flex justify="space-between" align="center" mb={4}>
 				<Heading size="md">Quản lý nhân viên - {permissionGroup?.name}</Heading>
 				<HStack>
-					<Button onClick={() => navigate('/permission-groups')}>
+					<Button variant="ghost" onClick={() => navigate('/app/permission-groups')}>
 						Quay lại
 					</Button>
 					<Button leftIcon={<AddIcon />} colorScheme="blue" onClick={handleOpenModal}>
@@ -154,7 +154,7 @@ const ManageEmployees: React.FC = () => {
 				</HStack>
 			</Flex>
 
-			<Box flex="1" overflow="auto" bg="white" borderRadius="md">
+			<Box flex="1" overflow="auto" bg="white" borderRadius="lg" border="1px solid" borderColor="gray.200">
 				<TableContainer>
 					<Table variant="simple">
 						<Thead>

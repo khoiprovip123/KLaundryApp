@@ -1,261 +1,373 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Box,
-  Card,
-  CardBody,
-  Flex,
-  Heading,
-  Spinner,
-  Text,
-  SimpleGrid,
-  VStack,
-  HStack,
-  Button,
-} from "@chakra-ui/react";
+	Alert,
+	AlertDescription,
+	AlertIcon,
+	Box,
+	Button,
+	Card,
+	CardBody,
+	Flex,
+	Grid,
+	GridItem,
+	HStack,
+	Icon,
+	SimpleGrid,
+	Text,
+	VStack,
+} from '@chakra-ui/react';
 import {
-  getCountOrdersTodayByStatus,
-  getDashboardStats,
-  type DashboardStatsDto,
-  type GetCountOrdersTodayByStatusDto,
-} from "../../api/dashboard";
-import { useNavigate } from "react-router-dom";
+	FiAlertTriangle,
+	FiArrowRight,
+	FiCheckCircle,
+	FiClock,
+	FiInbox,
+	FiPlus,
+	FiRefreshCw,
+	FiTruck,
+	FiUsers,
+} from 'react-icons/fi';
+import type { IconType } from 'react-icons';
+import { useNavigate } from 'react-router-dom';
 import {
-  FaExclamationTriangle,
-  FaBox,
-  FaSpinner,
-  FaCheckCircle,
-  FaTruck,
-} from "react-icons/fa";
+	Area,
+	AreaChart,
+	CartesianGrid,
+	ResponsiveContainer,
+	Tooltip,
+	XAxis,
+	YAxis,
+} from 'recharts';
 import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
-import { OrderStatus } from "@/constants/orderStatus";
+	getCountOrdersTodayByStatus,
+	getDashboardStats,
+	type DashboardStatsDto,
+	type GetCountOrdersTodayByStatusDto,
+} from '../../api/dashboard';
+import { OrderStatus } from '../../constants/orderStatus';
+import PageHeader from '../../components/ui/PageHeader';
+import PageLoader from '../../components/ui/PageLoader';
+import StatCard from '../../components/ui/StatCard';
 
-const STATUS_CONFIG: Record<
-  string,
-  {
-    label: string;
-    color: string;
-    bgColor: string;
-    borderColor: string;
-    icon: React.ReactNode;
-  }
-> = {
-  [OrderStatus.Received]: {
-    label: "Đã nhận đồ",
-    color: "blue.700",
-    bgColor: "blue.50",
-    borderColor: "blue.200",
-    icon: <FaBox color="#3182CE" size={24} />,
-  },
-  [OrderStatus.Processing]: {
-    label: "Đang giặt",
-    color: "orange.700",
-    bgColor: "orange.50",
-    borderColor: "orange.200",
-    icon: <FaSpinner color="#DD6B20" size={24} />,
-  },
-  [OrderStatus.Completed]: {
-    label: "Đã giặt xong",
-    color: "green.700",
-    bgColor: "green.50",
-    borderColor: "green.200",
-    icon: <FaCheckCircle color="#38A169" size={24} />,
-  },
-  [OrderStatus.Delivered]: {
-    label: "Đã giao",
-    color: "purple.700",
-    bgColor: "purple.50",
-    borderColor: "purple.200",
-    icon: <FaTruck color="#805AD5" size={24} />,
-  },
+const formatCurrency = (amount: number) =>
+	new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount ?? 0);
+
+const formatCompactCurrency = (value: number) =>
+	value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}tr` : `${Math.round(value / 1000)}k`;
+
+const formatShortDate = (value: string) =>
+	new Date(value).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+
+const formatFullDate = (value: string) => new Date(value).toLocaleDateString('vi-VN');
+
+const todayLabel = new Date().toLocaleDateString('vi-VN', {
+	weekday: 'long',
+	day: '2-digit',
+	month: '2-digit',
+	year: 'numeric',
+});
+
+type StatusMeta = { label: string; icon: IconType; color: string; bg: string };
+
+const STATUS_META: Record<string, StatusMeta> = {
+	[OrderStatus.Received]: { label: 'Đã nhận đồ', icon: FiInbox, color: 'blue.600', bg: 'blue.50' },
+	[OrderStatus.Processing]: { label: 'Đang giặt', icon: FiRefreshCw, color: 'orange.600', bg: 'orange.50' },
+	[OrderStatus.Completed]: { label: 'Đã giặt xong', icon: FiCheckCircle, color: 'green.600', bg: 'green.50' },
+	[OrderStatus.Delivered]: { label: 'Đã giao', icon: FiTruck, color: 'purple.600', bg: 'purple.50' },
+};
+
+const StatusCard: React.FC<{ status: string; count: number }> = ({ status, count }) => {
+	const meta = STATUS_META[status];
+	if (!meta) return null;
+
+	return (
+		<Card>
+			<CardBody py={4}>
+				<HStack spacing={3}>
+					<Flex align="center" justify="center" w={9} h={9} borderRadius="md" bg={meta.bg} color={meta.color} flexShrink={0}>
+						<Icon as={meta.icon} boxSize={4} />
+					</Flex>
+					<Box minW={0}>
+						<Text fontSize="xl" fontWeight={700} color="gray.900" lineHeight="1.2" className="tabular-nums">
+							{count}
+						</Text>
+						<Text fontSize="xs" color="gray.500" noOfLines={1}>
+							{meta.label}
+						</Text>
+					</Box>
+				</HStack>
+			</CardBody>
+		</Card>
+	);
 };
 
 const Dashboard: React.FC = () => {
-  const [stats, setStats] = useState<DashboardStatsDto | null>(null);
-  const [countOrdersToday, setCountOrdersToday] = useState<
-    GetCountOrdersTodayByStatusDto[]
-  >([]);
+	const [stats, setStats] = useState<DashboardStatsDto | null>(null);
+	const [countOrdersToday, setCountOrdersToday] = useState<GetCountOrdersTodayByStatusDto[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState(false);
+	const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
+	const loadStats = useCallback(async () => {
+		setLoading(true);
+		setError(false);
+		try {
+			// Independent requests run in parallel to avoid a request waterfall.
+			const [dashboardStats, ordersToday] = await Promise.all([
+				getDashboardStats(),
+				getCountOrdersTodayByStatus({
+					dateFrom: new Date().toISOString(),
+					dateTo: new Date().toISOString(),
+				}),
+			]);
+			setStats(dashboardStats);
+			setCountOrdersToday(ordersToday);
+		} catch {
+			// Error toast is handled by the http wrapper; this drives the inline state.
+			setError(true);
+		} finally {
+			setLoading(false);
+		}
+	}, []);
 
-  const loadStats = async () => {
-    setLoading(true);
-    try {
-      const data = await getDashboardStats();
-      const countOrdersToday = await getCountOrdersTodayByStatus({
-        dateFrom: new Date().toISOString(),
-        dateTo: new Date().toISOString(),
-      });
-      setStats(data);
-      setCountOrdersToday(countOrdersToday);
-    } catch (err: any) {
-      // Toast error đã được xử lý tự động bởi http wrapper
-    } finally {
-      setLoading(false);
-    }
-  };
+	useEffect(() => {
+		void loadStats();
+	}, [loadStats]);
 
-  useEffect(() => {
-    void loadStats();
-  }, []);
+	const statusCounts = new Map(countOrdersToday.map((item) => [item.status, item.count]));
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(amount);
-  };
+	if (loading) {
+		return <PageLoader label="Đang tải tổng quan…" minH="60vh" />;
+	}
 
-  if (loading) {
-    return (
-      <Flex justify="center" align="center" h="100vh">
-        <Spinner size="xl" />
-      </Flex>
-    );
-  }
+	if (error || !stats) {
+		return (
+			<Alert status="error" borderRadius="md" alignItems="flex-start" flexDirection="column" gap={3}>
+				<HStack>
+					<AlertIcon />
+					<AlertDescription>Không thể tải dữ liệu tổng quan.</AlertDescription>
+				</HStack>
+				<Button size="sm" leftIcon={<FiRefreshCw />} onClick={() => void loadStats()} alignSelf="flex-end">
+					Thử lại
+				</Button>
+			</Alert>
+		);
+	}
 
-  if (!stats) {
-    return null;
-  }
+	const topCustomers = stats.topCustomers ?? [];
+	const dailyRevenues = stats.dailyRevenues ?? [];
+	const maxRevenue = Math.max(1, ...dailyRevenues.map((d) => d.revenue));
 
-  return (
-    <Box className="flex flex-col h-full w-full bg-gray-50 p-4">
-      {/* Header */}
-      <Box className="bg-white rounded-md p-4 mb-4">
-        <Flex justify="space-between" align="center">
-          <Heading size="lg" color="gray.800">
-            Tổng quan trong ngày
-          </Heading>
-          <Button
-            colorScheme="blue"
-            onClick={() => navigate("/reports")}
-            _focus={{ boxShadow: "none", outline: "none" }}
-          >
-            Xem báo cáo chi tiết
-          </Button>
-        </Flex>
-      </Box>
+	return (
+		<Box w="100%">
+			<PageHeader
+				title="Tổng quan"
+				description={todayLabel}
+				actions={
+					<>
+						<Button leftIcon={<FiPlus />} colorScheme="blue" onClick={() => navigate('/app/orders/new')}>
+							Tạo đơn hàng
+						</Button>
+						<Button variant="outline" leftIcon={<FiUsers />} onClick={() => navigate('/app/customers')}>
+							Khách hàng
+						</Button>
+					</>
+				}
+			/>
 
-      {/* Trạng thái đơn hàng */}
-      <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4} mb={4}>
-        {countOrdersToday.map((item) => {
-          const config = STATUS_CONFIG[item.status];
+			{stats.overdueOrders > 0 && (
+				<Alert status="warning" borderRadius="md" mb={5} alignItems="center" flexWrap="wrap" gap={2}>
+					<AlertIcon />
+					<AlertDescription flex="1" fontSize="sm">
+						Có <strong>{stats.overdueOrders}</strong> đơn hàng quá hạn cần xử lý.
+					</AlertDescription>
+					<Button
+						size="xs"
+						variant="ghost"
+						colorScheme="orange"
+						rightIcon={<FiArrowRight />}
+						onClick={() => navigate('/app/orders?status=Completed')}
+					>
+						Xem ngay
+					</Button>
+				</Alert>
+			)}
 
-          if (!config) return null; // phòng trường hợp status lạ
+			{/* Today at a glance */}
+			<SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4} mb={5}>
+				<StatCard
+					label="Doanh thu hôm nay"
+					value={formatCurrency(stats.todayRevenue)}
+					hint={`${stats.todayOrders} đơn hàng`}
+					icon={FiClock}
+					color="blue.600"
+					bg="blue.50"
+					emphasis
+				/>
+				<StatCard
+					label="Doanh thu tháng này"
+					value={formatCurrency(stats.monthRevenue)}
+					hint={`${stats.monthOrders} đơn hàng`}
+					icon={FiCheckCircle}
+					color="green.600"
+					bg="green.50"
+				/>
+				<StatCard
+					label="Tổng công nợ"
+					value={formatCurrency(stats.totalDebt)}
+					hint={`${stats.debtOrders} đơn còn nợ`}
+					icon={FiAlertTriangle}
+					color={stats.totalDebt > 0 ? 'red.600' : 'gray.500'}
+					bg={stats.totalDebt > 0 ? 'red.50' : 'gray.50'}
+				/>
+				<StatCard
+					label="Đơn quá hạn"
+					value={stats.overdueOrders}
+					hint={stats.overdueOrders > 0 ? 'Cần xử lý sớm' : 'Không có đơn quá hạn'}
+					icon={FiAlertTriangle}
+					color={stats.overdueOrders > 0 ? 'orange.600' : 'green.600'}
+					bg={stats.overdueOrders > 0 ? 'orange.50' : 'green.50'}
+				/>
+			</SimpleGrid>
 
-          return (
-            <Card
-              key={item.status}
-              bg={config.bgColor}
-              borderColor={config.borderColor}
-              borderWidth="2px"
-              shadow="md"
-              _hover={{
-                shadow: "lg",
-                transform: "translateY(-2px)",
-                transition: "all 0.2s",
-              }}
-              transition="all 0.2s"
-            >
-              <CardBody>
-                <VStack align="start" spacing={3}>
-                  <HStack spacing={3} w="full">
-                    <Box>{config.icon}</Box>
-                    <Text fontSize="sm" color="gray.600" fontWeight="medium">
-                      {config.label}
-                    </Text>
-                  </HStack>
-                  <Text fontSize="3xl" fontWeight="bold" color={config.color}>
-                    {item.count}
-                  </Text>
-                  <Text fontSize="xs" color="gray.500">
-                    đơn hàng
-                  </Text>
-                </VStack>
-              </CardBody>
-            </Card>
-          );
-        })}
-      </SimpleGrid>
+			{/* Order statuses today */}
+			<Box mb={2}>
+				<Text fontSize="sm" fontWeight={600} color="gray.500" textTransform="uppercase" letterSpacing="0.06em">
+					Đơn hàng hôm nay
+				</Text>
+			</Box>
+			<SimpleGrid columns={{ base: 2, lg: 4 }} spacing={4} mb={6}>
+				{Object.values(OrderStatus).map((status) => (
+					<StatusCard key={status} status={status} count={statusCounts.get(status) ?? 0} />
+				))}
+			</SimpleGrid>
 
-      {/* Cảnh báo */}
-      {stats.overdueOrders > 0 && (
-        <Card bg="red.50" borderColor="red.200" borderWidth="1px" mb={4}>
-          <CardBody>
-            <HStack>
-              <FaExclamationTriangle color="#E53E3E" size={24} />
-              <Text fontWeight="bold" color="red.700">
-                Có {stats.overdueOrders} đơn hàng quá hạn cần xử lý
-              </Text>
-              <Button
-                size="sm"
-                colorScheme="red"
-                onClick={() => navigate("/orders?status=Completed")}
-                ml="auto"
-                _focus={{ boxShadow: "none", outline: "none" }}
-              >
-                Xem chi tiết
-              </Button>
-            </HStack>
-          </CardBody>
-        </Card>
-      )}
+			<Grid templateColumns={{ base: '1fr', lg: 'repeat(3, 1fr)' }} gap={4}>
+				{/* Revenue chart */}
+				<GridItem colSpan={{ base: 1, lg: 2 }}>
+					<Card h="100%">
+						<CardBody>
+							<Flex justify="space-between" align="center" mb={1}>
+								<Text fontWeight={600} color="gray.800">
+									Doanh thu 7 ngày gần nhất
+								</Text>
+								<Text fontSize="sm" color="gray.400">
+									{formatCurrency(stats.weekRevenue)}
+								</Text>
+							</Flex>
+							<Text fontSize="xs" color="gray.400" mb={4}>
+								Đơn vị: VND
+							</Text>
+							{dailyRevenues.length === 0 ? (
+								<Flex h="260px" align="center" justify="center">
+									<Text color="gray.400" fontSize="sm">
+										Chưa có dữ liệu doanh thu
+									</Text>
+								</Flex>
+							) : (
+								<Box h={{ base: '220px', md: '260px' }}>
+									<ResponsiveContainer width="100%" height="100%">
+										<AreaChart data={dailyRevenues} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+											<defs>
+												<linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+													<stop offset="0%" stopColor="#2563EB" stopOpacity={0.18} />
+													<stop offset="100%" stopColor="#2563EB" stopOpacity={0} />
+												</linearGradient>
+											</defs>
+											<CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+											<XAxis
+												dataKey="date"
+												tickFormatter={formatShortDate}
+												tickLine={false}
+												axisLine={false}
+												tick={{ fill: '#94A3B8', fontSize: 12 }}
+											/>
+											<YAxis
+												tickFormatter={formatCompactCurrency}
+												tickLine={false}
+												axisLine={false}
+												width={48}
+												tick={{ fill: '#94A3B8', fontSize: 12 }}
+												domain={[0, Math.ceil(maxRevenue * 1.1)]}
+											/>
+											<Tooltip
+												formatter={(value: number) => [formatCurrency(value), 'Doanh thu']}
+												labelFormatter={formatFullDate}
+												contentStyle={{ borderRadius: 8, borderColor: '#E2E8F0', fontSize: 12 }}
+											/>
+											<Area
+												type="monotone"
+												dataKey="revenue"
+												stroke="#2563EB"
+												strokeWidth={2}
+												fill="url(#revenueFill)"
+												name="Doanh thu"
+											/>
+										</AreaChart>
+									</ResponsiveContainer>
+								</Box>
+							)}
+						</CardBody>
+					</Card>
+				</GridItem>
 
-      <Flex gap={4} flexDirection={{ base: "column", lg: "row" }}>
-        {/* Biểu đồ Doanh thu 7 ngày */}
-        <Card flex="1" mb={{ base: 4, lg: 0 }}>
-          <CardBody>
-            <Heading size="md" mb={4}>
-              Doanh thu 7 ngày gần nhất
-            </Heading>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={stats.dailyRevenues}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={(value) =>
-                    new Date(value).toLocaleDateString("vi-VN", {
-                      day: "2-digit",
-                      month: "2-digit",
-                    })
-                  }
-                />
-                <YAxis
-                  tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
-                />
-                <Tooltip
-                  formatter={(value: number) => formatCurrency(value)}
-                  labelFormatter={(value) =>
-                    new Date(value).toLocaleDateString("vi-VN")
-                  }
-                />
-                <Line
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#3182CE"
-                  strokeWidth={2}
-                  name="Doanh thu"
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardBody>
-        </Card>
-
-        {/* Top khách hàng */}
-        <Card flex="1">
-          <Card></Card>
-        </Card>
-      </Flex>
-    </Box>
-  );
+				{/* Top customers */}
+				<GridItem colSpan={1}>
+					<Card h="100%">
+						<CardBody>
+							<Flex justify="space-between" align="center" mb={4}>
+								<Text fontWeight={600} color="gray.800">
+									Khách hàng nổi bật
+								</Text>
+								<Button size="xs" variant="link" colorScheme="blue" onClick={() => navigate('/app/customers')}>
+									Tất cả
+								</Button>
+							</Flex>
+							{topCustomers.length === 0 ? (
+								<Flex h="220px" align="center" justify="center">
+									<Text color="gray.400" fontSize="sm">
+										Chưa có dữ liệu khách hàng
+									</Text>
+								</Flex>
+							) : (
+								<VStack align="stretch" spacing={1}>
+									{topCustomers.slice(0, 6).map((customer, index) => (
+										<HStack key={customer.partnerId} spacing={3} py={2}>
+											<Flex
+												align="center"
+												justify="center"
+												w={6}
+												h={6}
+												borderRadius="full"
+												bg={index === 0 ? 'blue.600' : 'gray.100'}
+												color={index === 0 ? 'white' : 'gray.600'}
+												fontSize="xs"
+												fontWeight={700}
+												flexShrink={0}
+											>
+												{index + 1}
+											</Flex>
+											<Box minW={0} flex="1">
+												<Text fontSize="sm" fontWeight={500} noOfLines={1} color="gray.800">
+													{customer.partnerDisplayName || customer.partnerName}
+												</Text>
+												<Text fontSize="xs" color="gray.400">
+													{customer.orderCount} đơn
+												</Text>
+											</Box>
+											<Text fontSize="sm" fontWeight={600} color="gray.700" className="tabular-nums" whiteSpace="nowrap">
+												{formatCurrency(customer.totalRevenue)}
+											</Text>
+										</HStack>
+									))}
+								</VStack>
+							)}
+						</CardBody>
+					</Card>
+				</GridItem>
+			</Grid>
+		</Box>
+	);
 };
 
 export default Dashboard;

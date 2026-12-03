@@ -4,6 +4,7 @@ import { ChakraProvider, useToast } from '@chakra-ui/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Spinner, Box } from '@chakra-ui/react';
 import './style.css';
+import theme from './theme';
 import { AdminRoutes } from './routes/admin';
 import { AppRoutes } from './routes/app';
 import { legacyRedirectRoutes } from './routes/common';
@@ -24,15 +25,23 @@ const ToastInitializer: React.FC<{ children: React.ReactNode }> = ({ children })
 };
 
 const LoadingFallback = () => (
-  <Box display="flex" justifyContent="center" alignItems="center" minH="100vh">
-    <Spinner size="xl" />
+  <Box display="flex" justifyContent="center" alignItems="center" minH="100vh" bg="gray.50">
+    <Spinner size="xl" thickness="3px" color="blue.600" emptyColor="gray.200" />
   </Box>
 );
 
 const RootApp: React.FC = () => {
   return (
     <ChakraProvider
-      toastOptions={{ defaultOptions: { position: 'top-right' } }}
+      theme={theme}
+      toastOptions={{
+        defaultOptions: {
+          position: 'top-right',
+          duration: 4000,
+          isClosable: true,
+          variant: 'subtle',
+        },
+      }}
     >
       <BrowserRouter>
         <ToastInitializer>

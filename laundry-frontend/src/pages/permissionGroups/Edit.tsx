@@ -202,9 +202,9 @@ const PermissionGroupEdit: React.FC = () => {
 			</Flex>
 
 			<Box as="form" id="permission-group-form" onSubmit={handleSubmit} flex="1" overflow="hidden">
-			<Flex flex="1" overflow="hidden" gap={6} p={6}>
+			<Flex flex="1" direction={{ base: 'column', lg: 'row' }} overflow={{ base: 'auto', lg: 'hidden' }} gap={6} p={{ base: 4, md: 6 }}>
 				{/* Cột trái: Form thông tin cơ bản */}
-				<Card flex="0 0 400px" shadow="md" borderRadius="lg">
+				<Card flex={{ base: '1 1 auto', lg: '0 0 400px' }} w={{ base: '100%', lg: 'auto' }}>
 					<CardHeader bg="blue.50" borderTopRadius="lg">
 						<Heading size="md" color="gray.700">Thông tin nhóm quyền</Heading>
 					</CardHeader>

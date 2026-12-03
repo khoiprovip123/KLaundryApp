@@ -1,16 +1,42 @@
-import { Outlet } from 'react-router-dom';
-import { Box } from '@chakra-ui/react';
-import { AppSidebar } from './AppSidebar';
-import { AppHeader } from './AppHeader';
+import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import AppShell from '../../components/layout/AppShell';
+import { appNavConfig } from './navConfig';
+import { useAuthStore } from '../../store/auth';
 
-export const AppLayout = () => (
-  <Box minH="100vh" display="flex">
-    <AppSidebar />
-    <Box flex="1" display="flex" flexDirection="column">
-      <AppHeader />
-      <Box p="6" flex="1" overflow="auto">
-        <Outlet />
-      </Box>
-    </Box>
-  </Box>
-);
+const ROLE_LABELS: Record<string, string> = {
+	SuperAdmin: 'Quản trị hệ thống',
+	CompanyAdmin: 'Chủ cửa hàng',
+	Manager: 'Quản lý',
+	Employee: 'Nhân viên',
+};
+
+export const AppLayout = () => {
+	const navigate = useNavigate();
+	const { user, role, permissions, logout } = useAuthStore();
+
+	// Navigation is derived, not stored: permission changes take effect on the next render.
+	const nav = useMemo(
+		() =>
+			appNavConfig
+				.filter((item) => !item.permission || role === 'SuperAdmin' || permissions.includes(item.permission))
+				.map(({ label, path, icon }) => ({ label, path, icon })),
+		[role, permissions]
+	);
+
+	const handleLogout = () => {
+		logout();
+		navigate('/app/login');
+	};
+
+	return (
+		<AppShell
+			nav={nav}
+			brandSubtitle={user?.companyName || 'Cửa hàng'}
+			userName={user?.userName}
+			userRoleLabel={(role && ROLE_LABELS[role]) || role || 'Người dùng'}
+			homePath="/app/dashboard"
+			onLogout={handleLogout}
+		/>
+	);
+};

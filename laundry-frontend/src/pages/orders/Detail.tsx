@@ -39,8 +39,10 @@ import { getOrderById, updateOrderStatus, updateOrderItem, type OrderItemDto } f
 import type { OrderDto } from '../../api/orders';
 import { getPayments, createPayment, deletePayment, type PaymentDto, type CreatePaymentRequest } from '../../api/payments';
 import Breadcrumb from '../../components/Breadcrumb';
+import PageHeader from '../../components/ui/PageHeader';
+import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
 import { ChevronLeftIcon, DeleteIcon, AddIcon, EditIcon, CheckIcon, CloseIcon } from '@chakra-ui/icons';
-import { getOrderStatusLabel, getOrderStatusColor, OrderStatus, OrderStatusLabels } from '../../constants/orderStatus';
+import { getOrderStatusColor, OrderStatus, OrderStatusLabels } from '../../constants/orderStatus';
 import { getPaymentMethodLabel } from '../../constants/paymentMethod';
 import OrderPrint from '../../components/OrderPrint';
 import { FaPrint } from 'react-icons/fa';
@@ -320,61 +322,48 @@ const OrderDetail: React.FC = () => {
 	return (
 		<Box className="flex flex-col h-full w-full bg-gray-50">
 			{/* Header với Breadcrumb */}
-			<Box className="bg-white px-4 py-3 border-b border-gray-200">
-				<Flex justify="space-between" align="center">
-					<VStack align="start" spacing={1}>
-						<Breadcrumb items={breadcrumbItems} />
-						<HStack spacing={3}>
-							<Heading size="md" color="gray.800">
-								Đơn hàng {order.code}
-							</Heading>
-							<Badge colorScheme={getOrderStatusColor(order.status)} fontSize="md" px={3} py={1}>
-								{getOrderStatusLabel(order.status)}
-							</Badge>
-						</HStack>
-					</VStack>
-					<HStack spacing={2}>
+			<PageHeader
+				breadcrumb={<Breadcrumb items={breadcrumbItems} />}
+				title={
+					<HStack spacing={3} flexWrap="wrap">
+						<span>Đơn hàng {order.code}</span>
+						<OrderStatusBadge status={order.status} size="md" />
+					</HStack>
+				}
+				actions={
+					<>
 						<Button
 							leftIcon={<FaPrint />}
-							colorScheme="blue"
 							variant="outline"
 							onClick={() => {
 								setPrintType('Receive');
 								onPrintOpen();
 							}}
-							_focus={{ boxShadow: 'none', outline: 'none' }}
 						>
 							In phiếu nhận
 						</Button>
 						{order.status === OrderStatus.Delivered && (
 							<Button
 								leftIcon={<FaPrint />}
-								colorScheme="green"
 								variant="outline"
 								onClick={() => {
 									setPrintType('Delivery');
 									onPrintOpen();
 								}}
-								_focus={{ boxShadow: 'none', outline: 'none' }}
 							>
 								In phiếu giao
 							</Button>
 						)}
-						<Button
-							leftIcon={<ChevronLeftIcon />}
-							variant="outline"
-							onClick={() => navigate('/orders')}
-							_focus={{ boxShadow: 'none', outline: 'none' }}
-						>
+						<Button variant="ghost" leftIcon={<ChevronLeftIcon />} onClick={() => navigate('/app/orders')}>
 							Quay lại
 						</Button>
 						<Select
 							value={order.status}
 							onChange={(e) => handleStatusChange(e.target.value)}
 							size="md"
-							w="220px"
+							w={{ base: '100%', md: '220px' }}
 							isDisabled={updatingStatus}
-							_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
+							aria-label="Cập nhật trạng thái đơn"
 						>
 							<option value={order.status}>
 								{OrderStatusLabels[order.status as keyof typeof OrderStatusLabels]} (hiện tại)
@@ -385,14 +374,14 @@ const OrderDetail: React.FC = () => {
 								</option>
 							))}
 						</Select>
-					</HStack>
-				</Flex>
-			</Box>
+					</>
+				}
+			/>
 
 			{/* Main Content */}
-			<Flex flex="1" overflow="hidden" className="p-4 gap-4">
+			<Flex flex="1" direction={{ base: 'column', xl: 'row' }} gap={4} overflow={{ base: 'visible', xl: 'hidden' }}>
 				{/* Left Column - Order Info */}
-				<Box flex="1" overflowY="auto" className="space-y-4">
+				<Box flex="1" minW={0} overflowY="auto" className="space-y-4">
 					{/* Order Summary Card */}
 					<Card>
 						<CardBody>
@@ -633,7 +622,7 @@ const OrderDetail: React.FC = () => {
 				</Box>
 
 				{/* Right Column - Financial Summary */}
-				<Box w="350px" overflowY="auto">
+				<Box w={{ base: '100%', xl: '350px' }} flexShrink={0} overflowY={{ base: 'visible', xl: 'auto' }}>
 					<Card>
 						<CardBody>
 							<Heading size="sm" mb={4} color="gray.700">
