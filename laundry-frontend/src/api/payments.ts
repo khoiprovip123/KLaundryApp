@@ -73,3 +73,8 @@ export const deletePayment = async (id: string) => {
 	await httpDelete(`/payments/${id}`);
 };
 
+// Hủy thanh toán (đảo, giữ lịch sử) — bắt buộc lý do
+export const cancelPayment = async (id: string, reason: string) => {
+	await httpPost(`/payments/${id}/cancel`, { reason });
+};
+

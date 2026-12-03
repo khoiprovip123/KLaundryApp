@@ -19,6 +19,8 @@ namespace Application.DTOs
         public decimal TotalAmount { get; set; }
         public decimal PaidAmount { get; set; }
         public decimal RemainingAmount { get; set; }
+        public decimal DiscountAmount { get; set; }
+        public decimal RefundedAmount { get; set; }
         public string Status { get; set; }
         public string PaymentStatus { get; set; }
         public string Notes { get; set; }

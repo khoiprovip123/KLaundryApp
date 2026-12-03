@@ -73,6 +73,11 @@ public class JwtService : IJwtService
             new("tokenType", "app")
         };
 
+        // Chủ cửa hàng: claim để các attribute/policy claim-based (RequirePermission/RequireRole/Policies)
+        // bypass — full quyền trong phạm vi company của mình (tenant filter vẫn giới hạn dữ liệu).
+        if (user.IsUserRoot)
+            claims.Add(new Claim("is_user_root", "true"));
+
         foreach (var permission in permissions)
         {
             claims.Add(new Claim("permission", permission));
@@ -94,11 +99,9 @@ public class JwtService : IJwtService
         return tokenHandler.WriteToken(token);
     }
 
-    private string GetUserRole(ApplicationUser user)
-    {
-        // This will be replaced with actual role lookup
-        return "CompanyAdmin";
-    }
+    // Khớp role trả về trong AppLoginUserInfo (LoginCommand.BuildLoginResponseAsync).
+    private static string GetUserRole(ApplicationUser user) =>
+        user.IsUserRoot ? Domain.Constants.Roles.UserRoot : Domain.Constants.Roles.Employee;
 
     public string GenerateRefreshToken()
     {

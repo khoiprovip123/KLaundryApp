@@ -13,6 +13,7 @@ namespace Application.Partners.Commands
         public string? PhoneLastThreeDigits { get; set; }
         public string? Notes { get; set; }
         public string? Address { get; set; }
+        public DateTime? DateOfBirth { get; set; }
         public string? CityCode { get; set; }
         public string? CityName { get; set; }
         public string? DistrictCode { get; set; }
@@ -50,6 +51,7 @@ namespace Application.Partners.Commands
                 PhoneLastThreeDigits = phoneLastThreeDigits,
                 Notes = request.Notes,
                 Address = request.Address,
+                DateOfBirth = request.DateOfBirth,
                 CityCode = request.CityCode,
                 CityName = request.CityName,
                 DistrictCode = request.DistrictCode,

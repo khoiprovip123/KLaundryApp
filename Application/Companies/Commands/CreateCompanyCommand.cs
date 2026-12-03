@@ -33,13 +33,15 @@ namespace Application.Companies.Commands
 		private readonly IPartnerService _partnerService;
 		private readonly IIRSequenceService _sequenceService;
 		private readonly ITenantScope _tenantScope;
-		public CreateCompanyCommandHandler(UserManager<ApplicationUser> userManager, ICompanyService companyService, IPartnerService partnerService, IIRSequenceService sequenceService, ITenantScope tenantScope)
+		private readonly IAsyncRepository<Domain.Entity.FinanceCategory> _financeCategoryRepository;
+		public CreateCompanyCommandHandler(UserManager<ApplicationUser> userManager, ICompanyService companyService, IPartnerService partnerService, IIRSequenceService sequenceService, ITenantScope tenantScope, IAsyncRepository<Domain.Entity.FinanceCategory> financeCategoryRepository)
 		{
 			_userManager = userManager;
 			_companyService = companyService;
 			_partnerService = partnerService;
 			_sequenceService = sequenceService;
 			_tenantScope = tenantScope;
+			_financeCategoryRepository = financeCategoryRepository;
 		}
 
 		public async Task<Unit> Handle(CreateCompanyCommand request, CancellationToken cancellationToken)
@@ -59,6 +61,12 @@ namespace Application.Companies.Commands
 			// mở tenant scope tường minh cho company mới — partner + sequence ghi theo company đó.
 			using (_tenantScope.Begin(company.Id))
 			{
+				// Seed danh mục thu/chi mặc định cho cửa hàng mới (spec §8).
+				foreach (var name in FinanceDefaults.DefaultExpenseCategories)
+					await _financeCategoryRepository.InsertAsync(new Domain.Entity.FinanceCategory { Kind = "expense", Name = name });
+				foreach (var name in FinanceDefaults.DefaultIncomeCategories)
+					await _financeCategoryRepository.InsertAsync(new Domain.Entity.FinanceCategory { Kind = "income", Name = name });
+
 				// Tạo partner đại diện cửa hàng (IsCompany = true)
 				var partnerRef = await _sequenceService.GetNextRefAsync("Company", company.Id, cancellationToken);
 						// Tạo user gốc cho cửa hàng (IsUserRoot = true nghĩa là UserRoot)

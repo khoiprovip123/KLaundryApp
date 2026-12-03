@@ -37,7 +37,10 @@ import {
 import { useNavigate, useParams } from 'react-router-dom';
 import { getOrderById, updateOrderStatus, updateOrderItem, type OrderItemDto } from '../../api/orders';
 import type { OrderDto } from '../../api/orders';
-import { getPayments, createPayment, deletePayment, type PaymentDto, type CreatePaymentRequest } from '../../api/payments';
+import { getPayments, createPayment, cancelPayment, type PaymentDto, type CreatePaymentRequest } from '../../api/payments';
+import { createRefund, getRefunds, type RefundDto } from '../../api/finance';
+import { ProtectedButton } from '../../components/ProtectedButton';
+import { Permissions } from '../../constants/permissions';
 import Breadcrumb from '../../components/Breadcrumb';
 import PageHeader from '../../components/ui/PageHeader';
 import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
@@ -74,6 +77,12 @@ const OrderDetail: React.FC = () => {
 	const { isOpen: isDeleteConfirmOpen, onOpen: onDeleteConfirmOpen, onClose: onDeleteConfirmClose } = useDisclosure();
 	const [paymentToDelete, setPaymentToDelete] = useState<{ id: string, code: string } | null>(null);
 	const [isDeletingPayment, setIsDeletingPayment] = useState(false);
+	const [cancelReason, setCancelReason] = useState('');
+	const [refunds, setRefunds] = useState<RefundDto[]>([]);
+	const { isOpen: isRefundOpen, onOpen: onRefundOpen, onClose: onRefundClose } = useDisclosure();
+	const [refundForm, setRefundForm] = useState({ amount: '', paymentMethod: 'Cash', refundDate: new Date().toISOString().slice(0, 10), reason: '' });
+	const [creatingRefund, setCreatingRefund] = useState(false);
+
 	const [paymentForm, setPaymentForm] = useState<CreatePaymentRequest>({
 		amount: 0,
 		partnerId: order?.partnerId ?? null,
@@ -95,6 +104,16 @@ const OrderDetail: React.FC = () => {
 		}
 	};
 
+	const loadRefunds = async () => {
+		try {
+			const res = await getRefunds({ orderId: id, limit: 100 });
+			setRefunds(res.items);
+		} catch {
+			// handled
+		}
+	};
+
+
 	const loadPayments = async () => {
 		if (!id) return;
 		setLoadingPayments(true);
@@ -111,6 +130,7 @@ const OrderDetail: React.FC = () => {
 	useEffect(() => {
 		void loadOrder();
 		void loadPayments();
+		void loadRefunds();
 	}, [id, navigate]);
 
 	const handleStatusChange = async (newStatus: string) => {
@@ -230,13 +250,17 @@ const OrderDetail: React.FC = () => {
 
 	const executeDeletePayment = async () => {
 		if (!paymentToDelete) return;
+		if (!cancelReason.trim()) {
+			toast({ status: 'error', title: 'Nhập lý do hủy thanh toán', duration: 2000 });
+			return;
+		}
 
 		setIsDeletingPayment(true);
 		try {
-			await deletePayment(paymentToDelete.id);
+			await cancelPayment(paymentToDelete.id, cancelReason.trim());
 			toast({
 				status: 'success',
-				title: 'Xóa thanh toán thành công',
+				title: 'Đã hủy thanh toán (giữ lịch sử)',
 				duration: 2000,
 				isClosable: true,
 			});
@@ -244,10 +268,43 @@ const OrderDetail: React.FC = () => {
 			await loadPayments();
 			onDeleteConfirmClose();
 			setPaymentToDelete(null);
+			setCancelReason('');
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
 		} finally {
 			setIsDeletingPayment(false);
+		}
+	};
+
+	const handleCreateRefund = async () => {
+		const amount = Number(refundForm.amount.replace(/\D/g, ''));
+		if (!amount || amount <= 0) {
+			toast({ status: 'error', title: 'Nhập số tiền hoàn', duration: 2000 });
+			return;
+		}
+		if (!refundForm.reason.trim()) {
+			toast({ status: 'error', title: 'Nhập lý do hoàn tiền', duration: 2000 });
+			return;
+		}
+		setCreatingRefund(true);
+		try {
+			await createRefund({
+				orderId: id,
+				amount,
+				paymentMethod: refundForm.paymentMethod,
+				refundDate: `${refundForm.refundDate}T00:00:00+07:00`,
+				reason: refundForm.reason.trim(),
+			});
+			toast({ status: 'success', title: 'Đã ghi nhận hoàn tiền', duration: 2000 });
+			onRefundClose();
+			setRefundForm({ amount: '', paymentMethod: 'Cash', refundDate: new Date().toISOString().slice(0, 10), reason: '' });
+			await loadOrder();
+			await loadPayments();
+			await loadRefunds();
+		} catch {
+			// handled
+		} finally {
+			setCreatingRefund(false);
 		}
 	};
 
@@ -641,6 +698,22 @@ const OrderDetail: React.FC = () => {
 										{formatCurrency(order.paidAmount)}
 									</Text>
 								</Flex>
+								{(order as any).discountAmount > 0 && (
+									<Flex justify="space-between" align="center">
+										<Text color="gray.600" fontSize="sm">Giảm giá:</Text>
+										<Text fontWeight="semibold" color="purple.600">
+											−{formatCurrency((order as any).discountAmount)}
+										</Text>
+									</Flex>
+								)}
+								{(order as any).refundedAmount > 0 && (
+									<Flex justify="space-between" align="center">
+										<Text color="gray.600" fontSize="sm">Đã hoàn tiền:</Text>
+										<Text fontWeight="semibold" color="orange.600">
+											{formatCurrency((order as any).refundedAmount)}
+										</Text>
+									</Flex>
+								)}
 								<Box h="1px" bg="gray.200" my={2} />
 								<Flex justify="space-between" align="center">
 									<Text color="gray.600" fontSize="sm" fontWeight="semibold">
@@ -664,6 +737,11 @@ const OrderDetail: React.FC = () => {
 									>
 										Thêm thanh toán
 									</Button>
+								)}
+								{order.paidAmount - ((order as any).refundedAmount ?? 0) > 0 && (
+									<ProtectedButton permission={Permissions.Refunds_Create} variant="outline" colorScheme="orange" mt={2} onClick={onRefundOpen}>
+										Hoàn tiền
+									</ProtectedButton>
 								)}
 							</VStack>
 						</CardBody>
@@ -732,6 +810,39 @@ const OrderDetail: React.FC = () => {
 							)}
 						</CardBody>
 					</Card>
+
+				{/* Refunds History Card */}
+				{refunds.length > 0 && (
+					<Card mt={4}>
+						<CardBody>
+							<Heading size="sm" mb={4} color="gray.700">
+								Lịch sử hoàn tiền
+							</Heading>
+							<VStack align="stretch" spacing={2}>
+								{refunds.map((r) => (
+									<Box key={r.id} p={3} bg="orange.50" borderRadius="md" border="1px solid" borderColor="orange.100" opacity={r.status === 'cancelled' ? 0.5 : 1}>
+										<Flex justify="space-between">
+											<VStack align="start" spacing={1}>
+												<Text fontSize="xs" color="gray.500" fontWeight="semibold">
+													{r.refundCode} · {getPaymentMethodLabel(r.paymentMethod)}
+												</Text>
+												<Text fontSize="sm" fontWeight="bold" color="red.500">
+													{formatCurrency(r.amount)}
+												</Text>
+												{r.reason && (
+													<Text fontSize="xs" color="gray.600" fontStyle="italic">
+														{r.reason}
+													</Text>
+												)}
+											</VStack>
+											{r.status === 'cancelled' && <Badge colorScheme="red">Đã hủy</Badge>}
+										</Flex>
+									</Box>
+								))}
+							</VStack>
+						</CardBody>
+					</Card>
+				)}
 
 					{/* Status Timeline Card */}
 					<Card mt={4}>
@@ -904,14 +1015,69 @@ const OrderDetail: React.FC = () => {
 				type="delete"
 				bodyText={
 					<>
-						Bạn chắc chắn muốn xóa thanh toán <strong>[{paymentToDelete?.code}]</strong> này?
-						<br />
-						<Text as="span" color="red.500" fontSize="sm">
-							Lưu ý: Khi bạn đã xóa thì sẽ không thể khôi phục lại dữ liệu
-						</Text>
+						<VStack spacing={3} align="stretch">
+							<Text>
+								Hủy thanh toán <strong>[{paymentToDelete?.code}]</strong>? Lịch sử được giữ lại, công nợ tính lại theo giao dịch còn hợp lệ.
+							</Text>
+							<FormControl isRequired>
+								<FormLabel fontSize="sm">Lý do hủy (bắt buộc)</FormLabel>
+								<Input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="vd: Ghi nhầm số tiền" />
+							</FormControl>
+						</VStack>
 					</>
 				}
 			/>
+
+			{/* Refund Modal */}
+			<Modal isOpen={isRefundOpen} onClose={onRefundClose} size="md">
+				<ModalOverlay />
+				<ModalContent>
+					<ModalHeader>Hoàn tiền cho đơn {order.code}</ModalHeader>
+					<ModalCloseButton />
+					<ModalBody>
+						<VStack spacing={3} align="stretch">
+							<Text fontSize="sm" color="gray.600">
+								Có thể hoàn tối đa:{' '}
+								<strong>{formatCurrency(order.paidAmount - ((order as any).refundedAmount ?? 0))}</strong>
+							</Text>
+							<FormControl isRequired>
+								<FormLabel>Số tiền hoàn (VND)</FormLabel>
+								<Input
+									inputMode="numeric"
+									value={refundForm.amount}
+									onChange={(e) => setRefundForm((s) => ({ ...s, amount: e.target.value.replace(/[^\d]/g, '') }))}
+									placeholder="vd 50000"
+								/>
+							</FormControl>
+							<FormControl isRequired>
+								<FormLabel>Phương thức hoàn</FormLabel>
+								<Select value={refundForm.paymentMethod} onChange={(e) => setRefundForm((s) => ({ ...s, paymentMethod: e.target.value }))}>
+									<option value="Cash">Tiền mặt</option>
+									<option value="BankTransfer">Chuyển khoản</option>
+									<option value="Card">Thẻ</option>
+									<option value="Other">Khác</option>
+								</Select>
+							</FormControl>
+							<FormControl isRequired>
+								<FormLabel>Ngày hoàn</FormLabel>
+								<Input type="date" value={refundForm.refundDate} onChange={(e) => setRefundForm((s) => ({ ...s, refundDate: e.target.value }))} />
+							</FormControl>
+							<FormControl isRequired>
+								<FormLabel>Lý do hoàn tiền</FormLabel>
+								<Input value={refundForm.reason} onChange={(e) => setRefundForm((s) => ({ ...s, reason: e.target.value }))} placeholder="vd: Khách trả lại đồ" />
+							</FormControl>
+						</VStack>
+					</ModalBody>
+					<ModalFooter>
+						<Button variant="ghost" mr={3} onClick={onRefundClose}>
+							Đóng
+						</Button>
+						<Button colorScheme="orange" onClick={handleCreateRefund} isLoading={creatingRefund}>
+							Hoàn tiền
+						</Button>
+					</ModalFooter>
+				</ModalContent>
+			</Modal>
 
 			{/* Print Modal */}
 			<Modal isOpen={isPrintOpen} onClose={onPrintClose} size="full">

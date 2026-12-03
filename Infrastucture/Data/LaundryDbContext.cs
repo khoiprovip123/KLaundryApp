@@ -45,6 +45,17 @@ namespace Infrastucture.Data
         public DbSet<EmployeePermissionGroup> EmployeePermissionGroups { get; set; }
         public DbSet<PrintTemplate> PrintTemplates { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+        public DbSet<Refund> Refunds { get; set; }
+        public DbSet<FinanceCategory> FinanceCategories { get; set; }
+        public DbSet<Expense> Expenses { get; set; }
+        public DbSet<OtherIncome> OtherIncomes { get; set; }
+        public DbSet<LoyaltyProgram> LoyaltyPrograms { get; set; }
+        public DbSet<LoyaltyAccount> LoyaltyAccounts { get; set; }
+        public DbSet<LoyaltyTransaction> LoyaltyTransactions { get; set; }
+        public DbSet<Promotion> Promotions { get; set; }
+        public DbSet<CustomerReward> CustomerRewards { get; set; }
+        public DbSet<RewardRedemption> RewardRedemptions { get; set; }
+        public DbSet<PromotionUsage> PromotionUsages { get; set; }
         #endregion
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -61,6 +72,17 @@ namespace Infrastucture.Data
             builder.ApplyConfiguration(new EmployeePermissionGroupConfiguration());
             builder.ApplyConfiguration(new PrintTemplateConfiguration());
             builder.ApplyConfiguration(new PaymentOrderConfiguration());
+            builder.ApplyConfiguration(new RefundConfiguration());
+            builder.ApplyConfiguration(new FinanceCategoryConfiguration());
+            builder.ApplyConfiguration(new ExpenseConfiguration());
+            builder.ApplyConfiguration(new OtherIncomeConfiguration());
+            builder.ApplyConfiguration(new LoyaltyProgramConfiguration());
+            builder.ApplyConfiguration(new LoyaltyAccountConfiguration());
+            builder.ApplyConfiguration(new LoyaltyTransactionConfiguration());
+            builder.ApplyConfiguration(new PromotionConfiguration());
+            builder.ApplyConfiguration(new CustomerRewardConfiguration());
+            builder.ApplyConfiguration(new RewardRedemptionConfiguration());
+            builder.ApplyConfiguration(new PromotionUsageConfiguration());
             base.OnModelCreating(builder);
 
             ApplyCompanyQueryFilters(builder);
@@ -79,6 +101,17 @@ namespace Infrastucture.Data
             builder.Entity<Service>().HasQueryFilter(TenantFilter<Service>());
             builder.Entity<Payment>().HasQueryFilter(TenantFilter<Payment>());
             builder.Entity<PaymentOrder>().HasQueryFilter(TenantFilter<PaymentOrder>());
+            builder.Entity<Refund>().HasQueryFilter(TenantFilter<Refund>());
+            builder.Entity<FinanceCategory>().HasQueryFilter(TenantFilter<FinanceCategory>());
+            builder.Entity<Expense>().HasQueryFilter(TenantFilter<Expense>());
+            builder.Entity<OtherIncome>().HasQueryFilter(TenantFilter<OtherIncome>());
+            builder.Entity<LoyaltyProgram>().HasQueryFilter(TenantFilter<LoyaltyProgram>());
+            builder.Entity<LoyaltyAccount>().HasQueryFilter(TenantFilter<LoyaltyAccount>());
+            builder.Entity<LoyaltyTransaction>().HasQueryFilter(TenantFilter<LoyaltyTransaction>());
+            builder.Entity<Promotion>().HasQueryFilter(TenantFilter<Promotion>());
+            builder.Entity<CustomerReward>().HasQueryFilter(TenantFilter<CustomerReward>());
+            builder.Entity<RewardRedemption>().HasQueryFilter(TenantFilter<RewardRedemption>());
+            builder.Entity<PromotionUsage>().HasQueryFilter(TenantFilter<PromotionUsage>());
             builder.Entity<PermissionGroup>().HasQueryFilter(TenantFilter<PermissionGroup>());
             builder.Entity<IRSequence>().HasQueryFilter(TenantFilter<IRSequence>());
 
@@ -109,7 +142,7 @@ namespace Infrastucture.Data
         {
             var connectionString =
                 Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-                ?? "Host=localhost;Port=5432;Database=LaundryDB";
+                ?? "Host=localhost;Port=5432;Database=LaundrySharedDB;Username=postgres;Password=123123";
 
             var optionsBuilder = new DbContextOptionsBuilder<LaundryDbContext>()
                 .UseNpgsql(connectionString);

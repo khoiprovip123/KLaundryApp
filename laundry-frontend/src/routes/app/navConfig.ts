@@ -1,11 +1,13 @@
 import {
 	FiBarChart2,
 	FiHome,
+	FiPercent,
 	FiShield,
 	FiShoppingBag,
 	FiTag,
 	FiUserCheck,
 	FiUsers,
+	FiDollarSign,
 } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
 import { Permissions, type Permission } from '../../constants/permissions';
@@ -45,6 +47,18 @@ export const appNavConfig: AppNavItem[] = [
 		path: '/app/services',
 		icon: FiTag,
 		permission: Permissions.Services_View,
+	},
+	{
+		label: 'Thu/chi',
+		path: '/app/finance',
+		icon: FiDollarSign,
+		permission: Permissions.Finance_View,
+	},
+	{
+		label: 'Khuyến mãi',
+		path: '/app/promotions',
+		icon: FiPercent,
+		permission: Permissions.Promotions_View,
 	},
 	{
 		label: 'Báo cáo',

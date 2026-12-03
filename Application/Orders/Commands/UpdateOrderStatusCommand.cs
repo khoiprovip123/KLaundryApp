@@ -19,11 +19,17 @@ namespace Application.Orders.Commands
     public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatusCommand, Unit>
     {
         private readonly IOrderService _orderService;
+        private readonly Loyalty.OrderLoyaltyService _loyaltyService;
+        private readonly Promotions.OrderPromotionService _promotionService;
 
         public UpdateOrderStatusCommandHandler(
-            IOrderService orderService)
+            IOrderService orderService,
+            Loyalty.OrderLoyaltyService loyaltyService,
+            Promotions.OrderPromotionService promotionService)
         {
             _orderService = orderService;
+            _loyaltyService = loyaltyService;
+            _promotionService = promotionService;
         }
 
         public async Task<Unit> Handle(UpdateOrderStatusCommand request, CancellationToken cancellationToken)
@@ -37,17 +43,27 @@ namespace Application.Orders.Commands
             }
 
             // Lấy Order
-            var order = await _orderService.GetByIdAsync(request.OrderId);
+            var order = await _orderService.GetWithDetailsAsync(request.OrderId, cancellationToken);
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
 
             // Validate chuyển đổi trạng thái hợp lệ
             ValidateStatusTransition(request.Status);
 
+            var wasDelivered = order.Status == OrderStatus.Delivered;
+
             // Cập nhật trạng thái
             order.ChangeStatus(request.Status, DateTime.UtcNow, OrderStatus.Received);
 
             await _orderService.UpdateAsync(order);
+
+            // Đơn hoàn thành (Delivered): cộng loyalty (idempotent) + đánh giá milestone promotions.
+            if (!wasDelivered && request.Status == OrderStatus.Delivered)
+            {
+                await _loyaltyService.AwardOrderAsync(order);
+                await _promotionService.EvaluateMilestonesAsync(order);
+            }
+
             return Unit.Value;
         }
 

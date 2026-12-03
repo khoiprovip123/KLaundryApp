@@ -51,5 +51,6 @@ namespace Application.Partners.Queries
         public string? WardCode { get; set; }
         public string? WardName { get; set; }
         public bool Active { get; set; }
+        public DateTime? DateOfBirth { get; set; }
     }
 }

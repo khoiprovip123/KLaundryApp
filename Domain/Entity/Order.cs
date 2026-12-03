@@ -27,6 +27,17 @@ namespace Domain.Entity
         public decimal PaidAmount { get; set; }
         public decimal Residual { get; set; }
 
+        /// <summary>Tổng giảm giá áp lên đơn (promotion/voucher/reward đã redeem). Giá trị sau giảm là căn tính điểm/chi tiêu.</summary>
+        public decimal DiscountAmount { get; set; }
+
+        /// <summary>Nguồn giảm giá (ghi chú để truy vết, vd tên promotion/voucher).</summary>
+        public string? DiscountNote { get; set; }
+
+        /// <summary>Tổng đã hoàn lại khách cho đơn này.</summary>
+        public decimal RefundedAmount { get; set; }
+
+        /// <summary>Giá trị đơn sau giảm giá.</summary>
+        public decimal NetTotal => TotalPrice - DiscountAmount;
 
         public string? Notes { get; set; }
         public Guid? CompanyId { get; set; }
@@ -56,7 +67,7 @@ namespace Domain.Entity
         {
             TotalPrice = OrderItems?.Sum(x => x.TotalPrice) ?? 0;
             PaidAmount = PaymentOrders?.Sum(x => x.AmountAllocated) ?? 0;
-            Residual = TotalPrice - PaidAmount;
+            Residual = NetTotal - PaidAmount + RefundedAmount;
         }
 
         public void RecalculatePaymentStatus()
@@ -103,6 +114,51 @@ namespace Domain.Entity
                 AmountAllocated = -amount
             });
 
+            RecalculateAmounts();
+            RecalculatePaymentStatus();
+        }
+
+        /// <summary>Áp giảm giá promotion/voucher lên đơn (tối đa bằng TotalPrice).</summary>
+        public void ApplyDiscount(decimal amount, string? sourceNote)
+        {
+            if (amount < 0)
+                throw new InvalidOperationException("Số tiền giảm giá không được âm.");
+            if (DiscountAmount + amount > TotalPrice)
+                throw new InvalidOperationException("Tổng giảm giá không được vượt giá trị đơn hàng.");
+
+            DiscountAmount += amount;
+            if (!string.IsNullOrWhiteSpace(sourceNote))
+                DiscountNote = string.IsNullOrWhiteSpace(DiscountNote) ? sourceNote : $"{DiscountNote}; {sourceNote}";
+            RecalculateAmounts();
+            RecalculatePaymentStatus();
+        }
+
+        /// <summary>Gỡ giảm giá (khi đảo usage của promotion trên đơn bị hủy/xóa).</summary>
+        public void RemoveDiscount(decimal amount, string? sourceNote)
+        {
+            DiscountAmount = Math.Max(0, DiscountAmount - amount);
+            if (!string.IsNullOrWhiteSpace(sourceNote))
+                DiscountNote = string.IsNullOrWhiteSpace(DiscountNote) ? sourceNote : $"{DiscountNote}; [đảo] {sourceNote}";
+            RecalculateAmounts();
+            RecalculatePaymentStatus();
+        }
+
+        /// <summary>Ghi nhận hoàn tiền cho khách trên đơn này (đã validate cap ở tầng use case).</summary>
+        public void ApplyRefund(decimal amount)
+        {
+            if (amount <= 0)
+                throw new InvalidOperationException("Số tiền hoàn phải lớn hơn 0.");
+            RefundedAmount += amount;
+            RecalculateAmounts();
+            RecalculatePaymentStatus();
+        }
+
+        /// <summary>Đảo khi hủy bản ghi hoàn tiền.</summary>
+        public void ReverseRefund(decimal amount)
+        {
+            if (amount <= 0)
+                throw new InvalidOperationException("Số tiền đảo hoàn phải lớn hơn 0.");
+            RefundedAmount = Math.Max(0, RefundedAmount - amount);
             RecalculateAmounts();
             RecalculatePaymentStatus();
         }

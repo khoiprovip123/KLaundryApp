@@ -25,17 +25,20 @@ namespace Application.Payments.Commands
         private readonly IPartnerService _partnerService;
         private readonly IIRSequenceService _sequenceService;
         private readonly IAsyncRepository<Payment> _paymentRepository;
+        private readonly Loyalty.OrderLoyaltyService _loyaltyService;
 
         public CreatePaymentCommandHandler(
             IOrderService orderService,
             IPartnerService partnerService,
             IIRSequenceService sequenceService,
-            IAsyncRepository<Payment> paymentRepository)
+            IAsyncRepository<Payment> paymentRepository,
+            Loyalty.OrderLoyaltyService loyaltyService)
         {
             _orderService = orderService;
             _partnerService = partnerService;
             _sequenceService = sequenceService;
             _paymentRepository = paymentRepository;
+            _loyaltyService = loyaltyService;
         }
 
         public async Task<Guid> Handle(CreatePaymentCommand request, CancellationToken cancellationToken)
@@ -62,8 +65,12 @@ namespace Application.Payments.Commands
             if (order.Residual <= 0)
                 throw new UserFriendlyException("Đơn hàng đã được thanh toán đủ.", "ORDER_ALREADY_PAID");
 
-            // Tính số tiền được phân bổ (không được vượt quá số tiền còn lại)
-            var amountAllocated = Math.Min(order.Residual, request.Amount);
+            // MVP: không cho nhận vượt công nợ (tiền dư không được biến mất).
+            // Nếu sau này cần tiền đặt trước thì làm nghiệp vụ số dư khách riêng, có ledger.
+            if (request.Amount > order.Residual)
+                throw new UserFriendlyException(
+                    $"Số tiền thanh toán vượt số còn phải thu ({order.Residual:N0}đ). Vui lòng nhập số tiền nhỏ hơn hoặc bằng.",
+                    "AMOUNT_EXCEEDS_REMAINING");
 
             // Tạo mã thanh toán từ sequence
             var paymentCode = await _sequenceService.GetNextRefAsync("Payment", cancellationToken);
@@ -80,11 +87,15 @@ namespace Application.Payments.Commands
             };
 
             // Liên kết Payment với Order, tính lại số tiền và trạng thái thanh toán
-            order.ApplyPayment(payment, amountAllocated);
+            order.ApplyPayment(payment, request.Amount);
 
             // Lưu Payment và cập nhật Order
             await _paymentRepository.InsertAsync(payment);
             await _orderService.UpdateAsync(order);
+
+            // Loyalty policy "cộng khi thu đủ": thu đủ lần này → cộng lượt/điểm (idempotent).
+            if (order.Residual <= 0 && order.Status == Domain.Constants.OrderStatus.Delivered)
+                await _loyaltyService.AwardOrderAsync(order);
 
             return payment.Id;
         }

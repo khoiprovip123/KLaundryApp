@@ -31,6 +31,7 @@ const CustomerEdit: React.FC = () => {
 					phone: data.phone,
 					phoneLastThreeDigits: data.phoneLastThreeDigits ?? '',
 					address: data.address ?? '',
+					dateOfBirth: data.dateOfBirth ? data.dateOfBirth.substring(0, 10) : null,
 					active: data.active,
 				});
 			} catch (err: any) {
@@ -122,6 +123,14 @@ const CustomerEdit: React.FC = () => {
 							<FormControl>
 								<FormLabel>Địa chỉ</FormLabel>
 								<Input value={form.address ?? ''} onChange={(e) => update('address', e.target.value)} />
+							</FormControl>
+							<FormControl>
+								<FormLabel>Ngày sinh (dùng cho khuyến mãi sinh nhật)</FormLabel>
+								<Input
+									type="date"
+									value={form.dateOfBirth ?? ''}
+									onChange={(e) => update('dateOfBirth', e.target.value || null)}
+								/>
 							</FormControl>
 							<FormControl display="flex" alignItems="center">
 								<FormLabel mb="0">Active</FormLabel>

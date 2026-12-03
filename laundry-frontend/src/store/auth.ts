@@ -109,7 +109,7 @@ export const useAuthStore = create<AuthState>()(
 
       hasPermission: (permission: Permission) => {
         const { permissions, role } = get();
-        if (role === 'SuperAdmin') return true;
+        if (role === 'SuperAdmin' || role === 'UserRoot') return true;
         return permissions.includes(permission);
       },
 

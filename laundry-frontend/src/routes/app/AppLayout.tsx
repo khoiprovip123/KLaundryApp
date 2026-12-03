@@ -6,7 +6,7 @@ import { useAuthStore } from '../../store/auth';
 
 const ROLE_LABELS: Record<string, string> = {
 	SuperAdmin: 'Quản trị hệ thống',
-	CompanyAdmin: 'Chủ cửa hàng',
+	UserRoot: 'Chủ cửa hàng',
 	Manager: 'Quản lý',
 	Employee: 'Nhân viên',
 };
@@ -19,7 +19,8 @@ export const AppLayout = () => {
 	const nav = useMemo(
 		() =>
 			appNavConfig
-				.filter((item) => !item.permission || role === 'SuperAdmin' || permissions.includes(item.permission))
+				// UserRoot = chủ cửa hàng → thấy toàn bộ menu trong cửa hàng của mình.
+				.filter((item) => !item.permission || role === 'SuperAdmin' || role === 'UserRoot' || permissions.includes(item.permission))
 				.map(({ label, path, icon }) => ({ label, path, icon })),
 		[role, permissions]
 	);

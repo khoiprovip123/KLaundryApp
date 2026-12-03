@@ -1,0 +1,192 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Box, Button, Flex, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react';
+import { FiArrowDownCircle, FiArrowUpCircle, FiCreditCard, FiDollarSign, FiRotateCcw } from 'react-icons/fi';
+import PageHeader from '../../components/ui/PageHeader';
+import StatCard from '../../components/ui/StatCard';
+import { getCashbookDashboard, type CashbookDashboardDto } from '../../api/finance';
+import { getPaymentMethodLabel } from '../../constants/paymentMethod';
+
+const formatCurrency = (amount: number) =>
+	new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+
+type RangeKey = 'today' | 'week' | 'month' | 'lastMonth';
+
+const rangeFor = (key: RangeKey): { dateFrom: string; dateTo: string } => {
+	const now = new Date();
+	const day = (d: Date) => d.toISOString().slice(0, 10);
+	if (key === 'today') return { dateFrom: day(now), dateTo: day(now) };
+	if (key === 'week') {
+		const from = new Date(now);
+		from.setDate(now.getDate() - 6);
+		return { dateFrom: day(from), dateTo: day(now) };
+	}
+	if (key === 'month') return { dateFrom: day(new Date(now.getFullYear(), now.getMonth(), 2)), dateTo: day(now) };
+	// lastMonth
+	const first = new Date(now.getFullYear(), now.getMonth() - 1, 2);
+	const last = new Date(now.getFullYear(), now.getMonth(), 1);
+	return { dateFrom: day(first), dateTo: day(last) };
+};
+
+const RANGE_LABELS: { key: RangeKey; label: string }[] = [
+	{ key: 'today', label: 'Hôm nay' },
+	{ key: 'week', label: '7 ngày' },
+	{ key: 'month', label: 'Tháng này' },
+	{ key: 'lastMonth', label: 'Tháng trước' },
+];
+
+const FinanceDashboard: React.FC = () => {
+	const [range, setRange] = useState<RangeKey>('today');
+	const [data, setData] = useState<CashbookDashboardDto | null>(null);
+	const [loading, setLoading] = useState(false);
+
+	const load = useCallback(async () => {
+		setLoading(true);
+		try {
+			setData(await getCashbookDashboard(rangeFor(range)));
+		} catch {
+			// toast đã xử lý ở http wrapper
+		} finally {
+			setLoading(false);
+		}
+	}, [range]);
+
+	useEffect(() => {
+		void load();
+	}, [load]);
+
+	return (
+		<Box w="100%" display="flex" flexDirection="column" gap={4}>
+			<PageHeader
+				title="Tổng quan thu/chi"
+				description="Tiền thu từ đơn, thu khác, khoản chi và dòng tiền ròng theo thời gian"
+				actions={
+					<HStack spacing={1} flexWrap="wrap">
+						{RANGE_LABELS.map((r) => (
+							<Button
+								key={r.key}
+								size="sm"
+								variant={range === r.key ? 'solid' : 'outline'}
+								colorScheme={range === r.key ? 'blue' : 'gray'}
+								onClick={() => setRange(r.key)}
+							>
+								{r.label}
+							</Button>
+						))}
+					</HStack>
+				}
+			/>
+
+			{loading && !data ? (
+				<Text fontSize="sm" color="gray.400">
+					Đang tải dữ liệu…
+				</Text>
+			) : data ? (
+				<>
+					<SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={4}>
+						<StatCard
+							label="Thu từ đơn hàng"
+							value={formatCurrency(data.paymentIncome)}
+							hint={`${data.paymentCount} giao dịch`}
+							icon={FiCreditCard}
+							color="green.600"
+							bg="green.50"
+						/>
+						<StatCard
+							label="Thu khác"
+							value={formatCurrency(data.otherIncome)}
+							hint={`${data.otherIncomeCount} giao dịch`}
+							icon={FiDollarSign}
+							color="teal.600"
+							bg="teal.50"
+						/>
+						<StatCard
+							label="Tổng chi"
+							value={formatCurrency(data.expenseTotal)}
+							hint={`${data.expenseCount} giao dịch`}
+							icon={FiArrowUpCircle}
+							color="orange.600"
+							bg="orange.50"
+						/>
+						<StatCard
+							label="Hoàn tiền"
+							value={formatCurrency(data.refundTotal)}
+							hint={`${data.refundCount} giao dịch`}
+							icon={FiRotateCcw}
+							color="red.600"
+							bg="red.50"
+						/>
+					</SimpleGrid>
+
+					<StatCard
+						label="Dòng tiền ròng (thu − chi − hoàn)"
+						value={
+							<Text color={data.netFlow >= 0 ? 'green.600' : 'red.600'} fontWeight={700}>
+								{formatCurrency(data.netFlow)}
+							</Text>
+						}
+						hint="Không phải lợi nhuận — chưa tính giá vốn, khấu hao, công nợ"
+						icon={FiArrowDownCircle}
+						emphasis
+					/>
+
+					<SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+						<Box borderWidth="1px" borderRadius="lg" p={4}>
+							<Text fontWeight={700} mb={3}>
+								Chi theo danh mục
+							</Text>
+							{data.expenseByCategory.length === 0 ? (
+								<Text fontSize="sm" color="gray.400">
+									Chưa có khoản chi trong kỳ
+								</Text>
+							) : (
+								<VStack align="stretch" spacing={2}>
+									{data.expenseByCategory.map((c) => (
+										<Flex key={c.categoryId} justify="space-between">
+											<Text fontSize="sm" color="gray.600">
+												{c.categoryName}{' '}
+												<Text as="span" color="gray.400">
+													({c.count})
+												</Text>
+											</Text>
+											<Text fontSize="sm" fontWeight={600} className="tabular-nums">
+												{formatCurrency(c.total)}
+											</Text>
+										</Flex>
+									))}
+								</VStack>
+							)}
+						</Box>
+						<Box borderWidth="1px" borderRadius="lg" p={4}>
+							<Text fontWeight={700} mb={3}>
+								Thu theo phương thức
+							</Text>
+							{data.incomeByMethod.length === 0 ? (
+								<Text fontSize="sm" color="gray.400">
+									Chưa có tiền thu trong kỳ
+								</Text>
+							) : (
+								<VStack align="stretch" spacing={2}>
+									{data.incomeByMethod.map((m) => (
+										<Flex key={m.paymentMethod} justify="space-between">
+											<Text fontSize="sm" color="gray.600">
+												{getPaymentMethodLabel(m.paymentMethod)}{' '}
+												<Text as="span" color="gray.400">
+													({m.count})
+												</Text>
+											</Text>
+											<Text fontSize="sm" fontWeight={600} className="tabular-nums">
+												{formatCurrency(m.total)}
+											</Text>
+										</Flex>
+									))}
+								</VStack>
+							)}
+						</Box>
+					</SimpleGrid>
+				</>
+			) : null}
+		</Box>
+	);
+};
+
+export default FinanceDashboard;

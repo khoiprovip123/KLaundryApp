@@ -25,6 +25,7 @@ import {
 	ModalCloseButton,
 	FormControl,
 	FormLabel,
+	Select,
 	Stack,
 	Switch,
 	useDisclosure,
@@ -39,6 +40,8 @@ import { getServices } from '../../api/services';
 import { getCustomers, getCustomerById, createCustomer } from '../../api/customers';
 import type { CreateCustomerRequest } from '../../api/customers';
 import { createOrder } from '../../api/orders';
+import { getAvailableRewards } from '../../api/promotions';
+import type { CustomerRewardDto } from '../../api/promotions';
 import type { ServiceDto } from '../../api/services';
 import type { CustomerDto } from '../../api/customers';
 import SearchInput from '../../components/SearchInput';
@@ -60,6 +63,8 @@ type OrderTab = {
 	selectedCustomer: CustomerDto | null;
 	orderNotes: string;
 	customerSearch: string;
+	availableRewards: CustomerRewardDto[];
+	selectedRewardId: string | null;
 };
 
 // Lấy giá của dịch vụ (ưu tiên customPrice nếu có)
@@ -97,6 +102,8 @@ const OrderCreate: React.FC = () => {
 			selectedCustomer: null,
 			orderNotes: '',
 			customerSearch: '',
+			availableRewards: [],
+			selectedRewardId: null,
 		},
 	]);
 	const [activeTabId, setActiveTabId] = useState<string>('1');
@@ -266,6 +273,8 @@ const OrderCreate: React.FC = () => {
 			selectedCustomer: null,
 			orderNotes: '',
 			customerSearch: '',
+			availableRewards: [],
+			selectedRewardId: null,
 		};
 		setTabs([...tabs, newTab]);
 		setActiveTabId(newTab.id);
@@ -380,10 +389,43 @@ const OrderCreate: React.FC = () => {
 		updateTab(activeTabId, {
 			selectedCustomer: customer,
 			customerSearch: customer.displayName || customer.name,
+			selectedRewardId: null,
 		});
 		setCustomers([]);
 		setShowCustomerDropdown(false);
 	};
+
+	// Nhãn hiển thị cho voucher/reward
+	const rewardLabel = (r: CustomerRewardDto): string => {
+		const kind =
+			r.rewardType === 'free_service'
+				? `Miễn phí ${r.freeServiceName || 'dịch vụ'}${r.freeMaxWeight ? ` (tối đa ${r.freeMaxWeight}kg)` : ''}`
+				: r.rewardType === 'percent_off'
+					? `Giảm ${r.rewardValue}%${r.rewardMaxAmount ? ` (tối đa ${r.rewardMaxAmount.toLocaleString('vi-VN')}đ)` : ''}`
+					: r.rewardType === 'voucher' || r.rewardType === 'fixed_amount_off'
+						? `Giảm ${r.rewardValue.toLocaleString('vi-VN')}đ`
+						: r.rewardType;
+		return `${kind} — ${r.promotionName ? r.promotionName + ' ' : ''}${r.code}`;
+	};
+
+	// Tải voucher/reward khả dụng khi chọn khách
+	useEffect(() => {
+		const customerId = activeTab?.selectedCustomer?.id;
+		if (!customerId) return;
+		let cancelled = false;
+		void (async () => {
+			try {
+				const rewards = await getAvailableRewards(customerId);
+				if (!cancelled) updateTab(activeTabId, { availableRewards: rewards });
+			} catch {
+				// Toast error đã được xử lý tự động bởi http wrapper
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [activeTabId, activeTab?.selectedCustomer?.id]);
 
 	// Hàm tự động lấy 3 số cuối từ số điện thoại
 	const extractLastThreeDigits = (phone: string): string => {
@@ -1029,12 +1071,37 @@ const OrderCreate: React.FC = () => {
 											updateTab(activeTabId, {
 												selectedCustomer: null,
 												customerSearch: '',
+												availableRewards: [],
+												selectedRewardId: null,
 											});
 										}}
 										_focus={{ boxShadow: 'none', outline: 'none' }}
 									/>
 								</HStack>
 							</HStack>
+						)}
+						{/* Chọn voucher/phần thưởng khả dụng của khách */}
+						{activeTab.selectedCustomer && activeTab.availableRewards.length > 0 && (
+							<FormControl mt={2}>
+								<FormLabel fontSize="xs" color="gray.500" mb={1}>
+									Voucher/phần thưởng
+								</FormLabel>
+								<Select
+									size="sm"
+									value={activeTab.selectedRewardId ?? ''}
+									onChange={(e) =>
+										updateTab(activeTabId, { selectedRewardId: e.target.value || null })
+									}
+									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
+								>
+									<option value="">Không dùng voucher</option>
+									{activeTab.availableRewards.map((r) => (
+										<option key={r.id} value={r.id}>
+											{rewardLabel(r)}
+										</option>
+									))}
+								</Select>
+							</FormControl>
 						)}
 					</Box>
 
@@ -1155,6 +1222,7 @@ const OrderCreate: React.FC = () => {
 										partnerId: activeTab.selectedCustomer.id,
 										orderItems,
 										notes: activeTab.orderNotes || null,
+										customerRewardId: activeTab.selectedRewardId,
 									});
 
 									toast({
@@ -1174,6 +1242,8 @@ const OrderCreate: React.FC = () => {
 											selectedCustomer: null,
 											orderNotes: '',
 											customerSearch: '',
+											availableRewards: [],
+											selectedRewardId: null,
 										});
 									}
 								} catch (err: any) {

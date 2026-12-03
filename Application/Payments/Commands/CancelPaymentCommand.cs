@@ -42,9 +42,8 @@ namespace Application.Payments.Commands
             // Load các PaymentOrder của Payment này
             var existingPaymentOrders = await _paymentOrderRepository.SearchAsync(po => po.PaymentId == payment.Id);
 
-            // Kiểm tra Payment đã bị hủy chưa (kiểm tra xem có PaymentOrder nào có AmountAllocated âm không)
-            var hasNegativeAllocation = existingPaymentOrders.Any(po => po.AmountAllocated < 0);
-            if (hasNegativeAllocation)
+            // Kiểm tra Payment đã bị hủy chưa (theo trạng thái — đảo allocation vẫn giữ lịch sử)
+            if (payment.Status == Domain.Constants.FinanceEntryStatus.Cancelled)
                 throw new UserFriendlyException("Thanh toán này đã được hủy trước đó.", "PAYMENT_ALREADY_CANCELLED");
 
             // Load các PaymentOrder dương (chưa bị rollback) để rollback
@@ -92,12 +91,11 @@ namespace Application.Payments.Commands
                 await _orderService.UpdateAsync(ordersToUpdate.Values);
             }
 
-            // Cập nhật Note của Payment để ghi lại lý do hủy
-            if (!string.IsNullOrWhiteSpace(request.Reason))
-            {
-                payment.MarkCancelled(request.Reason, DateTime.UtcNow);
-                await _paymentRepository.UpdateAsync(payment);
-            }
+            // Đánh dấu hủy với lý do (bắt buộc — reversal phải có audit)
+            if (string.IsNullOrWhiteSpace(request.Reason))
+                throw new UserFriendlyException("Hủy thanh toán phải nhập lý do.", "CANCEL_REASON_REQUIRED");
+            payment.MarkCancelled(request.Reason, DateTime.UtcNow);
+            await _paymentRepository.UpdateAsync(payment);
 
             return Unit.Value;
         }

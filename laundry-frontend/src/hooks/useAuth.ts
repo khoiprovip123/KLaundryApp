@@ -13,22 +13,25 @@ export const useAuth = () => {
 	const permissions = useAuthStore((s) => s.permissions);
 
 	const isSuperAdmin = role === 'SuperAdmin' || user?.isSuperAdmin === true;
+	// Chủ cửa hàng (UserRoot) có full quyền trong cửa hàng của mình — không phụ thuộc permission list.
+	const isUserRoot = role === 'UserRoot';
+	const fullAccess = isSuperAdmin || isUserRoot;
 	const userPermissions: string[] = permissions ?? [];
 
 	const hasPermission = (permission: Permission | string): boolean =>
-		isSuperAdmin || userPermissions.includes(permission as string);
+		fullAccess || userPermissions.includes(permission as string);
 
 	const hasAnyPermission = (list: (Permission | string)[]): boolean =>
-		isSuperAdmin || list.some((p) => userPermissions.includes(p as string));
+		fullAccess || list.some((p) => userPermissions.includes(p as string));
 
 	const hasAllPermissions = (list: (Permission | string)[]): boolean =>
-		isSuperAdmin || list.every((p) => userPermissions.includes(p as string));
+		fullAccess || list.every((p) => userPermissions.includes(p as string));
 
 	const hasRole = (r: Role | string): boolean =>
-		isSuperAdmin || role === r;
+		fullAccess || role === r;
 
 	const hasAnyRole = (list: (Role | string)[]): boolean =>
-		isSuperAdmin || list.some((r) => role === r);
+		fullAccess || list.some((r) => role === r);
 
 	const hasCompany = (): boolean => user?.companyId != null;
 
@@ -37,6 +40,7 @@ export const useAuth = () => {
 		token,
 		isAuthenticated: !!token && !!user,
 		isSuperAdmin,
+		isUserRoot,
 		hasPermission,
 		hasAnyPermission,
 		hasAllPermissions,

@@ -57,8 +57,9 @@ public static class StartupInitializer
                     Email = adminEmail,
                     EmailConfirmed = true,
                     Active = true,
+                    // SuperAdmin = admin portal của nhà cung cấp hệ thống, KHÔNG phải chủ cửa hàng.
                     IsSuperAdmin = true,
-                    IsUserRoot = true
+                    IsUserRoot = false
                 };
 
                 var createResult = await userManager.CreateAsync(admin, adminPassword);

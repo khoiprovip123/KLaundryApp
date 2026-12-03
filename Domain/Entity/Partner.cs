@@ -136,6 +136,9 @@ namespace Domain.Entity
         }
         private string? _phoneLastThreeDigits;
         public string? Notes { get; set; }
+
+        /// <summary>Ngày sinh (tùy chọn) — dùng cho khuyến mãi sinh nhật.</summary>
+        public DateTime? DateOfBirth { get; set; }
         public string? Address { get; set; }
         public string? CityCode { get; set; }
         public string? CityName { get; set; }
@@ -165,7 +168,8 @@ namespace Domain.Entity
             string? districtCode,
             string? districtName,
             string? wardCode,
-            string? wardName)
+            string? wardName,
+            DateTime? dateOfBirth = null)
         {
             Name = name ?? string.Empty;
             Phone = phone ?? string.Empty;
@@ -182,6 +186,8 @@ namespace Domain.Entity
             DistrictName = districtName;
             WardCode = wardCode;
             WardName = wardName;
+            if (dateOfBirth.HasValue)
+                DateOfBirth = dateOfBirth;
         }
 
         public void SetActive(bool active) => Active = active;

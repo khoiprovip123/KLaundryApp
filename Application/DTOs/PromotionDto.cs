@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+
+namespace Application.DTOs
+{
+    /// <summary>Quyền lợi/voucher của khách.</summary>
+    public class CustomerRewardDto
+    {
+        public Guid Id { get; set; }
+        public Guid PartnerId { get; set; }
+        public string Code { get; set; } = string.Empty;
+        public string RewardType { get; set; } = string.Empty;
+        public decimal RewardValue { get; set; }
+        public decimal? RewardMaxAmount { get; set; }
+        public Guid? FreeServiceId { get; set; }
+        public string? FreeServiceName { get; set; }
+        public decimal? FreeMaxWeight { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public DateTime IssuedAt { get; set; }
+        public DateTime? ExpiresAt { get; set; }
+        public string? Note { get; set; }
+        public Guid? PromotionId { get; set; }
+        public string? PromotionName { get; set; }
+    }
+
+    public class PromotionDto
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public string ConditionType { get; set; } = string.Empty;
+        public int? ConditionCount { get; set; }
+        public decimal? ConditionAmount { get; set; }
+        public int? ConditionPeriodDays { get; set; }
+        public Guid? ConditionServiceId { get; set; }
+        public string? ConditionServiceName { get; set; }
+        public string? WeekDays { get; set; }
+        public bool IsNewCustomerOnly { get; set; }
+        public bool IsBirthdayOnly { get; set; }
+        public decimal? MinWeight { get; set; }
+        public decimal? MinOrderAmount { get; set; }
+        public int? PerCustomerLimit { get; set; }
+        public bool AutoApply { get; set; }
+        public bool Stackable { get; set; }
+        public string RewardType { get; set; } = string.Empty;
+        public decimal RewardValue { get; set; }
+        public decimal? RewardMaxAmount { get; set; }
+        public Guid? RewardFreeServiceId { get; set; }
+        public string? RewardFreeServiceName { get; set; }
+        public decimal? RewardFreeMaxWeight { get; set; }
+        public int? RewardValidityDays { get; set; }
+        public bool RepeatCycle { get; set; }
+        public string? DescriptionText { get; set; }
+        public DateTime DateCreated { get; set; }
+    }
+
+    public class RewardRedemptionDto
+    {
+        public Guid Id { get; set; }
+        public Guid CustomerRewardId { get; set; }
+        public string RewardCode { get; set; } = string.Empty;
+        public string RewardType { get; set; } = string.Empty;
+        public Guid OrderId { get; set; }
+        public string OrderCode { get; set; } = string.Empty;
+        public string? PartnerName { get; set; }
+        public decimal DiscountAmount { get; set; }
+        public DateTime RedeemedAt { get; set; }
+        public string? RedeemedByName { get; set; }
+    }
+
+    /// <summary>Tiến trình tích lũy của khách trong từng chương trình milestone.</summary>
+    public class PromotionProgressDto
+    {
+        public Guid PromotionId { get; set; }
+        public string PromotionName { get; set; } = string.Empty;
+        public string ConditionType { get; set; } = string.Empty;
+        /// <summary>Giá trị hiện tại (số lượt / số tiền chi tiêu).</summary>
+        public decimal CurrentValue { get; set; }
+        /// <summary>Ngưỡng cần đạt.</summary>
+        public decimal TargetValue { get; set; }
+        public string? DescriptionText { get; set; }
+    }
+}

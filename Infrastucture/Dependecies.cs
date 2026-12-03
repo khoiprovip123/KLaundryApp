@@ -5,6 +5,8 @@ using Application.Employees.Abstractions;
 using Application.IRSequences.Abstractions;
 using Application.Orders.Abstractions;
 using Application.Partners.Abstractions;
+using Application.Promotions.Abstractions;
+using Application.Refunds.Abstractions;
 using Application.Payments.Abstractions;
 using Application.PermissionGroups.Abstractions;
 using Application.PrintTemplates.Abstractions;
@@ -67,6 +69,12 @@ namespace Infrastucture
             services.AddScoped<IPrintTemplateReadService, PrintTemplateReadService>();
             services.AddScoped<IDashboardReadService, DashboardReadService>();
             services.AddScoped<IReportReadService, ReportReadService>();
+            services.AddScoped<IRefundReadService, RefundReadService>();
+            services.AddScoped<Application.Finance.Abstractions.IFinanceReadService, FinanceReadService>();
+            services.AddScoped<Application.Loyalty.Abstractions.ILoyaltyReadService, LoyaltyReadService>();
+            services.AddScoped<Application.Promotions.Abstractions.IPromotionReadService, PromotionReadService>();
+            services.AddScoped<Application.Loyalty.OrderLoyaltyService>();
+            services.AddScoped<Application.Promotions.OrderPromotionService>();
             services.AddScoped<ICompanyDataMaintenanceService, CompanyDataMaintenanceService>();
             services.AddScoped<IIRSequenceReadService, Queries.IRSequenceReadService>();
             services.AddScoped<IOrderPrintRenderer, Rendering.OrderPrintRenderer>();
@@ -106,6 +114,7 @@ namespace Infrastucture
             services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
             services.AddScoped<ITenantScope>(sp => sp.GetRequiredService<TenantContext>());
             services.AddScoped<TenantIsolationInterceptor>();
+            services.AddScoped<UtcDateTimeParameterInterceptor>();
 
             var sharedConnStr = configuration.GetConnectionString("TenantSharedConnection")
                 ?? throw new InvalidOperationException("Thiếu connection string 'TenantSharedConnection'.");
@@ -141,7 +150,9 @@ namespace Infrastucture
                 }
 
                 options.UseNpgsql(connStr)
-                       .AddInterceptors(sp.GetRequiredService<TenantIsolationInterceptor>())
+                       .AddInterceptors(
+                           sp.GetRequiredService<TenantIsolationInterceptor>(),
+                           sp.GetRequiredService<UtcDateTimeParameterInterceptor>())
                        .ConfigureWarnings(warnings =>
                        {
                            warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning);

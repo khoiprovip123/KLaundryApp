@@ -57,6 +57,7 @@ export type CreateOrderRequest = {
 	partnerId: string;
 	orderItems: CreateOrderItemRequest[];
 	notes?: string | null;
+	customerRewardId?: string | null;
 };
 
 export type CreateOrderItemRequest = {

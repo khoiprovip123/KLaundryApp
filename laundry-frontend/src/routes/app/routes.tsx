@@ -23,6 +23,15 @@ const PermissionGroupEdit = lazy(() => import('../../pages/permissionGroups/Edit
 const ManageEmployees = lazy(() => import('../../pages/permissionGroups/ManageEmployees'));
 const Reports = lazy(() => import('../../pages/reports/Reports'));
 const AppUnauthorized = lazy(() => import('../../pages/app/Unauthorized'));
+const FinanceDashboard = lazy(() => import('../../pages/finance/FinanceDashboard'));
+const FinanceTransactions = lazy(() => import('../../pages/finance/Transactions'));
+const FinanceExpenses = lazy(() => import('../../pages/finance/Expenses'));
+const FinanceOtherIncome = lazy(() => import('../../pages/finance/OtherIncome'));
+const FinanceCategories = lazy(() => import('../../pages/finance/Categories'));
+const FinanceDebts = lazy(() => import('../../pages/finance/Debts'));
+const PromotionsList = lazy(() => import('../../pages/promotions/List'));
+const PromotionForm = lazy(() => import('../../pages/promotions/Form'));
+const PromotionDetail = lazy(() => import('../../pages/promotions/Detail'));
 
 export const appRoutes = [
   {
@@ -48,6 +57,46 @@ export const appRoutes = [
       {
         path: 'orders/:id',
         element: <OrderDetail />,
+      },
+      {
+        path: 'finance',
+        element: <FinanceDashboard />,
+      },
+      {
+        path: 'finance/transactions',
+        element: <FinanceTransactions />,
+      },
+      {
+        path: 'finance/expenses',
+        element: <FinanceExpenses />,
+      },
+      {
+        path: 'finance/incomes',
+        element: <FinanceOtherIncome />,
+      },
+      {
+        path: 'finance/categories',
+        element: <FinanceCategories />,
+      },
+      {
+        path: 'finance/debts',
+        element: <FinanceDebts />,
+      },
+      {
+        path: 'promotions',
+        element: <PromotionsList />,
+      },
+      {
+        path: 'promotions/new',
+        element: <PromotionForm />,
+      },
+      {
+        path: 'promotions/:id',
+        element: <PromotionDetail />,
+      },
+      {
+        path: 'promotions/:id/edit',
+        element: <PromotionForm />,
       },
       {
         path: 'customers',

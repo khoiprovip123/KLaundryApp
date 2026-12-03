@@ -37,6 +37,7 @@ import StatCard from '../../components/ui/StatCard';
 import { EditIcon, AddIcon, SearchIcon } from '@chakra-ui/icons';
 import { FiAlertCircle, FiCreditCard, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
 import { getOrderStatusLabel, getOrderStatusColor } from '../../constants/orderStatus';
+import { DebtTab, LoyaltyTab } from './CustomerFinanceTabs';
 
 const CustomerDetail: React.FC = () => {
 	const params = useParams<{ id: string }>();
@@ -199,6 +200,8 @@ const CustomerDetail: React.FC = () => {
 								<Flex justify="space-between" align="center" mb={4}>
 									<TabList>
 										<Tab>Lịch sử đơn hàng</Tab>
+										<Tab>Công nợ</Tab>
+										<Tab>Ưu đãi &amp; tích lũy</Tab>
 									</TabList>
 									<Button
 										leftIcon={<AddIcon />}
@@ -283,6 +286,12 @@ const CustomerDetail: React.FC = () => {
 											</TableContainer>
 										)}
 									</TabPanel>
+										<TabPanel px={0}>
+											<DebtTab partnerId={id} />
+										</TabPanel>
+										<TabPanel px={0}>
+											<LoyaltyTab partnerId={id} />
+										</TabPanel>
 								</TabPanels>
 							</Tabs>
 						</CardBody>

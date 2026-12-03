@@ -19,6 +19,7 @@ namespace Application.Partners.Commands
 		public string? WardCode { get; set; }
 		public string? WardName { get; set; }
 		public bool Active { get; set; } = true;
+		public DateTime? DateOfBirth { get; set; }
 	}
 
 	public class UpdatePartnerCommandHandler : IRequestHandler<UpdatePartnerCommand, Unit>
@@ -45,7 +46,8 @@ namespace Application.Partners.Commands
                 request.DistrictCode,
                 request.DistrictName,
                 request.WardCode,
-                request.WardName);
+                request.WardName,
+                request.DateOfBirth);
 
             partner.SetActive(request.Active);
 

@@ -8,6 +8,7 @@ export type CustomerDto = {
 	phone: string;
 	phoneLastThreeDigits?: string | null;
 	address?: string | null;
+	dateOfBirth?: string | null;
 	active: boolean;
 	notes?: string | null;
 	cityCode?: string | null;
@@ -40,6 +41,7 @@ export type CreateCustomerRequest = {
 	phone: string;
 	phoneLastThreeDigits?: string | null;
 	address?: string | null;
+	dateOfBirth?: string | null;
 	cityCode?: string | null;
 	cityName?: string | null;
 	districtCode?: string | null;
@@ -60,6 +62,7 @@ export type UpdateCustomerRequest = {
 	phone: string;
 	phoneLastThreeDigits?: string | null;
 	address?: string | null;
+	dateOfBirth?: string | null;
 	cityCode?: string | null;
 	cityName?: string | null;
 	districtCode?: string | null;
