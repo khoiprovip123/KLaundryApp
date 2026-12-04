@@ -45,7 +45,7 @@ import Breadcrumb from '../../components/Breadcrumb';
 import PageHeader from '../../components/ui/PageHeader';
 import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
 import EmptyState from '../../components/ui/EmptyState';
-import { ChevronLeftIcon, DeleteIcon, AddIcon, EditIcon, CheckIcon, CloseIcon } from '@chakra-ui/icons';
+import { FiCheck, FiChevronLeft, FiEdit2, FiPlus, FiTrash2, FiX } from 'react-icons/fi';
 import { getOrderStatusColor, OrderStatus, OrderStatusLabels } from '../../constants/orderStatus';
 import { getPaymentMethodLabel } from '../../constants/paymentMethod';
 import OrderPrint from '../../components/OrderPrint';
@@ -426,7 +426,7 @@ const OrderDetail: React.FC = () => {
 								In phiếu giao
 							</Button>
 						)}
-						<Button variant="ghost" leftIcon={<ChevronLeftIcon />} onClick={() => navigate('/app/orders')}>
+						<Button variant="ghost" leftIcon={<FiChevronLeft />} onClick={() => navigate('/app/orders')}>
 							Quay lại
 						</Button>
 						<Select
@@ -652,7 +652,7 @@ const OrderDetail: React.FC = () => {
 																<HStack spacing={1} justify="center">
 																	<IconButton
 																		aria-label="Lưu"
-																		icon={<CheckIcon />}
+																		icon={<FiCheck />}
 																		size="sm"
 																		colorScheme="green"
 																		onClick={() => handleSaveEdit(item)}
@@ -661,7 +661,7 @@ const OrderDetail: React.FC = () => {
 																	/>
 																	<IconButton
 																		aria-label="Hủy"
-																		icon={<CloseIcon />}
+																		icon={<FiX />}
 																		size="sm"
 																		colorScheme="red"
 																		variant="ghost"
@@ -673,7 +673,7 @@ const OrderDetail: React.FC = () => {
 															) : (
 																<IconButton
 																	aria-label="Chỉnh sửa"
-																	icon={<EditIcon />}
+																	icon={<FiEdit2 />}
 																	size="sm"
 																	colorScheme="blue"
 																	variant="ghost"
@@ -744,7 +744,7 @@ const OrderDetail: React.FC = () => {
 								</Flex>
 								{order.remainingAmount > 0 && (
 									<Button
-										leftIcon={<AddIcon />}
+										leftIcon={<FiPlus />}
 										colorScheme="green"
 										mt={2}
 										onClick={onOpen}
@@ -818,7 +818,7 @@ const OrderDetail: React.FC = () => {
 												{payment.status !== 'cancelled' && (
 													<IconButton
 														aria-label="Xóa"
-														icon={<DeleteIcon />}
+														icon={<FiTrash2 />}
 														size="xs"
 														colorScheme="red"
 														variant="ghost"

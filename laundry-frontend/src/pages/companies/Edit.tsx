@@ -14,6 +14,7 @@ import {
 import { getCompanyById, updateCompany } from '../../api/companies';
 import type { UpdateCompanyRequest } from '../../api/companies';
 import { useNavigate, useParams } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const CompanyEdit: React.FC = () => {
 	const params = useParams<{ id: string }>();
@@ -77,7 +78,10 @@ const CompanyEdit: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<PageHeader title="Sửa công ty" />
+			<PageHeader
+				title="Sửa công ty"
+				breadcrumb={<Breadcrumb items={[{ label: 'Công ty', to: '/admin/companies' }, { label: 'Sửa' }]} />}
+			/>
 
 			<div className="flex-1 w-full overflow-auto">
 				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">

@@ -30,10 +30,11 @@ import {
 	Switch,
 	useDisclosure,
 } from '@chakra-ui/react';
-import { DeleteIcon, CloseIcon, AddIcon } from '@chakra-ui/icons';
+import { FiPlus, FiTrash2, FiX } from 'react-icons/fi';
 // @ts-ignore
 import { FaUser, FaList, FaFilter, FaPlus, FaChevronDown, FaExchangeAlt } from 'react-icons/fa';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 import { FiArrowLeft, FiPackage } from 'react-icons/fi';
 import { palette } from '../../constants/colors';
 import PageHeader from '../../components/ui/PageHeader';
@@ -599,6 +600,7 @@ const OrderCreate: React.FC = () => {
 			<PageHeader
 				title="Tạo đơn hàng"
 				description="Chọn khách hàng, dịch vụ và số lượng để lên đơn"
+				breadcrumb={<Breadcrumb items={[{ label: 'Đơn hàng', to: '/app/orders' }, { label: 'Tạo đơn' }]} />}
 				actions={
 					<Button variant="ghost" leftIcon={<FiArrowLeft />} onClick={() => navigate('/app/orders')}>
 						Quay lại
@@ -647,7 +649,7 @@ const OrderCreate: React.FC = () => {
 								</HStack>
 								<IconButton
 									aria-label="Đóng tab"
-									icon={<CloseIcon />}
+									icon={<FiX />}
 									size="xs"
 									variant="ghost"
 									onClick={(e) => {
@@ -743,7 +745,7 @@ const OrderCreate: React.FC = () => {
 															</Text>
 															<IconButton
 																aria-label="Xóa"
-																icon={<DeleteIcon />}
+																icon={<FiTrash2 />}
 																size="xs"
 																colorScheme="red"
 																variant="ghost"
@@ -1031,7 +1033,7 @@ const OrderCreate: React.FC = () => {
 									)}
 								</Box>
 								<Button
-									leftIcon={<AddIcon />}
+									leftIcon={<FiPlus />}
 									colorScheme="green"
 									size={{ base: "md", md: "sm" }}
 									variant="outline"
@@ -1060,7 +1062,7 @@ const OrderCreate: React.FC = () => {
 								<HStack spacing={2}>
 									<IconButton
 										aria-label="Đóng"
-										icon={<CloseIcon />}
+										icon={<FiX />}
 										size="sm"
 										variant="ghost"
 										onClick={() => {

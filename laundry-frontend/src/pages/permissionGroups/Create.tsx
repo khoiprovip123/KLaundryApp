@@ -26,7 +26,7 @@ import {
 	SimpleGrid,
 	Spinner,
 } from '@chakra-ui/react';
-import { SearchIcon, ChevronDownIcon, ChevronUpIcon } from '@chakra-ui/icons';
+import { FiChevronDown, FiChevronUp, FiSearch } from 'react-icons/fi';
 import { createPermissionGroup } from '../../api/permissionGroups';
 import type { CreatePermissionGroupRequest } from '../../api/permissionGroups';
 import { getAllPermissions, type PermissionDto } from '../../api/roles';
@@ -248,7 +248,7 @@ const PermissionGroupCreate: React.FC = () => {
 							<Heading size="md" color="gray.700">Chọn quyền cho nhóm</Heading>
 							<InputGroup>
 								<InputLeftElement pointerEvents="none">
-									<SearchIcon color="gray.400" />
+									<FiSearch color="gray.400" />
 								</InputLeftElement>
 								<Input
 									placeholder="Tìm kiếm quyền theo tên, mô tả hoặc danh mục..."
@@ -309,7 +309,7 @@ const PermissionGroupCreate: React.FC = () => {
 													</HStack>
 													<IconButton
 														aria-label={isExpanded ? 'Thu gọn' : 'Mở rộng'}
-														icon={isExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+														icon={isExpanded ? <FiChevronUp /> : <FiChevronDown />}
 														variant="ghost"
 														size="sm"
 													/>

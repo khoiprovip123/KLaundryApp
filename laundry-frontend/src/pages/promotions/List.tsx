@@ -7,23 +7,16 @@ import {
 	Flex,
 	HStack,
 	IconButton,
-	Table,
-	TableContainer,
-	Tbody,
-	Td,
 	Text,
-	Th,
-	Thead,
-	Tr,
 	useDisclosure,
 } from '@chakra-ui/react';
-import { AddIcon, EditIcon } from '@chakra-ui/icons';
-import { FiInbox, FiPause, FiPlay, FiSettings, FiTrash2 } from 'react-icons/fi';
+import { FiEdit2, FiInbox, FiPause, FiPlay, FiPlus, FiSettings, FiTrash2 } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import SearchInput from '../../components/SearchInput';
 import ConfirmModal from '../../components/ConfirmModal';
+import DataTable from '../../components/ui/DataTable';
 import { ProtectedButton } from '../../components/ProtectedButton';
 import { useToast } from '../../hooks/useToast';
 import {
@@ -131,7 +124,7 @@ const PromotionsList: React.FC = () => {
 						<ProtectedButton permission={Permissions.Loyalty_Adjust} leftIcon={<FiSettings size={16} />} variant="outline" onClick={onSettingsOpen}>
 							Tích điểm
 						</ProtectedButton>
-						<ProtectedButton permission={Permissions.Promotions_Create} leftIcon={<AddIcon />} colorScheme="blue" onClick={() => navigate('/app/promotions/new')}>
+						<ProtectedButton permission={Permissions.Promotions_Create} leftIcon={<FiPlus />} colorScheme="blue" onClick={() => navigate('/app/promotions/new')}>
 							Tạo chương trình
 						</ProtectedButton>
 					</HStack>
@@ -165,134 +158,143 @@ const PromotionsList: React.FC = () => {
 					</Flex>
 				</Box>
 
-				<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
-					<TableContainer>
-						<Table size="sm">
-							<Thead>
-								<Tr>
-									<Th>Tên chương trình</Th>
-									<Th>Điều kiện</Th>
-									<Th>Phần thưởng</Th>
-									<Th>Thời hạn</Th>
-									<Th>Trạng thái</Th>
-									<Th textAlign="right">Thao tác</Th>
-								</Tr>
-							</Thead>
-							<Tbody>
-								{items.map((p) => (
-									<Tr key={p.id} _hover={{ cursor: 'pointer' }} onClick={() => navigate(`/app/promotions/${p.id}`)}>
-										<Td fontSize="sm" fontWeight={600}>
-											{p.name}
-										</Td>
-										<Td fontSize="sm">{CONDITION_LABELS[p.conditionType] ?? p.conditionType}</Td>
-										<Td fontSize="sm">
-											{REWARD_LABELS[p.rewardType] ?? p.rewardType}
-											{p.rewardType === 'percent_off' && ` ${p.rewardValue}%`}
-											{p.rewardType === 'fixed_amount_off' && ` ${new Intl.NumberFormat('vi-VN').format(p.rewardValue)}đ`}
-										</Td>
-										<Td fontSize="sm" color="gray.500" whiteSpace="nowrap">
-											{p.startDate ? new Date(p.startDate).toLocaleDateString('vi-VN') : '—'}
-											{p.endDate ? ` → ${new Date(p.endDate).toLocaleDateString('vi-VN')}` : ''}
-										</Td>
-										<Td>
-											<Badge colorScheme={STATUS_LABELS[p.status]?.color ?? 'gray'}>{STATUS_LABELS[p.status]?.label ?? p.status}</Badge>
-										</Td>
-										<Td textAlign="right" onClick={(e) => e.stopPropagation()}>
-											<Flex justify="flex-end" gap={1}>
-												<ProtectedButton permission={Permissions.Promotions_Update}>
-													<IconButton
-														aria-label="Sửa"
-														title="Sửa"
-														icon={<EditIcon />}
-														size="sm"
-														variant="ghost"
-														colorScheme="blue"
-														onClick={() => navigate(`/app/promotions/${p.id}/edit`)}
-													/>
-												</ProtectedButton>
-												{p.status === 'active' && (
-													<ProtectedButton permission={Permissions.Promotions_Update}>
-														<IconButton
-															aria-label="Tạm dừng"
-															title="Tạm dừng"
-															icon={<FiPause />}
-															size="sm"
-															variant="ghost"
-															colorScheme="orange"
-															onClick={() => handlePause(p)}
-														/>
-													</ProtectedButton>
-												)}
-												{p.status !== 'active' && (
-													<ProtectedButton permission={Permissions.Promotions_Update}>
-														<IconButton
-															aria-label="Kích hoạt"
-															title="Kích hoạt"
-															icon={<FiPlay />}
-															size="sm"
-															variant="ghost"
-															colorScheme="green"
-															onClick={() => handleActivate(p)}
-														/>
-													</ProtectedButton>
-												)}
-												{p.status === 'draft' && (
-													<ProtectedButton permission={Permissions.Promotions_Delete}>
-														<IconButton
-															aria-label="Xóa"
-															title="Xóa"
-															icon={<FiTrash2 />}
-															size="sm"
-															variant="ghost"
-															colorScheme="red"
-															onClick={() => {
-																setDeleteTarget(p);
-																onDeleteOpen();
-															}}
-														/>
-													</ProtectedButton>
-												)}
-											</Flex>
-										</Td>
-									</Tr>
-								))}
-							</Tbody>
-						</Table>
-					</TableContainer>
-				</Box>
-
-				{/* Cards — mobile */}
-				<Box display={{ base: 'block', md: 'none' }} flex="1" overflowY="auto">
-					{items.map((p) => (
-						<Box key={p.id} px={4} py={3} borderBottom="1px solid" borderColor="gray.100" onClick={() => navigate(`/app/promotions/${p.id}`)}>
+				<DataTable
+					items={items}
+					rowKey={(p) => p.id}
+					loading={loading}
+					onRowClick={(p) => navigate(`/app/promotions/${p.id}`)}
+					columns={[
+						{
+							key: 'name',
+							header: 'Tên chương trình',
+							render: (p) => (
+								<Text fontSize="sm" fontWeight={600}>
+									{p.name}
+								</Text>
+							),
+						},
+						{
+							key: 'condition',
+							header: 'Điều kiện',
+							render: (p) => <Text fontSize="sm">{CONDITION_LABELS[p.conditionType] ?? p.conditionType}</Text>,
+						},
+						{
+							key: 'reward',
+							header: 'Phần thưởng',
+							render: (p) => (
+								<Text fontSize="sm">
+									{REWARD_LABELS[p.rewardType] ?? p.rewardType}
+									{p.rewardType === 'percent_off' && ` ${p.rewardValue}%`}
+									{p.rewardType === 'fixed_amount_off' && ` ${new Intl.NumberFormat('vi-VN').format(p.rewardValue)}đ`}
+								</Text>
+							),
+						},
+						{
+							key: 'dates',
+							header: 'Thời hạn',
+							render: (p) => (
+								<Text fontSize="sm" color="gray.500" whiteSpace="nowrap">
+									{p.startDate ? new Date(p.startDate).toLocaleDateString('vi-VN') : '—'}
+									{p.endDate ? ` → ${new Date(p.endDate).toLocaleDateString('vi-VN')}` : ''}
+								</Text>
+							),
+						},
+						{
+							key: 'status',
+							header: 'Trạng thái',
+							render: (p) => (
+								<Badge colorScheme={STATUS_LABELS[p.status]?.color ?? 'gray'}>
+									{STATUS_LABELS[p.status]?.label ?? p.status}
+								</Badge>
+							),
+						},
+						{
+							key: 'actions',
+							header: 'Thao tác',
+							isNumeric: true,
+							isActions: true,
+							render: (p) => (
+								<Flex justify="flex-end" gap={1}>
+									<ProtectedButton permission={Permissions.Promotions_Update}>
+										<IconButton
+											aria-label="Sửa"
+											title="Sửa"
+											icon={<FiEdit2 />}
+											size="sm"
+											variant="ghost"
+											colorScheme="blue"
+											onClick={() => navigate(`/app/promotions/${p.id}/edit`)}
+										/>
+									</ProtectedButton>
+									{p.status === 'active' && (
+										<ProtectedButton permission={Permissions.Promotions_Update}>
+											<IconButton
+												aria-label="Tạm dừng"
+												title="Tạm dừng"
+												icon={<FiPause />}
+												size="sm"
+												variant="ghost"
+												colorScheme="orange"
+												onClick={() => handlePause(p)}
+											/>
+										</ProtectedButton>
+									)}
+									{p.status !== 'active' && (
+										<ProtectedButton permission={Permissions.Promotions_Update}>
+											<IconButton
+												aria-label="Kích hoạt"
+												title="Kích hoạt"
+												icon={<FiPlay />}
+												size="sm"
+												variant="ghost"
+												colorScheme="green"
+												onClick={() => handleActivate(p)}
+											/>
+										</ProtectedButton>
+									)}
+									{p.status === 'draft' && (
+										<ProtectedButton permission={Permissions.Promotions_Delete}>
+											<IconButton
+												aria-label="Xóa"
+												title="Xóa"
+												icon={<FiTrash2 />}
+												size="sm"
+												variant="ghost"
+												colorScheme="red"
+												onClick={() => {
+													setDeleteTarget(p);
+													onDeleteOpen();
+												}}
+											/>
+										</ProtectedButton>
+									)}
+								</Flex>
+							),
+						},
+					]}
+					renderMobileCard={(p) => (
+						<>
 							<Flex justify="space-between" align="flex-start">
 								<Text fontSize="sm" fontWeight={700} noOfLines={1}>
 									{p.name}
 								</Text>
-								<Badge colorScheme={STATUS_LABELS[p.status]?.color ?? 'gray'}>{STATUS_LABELS[p.status]?.label ?? p.status}</Badge>
+								<Badge colorScheme={STATUS_LABELS[p.status]?.color ?? 'gray'}>
+									{STATUS_LABELS[p.status]?.label ?? p.status}
+								</Badge>
 							</Flex>
 							<Text fontSize="xs" color="gray.500" mt={1}>
 								{CONDITION_LABELS[p.conditionType] ?? p.conditionType} → {REWARD_LABELS[p.rewardType] ?? p.rewardType}
 							</Text>
-						</Box>
-					))}
-				</Box>
-
-				{loading ? (
-					<Flex justify="center" py={10}>
-						<Text fontSize="sm" color="gray.400">
-							Đang tải…
-						</Text>
-					</Flex>
-				) : (
-					items.length === 0 && (
+						</>
+					)}
+					empty={
 						<EmptyState
 							icon={<FiInbox />}
 							title="Chưa có chương trình"
 							description="Tạo chương trình 10+1, giảm %, voucher… không cần sửa code."
 						/>
-					)
-				)}
+					}
+				/>
 			</Card>
 
 			<ConfirmModal

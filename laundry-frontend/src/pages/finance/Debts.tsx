@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, Card, Flex, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr } from '@chakra-ui/react';
+import { Box, Button, Card, Flex, Text } from '@chakra-ui/react';
 import { FiUsers } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
 import FinanceTabs from './FinanceTabs';
 import EmptyState from '../../components/ui/EmptyState';
+import DataTable from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
 import { getDebtors, type CustomerDebtDto } from '../../api/finance';
 
@@ -43,60 +44,86 @@ const Debts: React.FC = () => {
 
 			<FinanceTabs />
 			<Card overflow="hidden" display="flex" flexDirection="column" flex={{ md: '1' }} minH="0">
-				<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
-					<TableContainer>
-						<Table size="sm">
-							<Thead>
-								<Tr>
-									<Th>Khách hàng</Th>
-									<Th>Điện thoại</Th>
-									<Th isNumeric>Tổng đơn (sau giảm giá)</Th>
-									<Th isNumeric>Đã thu</Th>
-									<Th isNumeric>Đã hoàn</Th>
-									<Th isNumeric>Còn phải thu</Th>
-									<Th textAlign="right" />
-								</Tr>
-							</Thead>
-							<Tbody>
-								{items.map((d) => (
-									<Tr key={d.partnerId}>
-										<Td fontSize="sm" fontWeight={600}>
-											{d.partnerName}{' '}
-											<Text as="span" color="gray.400" fontSize="xs">
-												[{d.partnerRef}]
-											</Text>
-										</Td>
-										<Td fontSize="sm" color="gray.500">
-											{d.phone || '—'}
-										</Td>
-										<Td isNumeric fontSize="sm" className="tabular-nums">
-											{formatCurrency(d.totalOrderValue)}
-										</Td>
-										<Td isNumeric fontSize="sm" className="tabular-nums">
-											{formatCurrency(d.totalPaid)}
-										</Td>
-										<Td isNumeric fontSize="sm" className="tabular-nums">
-											{formatCurrency(d.totalRefunded)}
-										</Td>
-										<Td isNumeric fontSize="sm" fontWeight={700} color="red.600" className="tabular-nums">
-											{formatCurrency(d.outstanding)}
-										</Td>
-										<Td textAlign="right">
-											<Button size="sm" variant="outline" onClick={() => navigate(`/app/customers/${d.partnerId}`)}>
-												Chi tiết
-											</Button>
-										</Td>
-									</Tr>
-								))}
-							</Tbody>
-						</Table>
-					</TableContainer>
-				</Box>
-
-				{/* Cards — mobile */}
-				<Box display={{ base: 'block', md: 'none' }} flex="1" overflowY="auto">
-					{items.map((d) => (
-						<Box key={d.partnerId} px={4} py={3} borderBottom="1px solid" borderColor="gray.100">
+				<DataTable
+					items={items}
+					rowKey={(d) => d.partnerId}
+					loading={loading}
+					columns={[
+						{
+							key: 'name',
+							header: 'Khách hàng',
+							render: (d) => (
+								<Text fontSize="sm" fontWeight={600}>
+									{d.partnerName}{' '}
+									<Text as="span" color="gray.400" fontSize="xs">
+										[{d.partnerRef}]
+									</Text>
+								</Text>
+							),
+						},
+						{
+							key: 'phone',
+							header: 'Điện thoại',
+							render: (d) => (
+								<Text fontSize="sm" color="gray.500">
+									{d.phone || '—'}
+								</Text>
+							),
+						},
+						{
+							key: 'total',
+							header: 'Tổng đơn (sau giảm giá)',
+							isNumeric: true,
+							render: (d) => (
+								<Text fontSize="sm" className="tabular-nums">
+									{formatCurrency(d.totalOrderValue)}
+								</Text>
+							),
+						},
+						{
+							key: 'paid',
+							header: 'Đã thu',
+							isNumeric: true,
+							render: (d) => (
+								<Text fontSize="sm" className="tabular-nums">
+									{formatCurrency(d.totalPaid)}
+								</Text>
+							),
+						},
+						{
+							key: 'refunded',
+							header: 'Đã hoàn',
+							isNumeric: true,
+							render: (d) => (
+								<Text fontSize="sm" className="tabular-nums">
+									{formatCurrency(d.totalRefunded)}
+								</Text>
+							),
+						},
+						{
+							key: 'outstanding',
+							header: 'Còn phải thu',
+							isNumeric: true,
+							render: (d) => (
+								<Text fontSize="sm" fontWeight={700} color="red.600" className="tabular-nums">
+									{formatCurrency(d.outstanding)}
+								</Text>
+							),
+						},
+						{
+							key: 'actions',
+							header: '',
+							isNumeric: true,
+							isActions: true,
+							render: (d) => (
+								<Button size="sm" variant="outline" onClick={() => navigate(`/app/customers/${d.partnerId}`)}>
+									Chi tiết
+								</Button>
+							),
+						},
+					]}
+					renderMobileCard={(d) => (
+						<>
 							<Flex justify="space-between" align="flex-start">
 								<Box minW={0}>
 									<Text fontSize="sm" fontWeight={700} noOfLines={1}>
@@ -113,21 +140,10 @@ const Debts: React.FC = () => {
 							<Button size="sm" variant="outline" mt={2} w="100%" onClick={() => navigate(`/app/customers/${d.partnerId}`)}>
 								Xem chi tiết &amp; thu tiền
 							</Button>
-						</Box>
-					))}
-				</Box>
-
-				{loading ? (
-					<Flex justify="center" py={10}>
-						<Text fontSize="sm" color="gray.400">
-							Đang tải dữ liệu…
-						</Text>
-					</Flex>
-				) : (
-					items.length === 0 && (
-						<EmptyState icon={<FiUsers />} title="Không có công nợ" description="Tất cả khách đã thanh toán đủ. Tuyệt vời!" />
-					)
-				)}
+						</>
+					)}
+					empty={<EmptyState icon={<FiUsers />} title="Không có công nợ" description="Tất cả khách đã thanh toán đủ. Tuyệt vời!" />}
+				/>
 
 				<Pagination
 					totalItems={total}

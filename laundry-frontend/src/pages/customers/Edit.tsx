@@ -5,6 +5,7 @@ import { useToast } from '../../hooks/useToast';
 import { getCustomerById, updateCustomer } from '../../api/customers';
 import type { UpdateCustomerRequest } from '../../api/customers';
 import { useNavigate, useParams } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const CustomerEdit: React.FC = () => {
 	const params = useParams<{ id: string }>();
@@ -91,7 +92,10 @@ const CustomerEdit: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<PageHeader title="Sửa khách hàng" />
+			<PageHeader
+				title="Sửa khách hàng"
+				breadcrumb={<Breadcrumb items={[{ label: 'Khách hàng', to: '/app/customers' }, { label: 'Sửa' }]} />}
+			/>
 
 			<div className="flex-1 w-full overflow-auto">
 				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">

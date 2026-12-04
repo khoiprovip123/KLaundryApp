@@ -16,7 +16,7 @@ import {
 	Select,
 	Flex,
 } from '@chakra-ui/react';
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@chakra-ui/icons';
+import { FiCalendar, FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi';
 import type { InputProps } from '@chakra-ui/react';
 
 interface DateRangePickerProps {
@@ -219,7 +219,7 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 					{isLeft ? (
 						<IconButton
 							aria-label="Tháng trước"
-							icon={<ChevronLeftIcon />}
+							icon={<FiChevronLeft />}
 							size="sm"
 							variant="ghost"
 							onClick={() => {
@@ -282,7 +282,7 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 					{!isLeft ? (
 						<IconButton
 							aria-label="Tháng sau"
-							icon={<ChevronRightIcon />}
+							icon={<FiChevronRight />}
 							size="sm"
 							variant="ghost"
 							onClick={() => {
@@ -421,7 +421,7 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 									{(dateFrom || dateTo) && (
 										<IconButton
 											aria-label="Xóa lọc"
-											icon={<CloseIcon />}
+											icon={<FiX />}
 											size="xs"
 											variant="ghost"
 											colorScheme="gray"
@@ -435,7 +435,7 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 											_hover={{ bg: 'gray.100' }}
 										/>
 									)}
-									<CalendarIcon color="gray.400" />
+									<FiCalendar color="gray.400" />
 								</HStack>
 							</InputRightElement>
 						</InputGroup>

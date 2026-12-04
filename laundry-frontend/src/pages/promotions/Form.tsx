@@ -17,24 +17,7 @@ import {
 	Textarea,
 	VStack,
 } from '@chakra-ui/react';
-import { ArrowBackIcon } from '@chakra-ui/icons';
-import {
-	FiCalendar,
-	FiSmile,
-	FiCheck,
-	FiDollarSign,
-	FiEye,
-	FiFileText,
-	FiGift,
-	FiInfo,
-	FiPercent,
-	FiRepeat,
-	FiShoppingBag,
-	FiStar,
-	FiTag,
-	FiTrendingUp,
-	FiUserPlus,
-} from 'react-icons/fi';
+import { FiArrowLeft, FiCalendar, FiCheck, FiDollarSign, FiEye, FiFileText, FiGift, FiInfo, FiPercent, FiRepeat, FiShoppingBag, FiSmile, FiStar, FiTag, FiTrendingUp, FiUserPlus } from 'react-icons/fi';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useToast } from '../../hooks/useToast';
 import { getServices, type ServiceDto } from '../../api/services';
@@ -414,7 +397,7 @@ const PromotionForm: React.FC = () => {
 				{/* Header */}
 				<Flex wrap="wrap" align="center" justify="space-between" gap={2} px={{ base: 4, md: 6 }} pt={4} pb={2} borderBottom="1px solid" borderColor="gray.200">
 					<Flex align="center" gap={2} minW={0}>
-						<IconButton aria-label="Quay lại" icon={<ArrowBackIcon />} variant="ghost" size="sm" onClick={() => navigate('/app/promotions')} />
+						<IconButton aria-label="Quay lại" icon={<FiArrowLeft />} variant="ghost" size="sm" onClick={() => navigate('/app/promotions')} />
 						<Box minW={0}>
 							<Text fontWeight={600} color="gray.800" noOfLines={1}>
 								{isEdit ? 'Sửa chương trình' : 'Tạo chương trình khuyến mãi'}

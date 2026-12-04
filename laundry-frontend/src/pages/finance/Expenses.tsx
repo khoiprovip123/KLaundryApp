@@ -17,24 +17,18 @@ import {
 	ModalHeader,
 	ModalOverlay,
 	Select,
-	Table,
-	TableContainer,
-	Tbody,
-	Td,
 	Text,
 	Textarea,
-	Th,
-	Thead,
-	Tr,
 	useDisclosure,
 	VStack,
 } from '@chakra-ui/react';
-import { AddIcon, EditIcon } from '@chakra-ui/icons';
+import { FiEdit2, FiPlus } from 'react-icons/fi';
 import { FiInbox, FiXCircle } from 'react-icons/fi';
 import PageHeader from '../../components/ui/PageHeader';
 import FinanceTabs from './FinanceTabs';
 import Pagination from '../../components/ui/Pagination';
 import EmptyState from '../../components/ui/EmptyState';
+import DataTable from '../../components/ui/DataTable';
 import SearchInput from '../../components/SearchInput';
 import ConfirmModal from '../../components/ConfirmModal';
 import { ProtectedButton } from '../../components/ProtectedButton';
@@ -205,7 +199,7 @@ const Expenses: React.FC = () => {
 				title="Khoản chi"
 				description="Ghi chi phí vận hành theo danh mục — không xóa, chỉ hủy có lý do"
 				actions={
-					<ProtectedButton permission={Permissions.Finance_Expense_Create} leftIcon={<AddIcon />} colorScheme="blue" onClick={openCreate}>
+					<ProtectedButton permission={Permissions.Finance_Expense_Create} leftIcon={<FiPlus />} colorScheme="blue" onClick={openCreate}>
 						Ghi khoản chi
 					</ProtectedButton>
 				}
@@ -227,95 +221,106 @@ const Expenses: React.FC = () => {
 					</Box>
 				</Box>
 
-				<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
-					<TableContainer>
-						<Table size="sm">
-							<Thead>
-								<Tr>
-									<Th>Ngày</Th>
-									<Th>Mã</Th>
-									<Th>Danh mục</Th>
-									<Th>Người nhận</Th>
-									<Th>Phương thức</Th>
-									<Th isNumeric>Số tiền</Th>
-									<Th>Trạng thái</Th>
-									<Th textAlign="right">Thao tác</Th>
-								</Tr>
-							</Thead>
-							<Tbody>
-								{items.map((e) => (
-									<Tr key={e.id} opacity={e.status === 'cancelled' ? 0.5 : 1} title={e.cancelReason ?? undefined}>
-										<Td fontSize="sm" color="gray.500" whiteSpace="nowrap">
-											{formatDate(e.expenseDate)}
-										</Td>
-										<Td fontSize="sm" fontWeight={600}>
-											{e.expenseCode}
-										</Td>
-										<Td fontSize="sm">{e.categoryName}</Td>
-										<Td fontSize="sm" color="gray.500">
-											{e.payee || '—'}
-										</Td>
-										<Td fontSize="sm">{getPaymentMethodLabel(e.paymentMethod)}</Td>
-										<Td isNumeric fontSize="sm" fontWeight={700} className="tabular-nums">
-											{formatCurrency(e.amount)}
-										</Td>
-										<Td>
-											<Badge colorScheme={e.status === 'active' ? 'green' : 'red'}>
-												{e.status === 'active' ? 'Hiệu lực' : 'Đã hủy'}
-											</Badge>
-										</Td>
-										<Td textAlign="right">
-											<Flex justify="flex-end" gap={1}>
-												{e.status === 'active' && (
-													<>
-														<ProtectedButton permission={Permissions.Finance_Expense_Update}>
-															<IconButton
-																aria-label="Sửa"
-																title="Sửa"
-																icon={<EditIcon />}
-																size="sm"
-																variant="ghost"
-																colorScheme="blue"
-																onClick={() => openEdit(e)}
-															/>
-														</ProtectedButton>
-														<ProtectedButton permission={Permissions.Finance_Expense_Cancel}>
-															<IconButton
-																aria-label="Hủy khoản chi"
-																title="Hủy khoản chi"
-																icon={<FiXCircle />}
-																size="sm"
-																variant="ghost"
-																colorScheme="red"
-																onClick={() => {
-																	setCancelTarget(e);
-																	onCancelOpen();
-																}}
-															/>
-														</ProtectedButton>
-													</>
-												)}
-											</Flex>
-										</Td>
-									</Tr>
-								))}
-							</Tbody>
-						</Table>
-					</TableContainer>
-				</Box>
-
-				{/* Cards — mobile */}
-				<Box display={{ base: 'block', md: 'none' }} flex="1" overflowY="auto">
-					{items.map((e) => (
-						<Box key={e.id} px={4} py={3} borderBottom="1px solid" borderColor="gray.100" opacity={e.status === 'cancelled' ? 0.5 : 1}>
+				<DataTable
+					items={items}
+					rowKey={(e) => e.id}
+					loading={loading}
+					columns={[
+						{
+							key: 'date',
+							header: 'Ngày',
+							render: (e) => (
+								<Text fontSize="sm" color="gray.500" whiteSpace="nowrap">
+									{formatDate(e.expenseDate)}
+								</Text>
+							),
+						},
+						{
+							key: 'code',
+							header: 'Mã',
+							render: (e) => (
+								<Text fontSize="sm" fontWeight={600}>
+									{e.expenseCode}
+								</Text>
+							),
+						},
+						{ key: 'category', header: 'Danh mục', render: (e) => <Text fontSize="sm">{e.categoryName}</Text> },
+						{
+							key: 'payee',
+							header: 'Người nhận',
+							render: (e) => (
+								<Text fontSize="sm" color="gray.500">
+									{e.payee || '—'}
+								</Text>
+							),
+						},
+						{ key: 'method', header: 'Phương thức', render: (e) => <Text fontSize="sm">{getPaymentMethodLabel(e.paymentMethod)}</Text> },
+						{
+							key: 'amount',
+							header: 'Số tiền',
+							isNumeric: true,
+							render: (e) => (
+								<Text fontSize="sm" fontWeight={700} className="tabular-nums">
+									{formatCurrency(e.amount)}
+								</Text>
+							),
+						},
+						{
+							key: 'status',
+							header: 'Trạng thái',
+							render: (e) => (
+								<Badge colorScheme={e.status === 'active' ? 'green' : 'red'}>{e.status === 'active' ? 'Hiệu lực' : 'Đã hủy'}</Badge>
+							),
+						},
+						{
+							key: 'actions',
+							header: 'Thao tác',
+							isNumeric: true,
+							isActions: true,
+							render: (e) => (
+								<Flex justify="flex-end" gap={1}>
+									{e.status === 'active' && (
+										<>
+											<ProtectedButton permission={Permissions.Finance_Expense_Update}>
+												<IconButton
+													aria-label="Sửa"
+													title="Sửa"
+													icon={<FiEdit2 />}
+													size="sm"
+													variant="ghost"
+													colorScheme="blue"
+													onClick={() => openEdit(e)}
+												/>
+											</ProtectedButton>
+											<ProtectedButton permission={Permissions.Finance_Expense_Cancel}>
+												<IconButton
+													aria-label="Hủy khoản chi"
+													title="Hủy khoản chi"
+													icon={<FiXCircle />}
+													size="sm"
+													variant="ghost"
+													colorScheme="red"
+													onClick={() => {
+														setCancelTarget(e);
+														onCancelOpen();
+													}}
+												/>
+											</ProtectedButton>
+										</>
+									)}
+								</Flex>
+							),
+						},
+					]}
+					renderMobileCard={(e) => (
+						<Box opacity={e.status === 'cancelled' ? 0.5 : 1} title={e.cancelReason ?? undefined}>
 							<Flex justify="space-between" align="flex-start">
 								<Box minW={0}>
 									<Text fontSize="sm" fontWeight={700} noOfLines={1}>
 										{e.categoryName} — {formatCurrency(e.amount)}
 									</Text>
 									<Text fontSize="xs" color="gray.400">
-										{formatDate(e.expenseDate)} · {e.expenseCode} · {getPaymentMethodLabel(e.paymentMethod)}
-										{e.payee ? ` · ${e.payee}` : ''}
+										{formatDate(e.expenseDate)} · {e.expenseCode} · {getPaymentMethodLabel(e.paymentMethod)}{e.payee ? ` · ${e.payee}` : ''}
 										{e.status === 'cancelled' && e.cancelReason ? ` · Lý do hủy: ${e.cancelReason}` : ''}
 									</Text>
 								</Box>
@@ -324,7 +329,7 @@ const Expenses: React.FC = () => {
 							{e.status === 'active' && (
 								<Flex gap={2} mt={2}>
 									<ProtectedButton permission={Permissions.Finance_Expense_Update}>
-										<Button size="sm" variant="outline" flex={1} leftIcon={<EditIcon />} onClick={() => openEdit(e)}>
+										<Button size="sm" variant="outline" flex={1} leftIcon={<FiEdit2 />} onClick={() => openEdit(e)}>
 											Sửa
 										</Button>
 									</ProtectedButton>
@@ -346,18 +351,9 @@ const Expenses: React.FC = () => {
 								</Flex>
 							)}
 						</Box>
-					))}
-				</Box>
-
-				{loading ? (
-					<Flex justify="center" py={10}>
-						<Text fontSize="sm" color="gray.400">
-							Đang tải dữ liệu…
-						</Text>
-					</Flex>
-				) : (
-					items.length === 0 && <EmptyState icon={<FiInbox />} title="Chưa có khoản chi" description="Ghi nhận khoản chi đầu tiên để theo dõi dòng tiền." />
-				)}
+					)}
+					empty={<EmptyState icon={<FiInbox />} title="Chưa có khoản chi" description="Ghi nhận khoản chi đầu tiên để theo dõi dòng tiền." />}
+				/>
 
 				<Pagination
 					totalItems={totalItems}

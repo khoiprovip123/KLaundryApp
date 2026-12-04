@@ -5,6 +5,7 @@ import { useToast } from '../../hooks/useToast';
 import { createCustomer } from '../../api/customers';
 import type { CreateCustomerRequest } from '../../api/customers';
 import { useNavigate } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const CustomerCreate: React.FC = () => {
 	const [form, setForm] = useState<CreateCustomerRequest>({
@@ -66,7 +67,10 @@ const CustomerCreate: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<PageHeader title="Thêm khách hàng" />
+			<PageHeader
+				title="Thêm khách hàng"
+				breadcrumb={<Breadcrumb items={[{ label: 'Khách hàng', to: '/app/customers' }, { label: 'Thêm' }]} />}
+			/>
 
 			<div className="flex-1 w-full overflow-auto">
 				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">

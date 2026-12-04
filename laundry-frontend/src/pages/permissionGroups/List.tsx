@@ -28,7 +28,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import type { PermissionGroupDto } from "../../api/permissionGroups";
 import { deletePermissionGroup, getPermissionGroups } from "../../api/permissionGroups";
-import { ChevronLeftIcon, ChevronRightIcon, AddIcon, EditIcon, DeleteIcon, SettingsIcon } from "@chakra-ui/icons";
+import { FiChevronLeft, FiChevronRight, FiEdit2, FiPlus, FiSettings, FiTrash2 } from 'react-icons/fi';
 import { ProtectedButton } from "../../components/ProtectedButton";
 import PageHeader from "../../components/ui/PageHeader";
 
@@ -118,7 +118,7 @@ const PermissionGroupsList: React.FC = () => {
         title="Nhóm quyền"
         description="Tập hợp quyền truy cập để gán cho nhân viên"
         actions={
-          <ProtectedButton leftIcon={<AddIcon />} colorScheme="blue" onClick={() => navigate('/app/permission-groups/new')}>
+          <ProtectedButton leftIcon={<FiPlus />} colorScheme="blue" onClick={() => navigate('/app/permission-groups/new')}>
             Thêm nhóm quyền
           </ProtectedButton>
         }
@@ -154,7 +154,7 @@ const PermissionGroupsList: React.FC = () => {
                     <Tooltip label="Quản lý nhân viên">
                       <IconButton
                         aria-label="Quản lý nhân viên"
-                        icon={<SettingsIcon />}
+                        icon={<FiSettings />}
                         colorScheme="blue"
                         onClick={() => navigate(`/app/permission-groups/${item.id}/employees`)}
                       />
@@ -162,7 +162,7 @@ const PermissionGroupsList: React.FC = () => {
                     <Tooltip label="Sửa nhóm quyền">
                       <IconButton
                         aria-label="Sửa"
-                        icon={<EditIcon />}
+                        icon={<FiEdit2 />}
                         colorScheme="gray"
                         onClick={() => navigate(`/app/permission-groups/${item.id}/edit`)}
                       />
@@ -170,7 +170,7 @@ const PermissionGroupsList: React.FC = () => {
                     <Tooltip label="Xóa nhóm quyền">
                       <IconButton
                         aria-label="Xóa"
-                        icon={<DeleteIcon />}
+                        icon={<FiTrash2 />}
                         colorScheme="red"
                         onClick={() => handleDelete(item.id)}
                         isLoading={deletingId === item.id}
@@ -209,7 +209,7 @@ const PermissionGroupsList: React.FC = () => {
 
                   <Button
                     size="sm"
-                    leftIcon={<SettingsIcon />}
+                    leftIcon={<FiSettings />}
                     colorScheme="blue"
                     variant="outline"
                     onClick={() => navigate(`/app/permission-groups/${item.id}/employees`)}
@@ -246,7 +246,7 @@ const PermissionGroupsList: React.FC = () => {
           <ButtonGroup size="sm">
             <IconButton
               aria-label="Trang trước"
-              icon={<ChevronLeftIcon />}
+              icon={<FiChevronLeft />}
               onClick={() => setOffset(Math.max(0, offset - pageSize))}
               isDisabled={!canPrev}
             />
@@ -263,7 +263,7 @@ const PermissionGroupsList: React.FC = () => {
             ))}
             <IconButton
               aria-label="Trang sau"
-              icon={<ChevronRightIcon />}
+              icon={<FiChevronRight />}
               onClick={() => setOffset(offset + pageSize)}
               isDisabled={!canNext}
             />

@@ -35,8 +35,7 @@ import Breadcrumb from '../../components/Breadcrumb';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
-import { EditIcon, AddIcon, SearchIcon } from '@chakra-ui/icons';
-import { FiAlertCircle, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
+import { FiAlertCircle, FiEdit2, FiPlus, FiSearch, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
 import { getOrderStatusLabel, getOrderStatusColor } from '../../constants/orderStatus';
 import { DebtTab, LoyaltyTab } from './CustomerFinanceTabs';
 
@@ -145,7 +144,7 @@ const CustomerDetail: React.FC = () => {
 				description={`Khách hàng · ${customer.phone}`}
 				actions={
 					<Button
-						leftIcon={<EditIcon />}
+						leftIcon={<FiEdit2 />}
 						colorScheme="blue"
 						variant="outline"
 						onClick={() => navigate(`/app/customers/${id}/edit`)}
@@ -219,7 +218,7 @@ const CustomerDetail: React.FC = () => {
 										<Tab>Ưu đãi &amp; tích lũy</Tab>
 									</TabList>
 									<Button
-										leftIcon={<AddIcon />}
+										leftIcon={<FiPlus />}
 										colorScheme="blue"
 										size="sm"
 										onClick={() => navigate(`/orders/new?customerId=${id}`)}
@@ -325,7 +324,7 @@ const CustomerDetail: React.FC = () => {
 									</TabList>
 									<IconButton
 										aria-label="Lọc"
-										icon={<SearchIcon />}
+										icon={<FiSearch />}
 										size="sm"
 										variant="ghost"
 										_focus={{ boxShadow: 'none', outline: 'none' }}

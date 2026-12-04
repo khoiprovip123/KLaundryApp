@@ -14,6 +14,7 @@ import {
 import { createEmployee } from '../../api/employees';
 import type { CreateEmployeeRequest } from '../../api/employees';
 import { useNavigate } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const EmployeeCreate: React.FC = () => {
 	const [form, setForm] = useState<CreateEmployeeRequest>({
@@ -47,7 +48,10 @@ const EmployeeCreate: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<PageHeader title="Thêm nhân viên" />
+			<PageHeader
+				title="Thêm nhân viên"
+				breadcrumb={<Breadcrumb items={[{ label: 'Nhân viên', to: '/app/employees' }, { label: 'Thêm' }]} />}
+			/>
 
 			<div className="flex-1 w-full overflow-auto">
 				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">

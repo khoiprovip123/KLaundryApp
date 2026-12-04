@@ -17,23 +17,16 @@ import {
 	Select,
 	Textarea,
 	Badge,
-	Table,
-	TableContainer,
-	Tbody,
-	Td,
 	Text,
-	Th,
-	Thead,
-	Tr,
 } from '@chakra-ui/react';
-import { AddIcon, EditIcon } from '@chakra-ui/icons';
-import { FiFileText, FiInbox } from 'react-icons/fi';
+import { FiEdit2, FiFileText, FiInbox, FiPlus } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { getPrintTemplates, getPrintDocumentDefinitions, createPrintTemplate } from '../../api/printing';
 import type { PrintTemplateListItem, PrintDocumentDefinition } from '../../api/printing';
 import { buildTemplate, defaultBuilderOptions } from '../../utils/printTemplateBuilder';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
+import DataTable from '../../components/ui/DataTable';
 import { useToast } from '../../hooks/useToast';
 
 const statusBadge = (published?: number | null, isActive?: boolean) => {
@@ -109,7 +102,7 @@ const List: React.FC = () => {
 				description="Quản lý mẫu in chứng từ — chỉnh sửa nội dung, phiên bản và khổ giấy"
 				actions={
 					<Button
-						leftIcon={<AddIcon />}
+						leftIcon={<FiPlus />}
 						colorScheme="blue"
 						onClick={() => setIsCreateOpen(true)}
 						isDisabled={definitionOptions.length === 0}
@@ -120,101 +113,94 @@ const List: React.FC = () => {
 			/>
 
 			<Card overflow="hidden" display="flex" flexDirection="column" flex={{ md: '1' }} minH="0">
-				<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
-					<TableContainer>
-						<Table size="sm">
-							<Thead position="sticky" top={0} zIndex={10}>
-								<Tr>
-									<Th>Mã</Th>
-									<Th>Tên mẫu in</Th>
-									<Th>Loại</Th>
-									<Th>Trạng thái</Th>
-									<Th>Phạm vi</Th>
-									<Th>Cập nhật</Th>
-									<Th textAlign="right">Thao tác</Th>
-								</Tr>
-							</Thead>
-							<Tbody>
-								{items.map((t) => (
-									<Tr key={t.id}>
-										<Td fontSize="sm" color="gray.500" fontWeight={500}>
-											{t.code}
-										</Td>
-										<Td fontSize="sm" fontWeight={600} color="gray.800">
-											{t.name}
-										</Td>
-										<Td fontSize="sm" color="gray.600">
-											{definitions.find((d) => d.code === t.code)?.name ?? t.code}
-										</Td>
-										<Td>{statusBadge(t.publishedVersion, t.isActive)}</Td>
-										<Td>
-											<Badge colorScheme={t.isGlobal ? 'purple' : 'blue'}>
-												{t.isGlobal ? 'Dùng chung' : 'Cửa hàng'}
-											</Badge>
-										</Td>
-										<Td fontSize="sm" color="gray.500">
-											{t.lastModified ? new Date(t.lastModified).toLocaleString('vi-VN') : '—'}
-										</Td>
-										<Td textAlign="right">
-											<Button
-												size="sm"
-												variant="ghost"
-												colorScheme="blue"
-												leftIcon={<EditIcon />}
-												onClick={() => navigate(`/app/printing/${t.id}`)}
-											>
-												Chỉnh sửa
-											</Button>
-										</Td>
-									</Tr>
-								))}
-							</Tbody>
-						</Table>
-					</TableContainer>
-				</Box>
-
-				{/* Cards — phone/tablet */}
-				<Box display={{ base: 'block', md: 'none' }} flex="1" overflowY="auto">
-					{items.map((t) => (
-						<Box
-							key={t.id}
-							px={4}
-							py={3}
-							borderBottom="1px solid"
-							borderColor="gray.100"
-							cursor="pointer"
-							onClick={() => navigate(`/app/printing/${t.id}`)}
-						>
-							<Flex justify="space-between" align="flex-start" gap={2}>
-								<Box minW={0}>
-									<Text fontSize="sm" fontWeight={700} color="gray.900" noOfLines={1}>
-										{t.name}
-									</Text>
-									<Text fontSize="xs" color="gray.400">
-										{t.code}
-									</Text>
-								</Box>
-								{statusBadge(t.publishedVersion, t.isActive)}
-							</Flex>
-						</Box>
-					))}
-				</Box>
-
-				{loading ? (
-					<Flex justify="center" py={10}>
-						<Text fontSize="sm" color="gray.400">
-							Đang tải dữ liệu…
-						</Text>
-					</Flex>
-				) : (
-					items.length === 0 && (
+				<DataTable
+					items={items}
+					rowKey={(t) => t.id}
+					loading={loading}
+					columns={[
+						{
+							key: 'code',
+							header: 'Mã',
+							render: (t) => (
+								<Text fontSize="sm" color="gray.500" fontWeight={500}>
+									{t.code}
+								</Text>
+							),
+						},
+						{
+							key: 'name',
+							header: 'Tên mẫu in',
+							render: (t) => (
+								<Text fontSize="sm" fontWeight={600} color="gray.800">
+									{t.name}
+								</Text>
+							),
+						},
+						{
+							key: 'type',
+							header: 'Loại',
+							render: (t) => (
+								<Text fontSize="sm" color="gray.600">
+									{definitions.find((d) => d.code === t.code)?.name ?? t.code}
+								</Text>
+							),
+						},
+						{ key: 'status', header: 'Trạng thái', render: (t) => statusBadge(t.publishedVersion, t.isActive) },
+						{
+							key: 'scope',
+							header: 'Phạm vi',
+							render: (t) => (
+								<Badge colorScheme={t.isGlobal ? 'purple' : 'blue'}>{t.isGlobal ? 'Dùng chung' : 'Cửa hàng'}</Badge>
+							),
+						},
+						{
+							key: 'updated',
+							header: 'Cập nhật',
+							render: (t) => (
+								<Text fontSize="sm" color="gray.500">
+									{t.lastModified ? new Date(t.lastModified).toLocaleString('vi-VN') : '—'}
+								</Text>
+							),
+						},
+						{
+							key: 'actions',
+							header: 'Thao tác',
+							isNumeric: true,
+							isActions: true,
+							render: (t) => (
+								<Button
+									size="sm"
+									variant="ghost"
+									colorScheme="blue"
+									leftIcon={<FiEdit2 />}
+									onClick={() => navigate(`/app/printing/${t.id}`)}
+								>
+									Chỉnh sửa
+								</Button>
+							),
+						},
+					]}
+					renderMobileCard={(t) => (
+						<Flex justify="space-between" align="flex-start" gap={2} cursor="pointer" onClick={() => navigate(`/app/printing/${t.id}`)}>
+							<Box minW={0}>
+								<Text fontSize="sm" fontWeight={700} color="gray.900" noOfLines={1}>
+									{t.name}
+								</Text>
+								<Text fontSize="xs" color="gray.400">
+									{t.code}
+								</Text>
+							</Box>
+							{statusBadge(t.publishedVersion, t.isActive)}
+						</Flex>
+					)}
+					empty={
 						<EmptyState
 							icon={<FiFileText />}
 							title="Chưa có mẫu in nào"
 							description="Mẫu in mặc định sẽ xuất hiện sau khi khởi tạo hệ thống, hoặc thêm mới từ danh sách loại tài liệu."
 						/>
-					)
-				)}
+					}
+				/>
 			</Card>
 
 			<Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} size="lg">

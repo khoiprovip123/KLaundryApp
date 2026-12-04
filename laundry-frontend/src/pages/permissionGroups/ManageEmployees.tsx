@@ -31,7 +31,7 @@ import {
 import { useParams, useNavigate } from 'react-router-dom';
 import { getPermissionGroupById, getEmployeesByPermissionGroup, addEmployeesToPermissionGroup, removeEmployeesFromPermissionGroup } from '../../api/permissionGroups';
 import { getEmployees, type EmployeeDto } from '../../api/employees';
-import { DeleteIcon, AddIcon } from '@chakra-ui/icons';
+import { FiPlus, FiTrash2 } from 'react-icons/fi';
 
 const ManageEmployees: React.FC = () => {
 	const { id } = useParams<{ id: string }>();
@@ -148,7 +148,7 @@ const ManageEmployees: React.FC = () => {
 					<Button variant="ghost" onClick={() => navigate('/app/permission-groups')}>
 						Quay lại
 					</Button>
-					<Button leftIcon={<AddIcon />} colorScheme="blue" onClick={handleOpenModal}>
+					<Button leftIcon={<FiPlus />} colorScheme="blue" onClick={handleOpenModal}>
 						Thêm nhân viên
 					</Button>
 				</HStack>
@@ -187,7 +187,7 @@ const ManageEmployees: React.FC = () => {
 										<Td>
 											<IconButton
 												aria-label="Xóa"
-												icon={<DeleteIcon />}
+												icon={<FiTrash2 />}
 												colorScheme="red"
 												size="sm"
 												onClick={() => handleRemoveEmployee(employee.id)}

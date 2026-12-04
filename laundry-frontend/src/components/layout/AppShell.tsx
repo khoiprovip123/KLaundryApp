@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import {
 	Avatar,
 	Box,
@@ -11,6 +11,7 @@ import {
 	HStack,
 	Icon,
 	IconButton,
+	Spinner,
 	Text,
 	useDisclosure,
 	VStack,
@@ -40,6 +41,13 @@ type AppShellProps = {
 
 const isActivePath = (pathname: string, path: string) =>
 	pathname === path || pathname.startsWith(`${path}/`);
+
+/** Spinner chỉ trong vùng nội dung, giữ nguyên chiều cao tối thiểu của trang. */
+const PageLoading: React.FC = () => (
+	<Box display="flex" justifyContent="center" alignItems="center" minH="50vh" w="100%">
+		<Spinner size="xl" thickness="3px" color="blue.600" emptyColor="gray.200" />
+	</Box>
+);
 
 const NavItemLink: React.FC<{ item: NavItem; onNavigate?: () => void }> = ({ item, onNavigate }) => {
 	const { pathname } = useLocation();
@@ -317,7 +325,11 @@ const AppShell: React.FC<AppShellProps> = ({
 					maxW="1600px"
 					mx="auto"
 				>
-					<Outlet />
+					{/* Suspense boundary tại chỗ: lazy-page load chỉ thay spinner trong vùng
+					    nội dung, sidebar/menu không bị unmount như F5 toàn app. */}
+					<Suspense fallback={<PageLoading />}>
+						<Outlet />
+					</Suspense>
 				</Box>
 			</Box>
 

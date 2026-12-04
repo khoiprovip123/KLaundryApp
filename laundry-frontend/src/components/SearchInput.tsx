@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input, InputGroup, InputLeftElement, Box } from '@chakra-ui/react';
-import { SearchIcon } from '@chakra-ui/icons';
+import { FiSearch } from 'react-icons/fi';
 
 type Props = {
 	value: string;
@@ -53,7 +53,7 @@ const SearchInput: React.FC<Props> = ({ value, onChange, placeholder = 'TÃ¬m kiá
 		<Box width="100%">
 			<InputGroup>
 				<InputLeftElement pointerEvents="none">
-					<SearchIcon color="gray.400" />
+					<FiSearch color="gray.400" />
 				</InputLeftElement>
 				<Input
 					value={inputValue}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Button, Flex, HStack, IconButton, Select, Text } from '@chakra-ui/react';
-import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
+import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
 type PaginationProps = {
 	totalItems: number;
@@ -85,7 +85,7 @@ const Pagination: React.FC<PaginationProps> = ({
 			<HStack spacing={1} justify={{ base: 'space-between', sm: 'flex-end' }}>
 				<IconButton
 					aria-label="Trang trước"
-					icon={<ChevronLeftIcon />}
+					icon={<FiChevronLeft />}
 					size="sm"
 					variant="outline"
 					onClick={() => onPageChange(currentPage - 1)}
@@ -120,7 +120,7 @@ const Pagination: React.FC<PaginationProps> = ({
 
 				<IconButton
 					aria-label="Trang sau"
-					icon={<ChevronRightIcon />}
+					icon={<FiChevronRight />}
 					size="sm"
 					variant="outline"
 					onClick={() => onPageChange(currentPage + 1)}

@@ -16,6 +16,7 @@ import {
 import { updateEmployee, getEmployeeById } from '../../api/employees';
 import type { UpdateEmployeeRequest } from '../../api/employees';
 import { useNavigate, useParams } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const EmployeeEdit: React.FC = () => {
 	const { id } = useParams<{ id: string }>();
@@ -80,7 +81,10 @@ const EmployeeEdit: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<PageHeader title="Sửa nhân viên" />
+			<PageHeader
+				title="Sửa nhân viên"
+				breadcrumb={<Breadcrumb items={[{ label: 'Nhân viên', to: '/app/employees' }, { label: 'Sửa' }]} />}
+			/>
 
 			<div className="flex-1 w-full overflow-auto">
 				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">

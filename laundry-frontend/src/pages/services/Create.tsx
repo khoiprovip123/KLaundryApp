@@ -5,6 +5,7 @@ import { useToast } from '../../hooks/useToast';
 import { createService } from '../../api/services';
 import type { CreateServiceRequest } from '../../api/services';
 import { useNavigate } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 import { useErrorHandler } from '../../hooks/useErrorHandler';
 import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
 
@@ -88,7 +89,10 @@ const ServiceCreate: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<PageHeader title="Thêm dịch vụ mới" />
+			<PageHeader
+				title="Thêm dịch vụ mới"
+				breadcrumb={<Breadcrumb items={[{ label: 'Dịch vụ', to: '/app/services' }, { label: 'Thêm' }]} />}
+			/>
 
 			<div className="flex-1 w-full overflow-auto">
 				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Badge, Box, Button, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react';
 import { useNavigate, useParams } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 import { FiPause, FiPlay } from 'react-icons/fi';
 import PageHeader from '../../components/ui/PageHeader';
 import { ProtectedButton } from '../../components/ProtectedButton';
@@ -59,6 +60,7 @@ const PromotionDetail: React.FC = () => {
 		<Box w="100%" display="flex" flexDirection="column" gap={4}>
 			<PageHeader
 				title={promo.name}
+				breadcrumb={<Breadcrumb items={[{ label: 'Khuyến mãi', to: '/app/promotions' }, { label: promo.name }]} />}
 				description={promo.description || CONDITION_LABELS[promo.conditionType]}
 				actions={
 					<HStack>

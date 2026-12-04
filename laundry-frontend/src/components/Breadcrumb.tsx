@@ -1,7 +1,7 @@
 import React from 'react';
 import { Breadcrumb as ChakraBreadcrumb, BreadcrumbItem, BreadcrumbLink } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
-import { ChevronRightIcon } from '@chakra-ui/icons';
+import { FiChevronRight } from 'react-icons/fi';
 
 export type BreadcrumbItem = {
 	label: string;
@@ -14,7 +14,7 @@ type BreadcrumbProps = {
 
 const Breadcrumb: React.FC<BreadcrumbProps> = ({ items }) => {
 	return (
-		<ChakraBreadcrumb separator={<ChevronRightIcon color="gray.500" />} spacing="8px">
+		<ChakraBreadcrumb separator={<FiChevronRight color="gray.500" />} spacing="8px">
 			{items.map((item, index) => {
 				const isLast = index === items.length - 1;
 				return (

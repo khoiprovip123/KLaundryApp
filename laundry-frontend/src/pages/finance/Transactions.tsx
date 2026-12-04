@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Box, Button, Card, Flex, HStack, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr } from '@chakra-ui/react';
-import { AddIcon } from '@chakra-ui/icons';
+import { Badge, Box, Button, Card, Flex, HStack, Text } from '@chakra-ui/react';
+import { FiPlus } from 'react-icons/fi';
 import { FiInbox } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import SearchInput from '../../components/SearchInput';
@@ -10,6 +10,7 @@ import { Permissions } from '../../constants/permissions';
 import FinanceTabs from './FinanceTabs';
 import Pagination from '../../components/ui/Pagination';
 import EmptyState from '../../components/ui/EmptyState';
+import DataTable from '../../components/ui/DataTable';
 import { getCashbookTransactions, type CashbookTransactionDto } from '../../api/finance';
 import { getPaymentMethodLabel } from '../../constants/paymentMethod';
 
@@ -72,10 +73,10 @@ const Transactions: React.FC = () => {
 				description="Sổ giao dịch hợp nhất: thu từ đơn, thu khác, chi, hoàn tiền"
 				actions={
 					<HStack spacing={2}>
-						<ProtectedButton permission={Permissions.Finance_Income_Create} leftIcon={<AddIcon />} colorScheme="teal" onClick={() => navigate('/app/finance/incomes?new=1')}>
+						<ProtectedButton permission={Permissions.Finance_Income_Create} leftIcon={<FiPlus />} colorScheme="teal" onClick={() => navigate('/app/finance/incomes?new=1')}>
 							Tạo phiếu thu
 						</ProtectedButton>
-						<ProtectedButton permission={Permissions.Finance_Expense_Create} leftIcon={<AddIcon />} colorScheme="orange" onClick={() => navigate('/app/finance/expenses?new=1')}>
+						<ProtectedButton permission={Permissions.Finance_Expense_Create} leftIcon={<FiPlus />} colorScheme="orange" onClick={() => navigate('/app/finance/expenses?new=1')}>
 							Tạo phiếu chi
 						</ProtectedButton>
 					</HStack>
@@ -116,80 +117,101 @@ const Transactions: React.FC = () => {
 					</Flex>
 				</Box>
 
-				<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
-					<TableContainer>
-						<Table size="sm">
-							<Thead>
-								<Tr>
-									<Th>Thời gian</Th>
-									<Th>Mã</Th>
-									<Th>Loại</Th>
-									<Th>Danh mục / nội dung</Th>
-									<Th>Liên quan</Th>
-									<Th>Phương thức</Th>
-									<Th isNumeric>Số tiền</Th>
-									<Th>Người tạo</Th>
-								</Tr>
-							</Thead>
-							<Tbody>
-						{items.map((t) => {
-							const cancelled = t.status === 'cancelled';
-							return (
-								<Tr key={`${t.sourceType}-${t.id}`} opacity={cancelled ? 0.5 : 1}>
-									<Td fontSize="sm" color="gray.500" whiteSpace="nowrap">
-										{formatDate(t.occurredAt)}
-									</Td>
-									<Td fontSize="sm" fontWeight={600}>
-										{t.code}
-									</Td>
-									<Td>
-										{cancelled ? (
-											<Badge colorScheme="red">Đã hủy</Badge>
-										) : (
-											<Badge colorScheme={t.sourceType === 'payment' ? 'green' : t.sourceType === 'expense' ? 'orange' : t.sourceType === 'refund' ? 'red' : 'teal'}>
-												{SOURCE_LABELS[t.sourceType] ?? t.sourceType}
-											</Badge>
-										)}
-									</Td>
-									<Td fontSize="sm" maxW="260px">
-										<Text fontWeight={500}>{t.categoryName}</Text>
-										<Text color="gray.500" noOfLines={1} textDecoration={cancelled ? 'line-through' : undefined}>
-											{t.content}
-											{cancelled && t.cancelReason ? ` — lý do: ${t.cancelReason}` : ''}
-										</Text>
-									</Td>
-									<Td fontSize="sm" color="gray.500">
-										{t.orderCode ? `Đơn ${t.orderCode}` : t.partnerName || '—'}
-									</Td>
-									<Td fontSize="sm">{getPaymentMethodLabel(t.paymentMethod)}</Td>
-									<Td
-										isNumeric
-										fontSize="sm"
-										fontWeight={700}
-										color={cancelled ? 'gray.400' : t.direction === 'in' ? 'green.600' : 'red.500'}
-										className="tabular-nums"
-										textDecoration={cancelled ? 'line-through' : undefined}
-									>
-										{t.direction === 'in' ? '+' : '−'}
-										{formatCurrency(t.amount)}
-									</Td>
-									<Td fontSize="sm" color="gray.500">
-										{t.createdByName || '—'}
-									</Td>
-								</Tr>
-							);
-						})}
-							</Tbody>
-						</Table>
-					</TableContainer>
-				</Box>
-
-				{/* Cards — mobile */}
-				<Box display={{ base: 'block', md: 'none' }} flex="1" overflowY="auto">
-					{items.map((t) => {
+				<DataTable
+					items={items}
+					rowKey={(t) => `${t.sourceType}-${t.id}`}
+					loading={loading}
+					columns={[
+						{
+							key: 'time',
+							header: 'Thời gian',
+							render: (t) => (
+								<Text fontSize="sm" color="gray.500" whiteSpace="nowrap">
+									{formatDate(t.occurredAt)}
+								</Text>
+							),
+						},
+						{
+							key: 'code',
+							header: 'Mã',
+							render: (t) => (
+								<Text fontSize="sm" fontWeight={600}>
+									{t.code}
+								</Text>
+							),
+						},
+						{
+							key: 'type',
+							header: 'Loại',
+							render: (t) =>
+								t.status === 'cancelled' ? (
+									<Badge colorScheme="red">Đã hủy</Badge>
+								) : (
+									<Badge colorScheme={t.sourceType === 'payment' ? 'green' : t.sourceType === 'expense' ? 'orange' : t.sourceType === 'refund' ? 'red' : 'teal'}>
+										{SOURCE_LABELS[t.sourceType] ?? t.sourceType}
+									</Badge>
+								),
+						},
+						{
+							key: 'content',
+							header: 'Danh mục / nội dung',
+							render: (t) => (
+								<Box fontSize="sm" maxW="260px">
+									<Text fontWeight={500}>{t.categoryName}</Text>
+									<Text color="gray.500" noOfLines={1} textDecoration={t.status === 'cancelled' ? 'line-through' : undefined}>
+										{t.content}
+										{t.status === 'cancelled' && t.cancelReason ? ` — lý do: ${t.cancelReason}` : ''}
+									</Text>
+								</Box>
+							),
+						},
+						{
+							key: 'related',
+							header: 'Liên quan',
+							render: (t) => (
+								<Text fontSize="sm" color="gray.500">
+									{t.orderCode ? `Đơn ${t.orderCode}` : t.partnerName || '—'}
+								</Text>
+							),
+						},
+						{
+							key: 'method',
+							header: 'Phương thức',
+							render: (t) => (
+								<Text fontSize="sm">{getPaymentMethodLabel(t.paymentMethod)}</Text>
+							),
+						},
+						{
+							key: 'amount',
+							header: 'Số tiền',
+							isNumeric: true,
+							render: (t) => (
+								<Text
+									fontSize="sm"
+									fontWeight={700}
+									color={t.status === 'cancelled' ? 'gray.400' : t.direction === 'in' ? 'green.600' : 'red.500'}
+									className="tabular-nums"
+									textDecoration={t.status === 'cancelled' ? 'line-through' : undefined}
+								>
+									{t.direction === 'in' ? '+' : '−'}
+									{formatCurrency(t.amount)}
+								</Text>
+							),
+						},
+						{
+							key: 'creator',
+							header: 'Người tạo',
+							render: (t) => (
+								<Text fontSize="sm" color="gray.500">
+									{t.createdByName || '—'}
+								</Text>
+							),
+						},
+					]}
+					renderMobileCard={(t) => {
 						const cancelled = t.status === 'cancelled';
 						return (
-							<Box key={`${t.sourceType}-${t.id}`} px={4} py={3} borderBottom="1px solid" borderColor="gray.100" opacity={cancelled ? 0.5 : 1}>
+							<Box opacity={cancelled ? 0.5 : 1}>
 								<Flex justify="space-between" align="flex-start">
 									<Box minW={0}>
 										<Text fontSize="sm" fontWeight={700} noOfLines={1} textDecoration={cancelled ? 'line-through' : undefined}>
@@ -219,18 +241,9 @@ const Transactions: React.FC = () => {
 								</Flex>
 							</Box>
 						);
-					})}
-				</Box>
-
-				{loading ? (
-					<Flex justify="center" py={10}>
-						<Text fontSize="sm" color="gray.400">
-							Đang tải dữ liệu…
-						</Text>
-					</Flex>
-				) : (
-					items.length === 0 && <EmptyState icon={<FiInbox />} title="Chưa có giao dịch" description="Thay đổi bộ lọc hoặc ghi nhận thu/chi để bắt đầu." />
-				)}
+					}}
+					empty={<EmptyState icon={<FiInbox />} title="Chưa có giao dịch" description="Thay đổi bộ lọc hoặc ghi nhận thu/chi để bắt đầu." />}
+				/>
 
 				<Pagination
 					totalItems={totalItems}

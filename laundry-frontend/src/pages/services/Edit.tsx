@@ -5,6 +5,7 @@ import { useToast } from '../../hooks/useToast';
 import { getServiceById, updateService } from '../../api/services';
 import type { UpdateServiceRequest } from '../../api/services';
 import { useNavigate, useParams } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
 
 const ServiceEdit: React.FC = () => {
@@ -108,7 +109,10 @@ const ServiceEdit: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<PageHeader title="Sửa dịch vụ" />
+			<PageHeader
+				title="Sửa dịch vụ"
+				breadcrumb={<Breadcrumb items={[{ label: 'Dịch vụ', to: '/app/services' }, { label: 'Sửa' }]} />}
+			/>
 
 			<div className="flex-1 w-full overflow-auto">
 				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">

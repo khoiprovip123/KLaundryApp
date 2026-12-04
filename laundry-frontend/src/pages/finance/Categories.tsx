@@ -23,7 +23,7 @@ import {
 	useDisclosure,
 	VStack,
 } from '@chakra-ui/react';
-import { AddIcon, EditIcon } from '@chakra-ui/icons';
+import { FiEdit2, FiPlus } from 'react-icons/fi';
 import { FiTag } from 'react-icons/fi';
 import PageHeader from '../../components/ui/PageHeader';
 import FinanceTabs from './FinanceTabs';
@@ -138,7 +138,7 @@ const Categories: React.FC = () => {
 							</Flex>
 							<Flex gap={1}>
 								<ProtectedButton permission={Permissions.Finance_Categories}>
-									<IconButton aria-label="Đổi tên" title="Đổi tên" icon={<EditIcon />} size="sm" variant="ghost" colorScheme="blue" onClick={() => openEdit(c)} />
+									<IconButton aria-label="Đổi tên" title="Đổi tên" icon={<FiEdit2 />} size="sm" variant="ghost" colorScheme="blue" onClick={() => openEdit(c)} />
 								</ProtectedButton>
 								<ProtectedButton permission={Permissions.Finance_Categories}>
 									<Button size="sm" variant="ghost" onClick={() => toggleActive(c)}>
@@ -159,7 +159,7 @@ const Categories: React.FC = () => {
 				title="Danh mục thu/chi"
 				description="Danh mục dùng khi ghi khoản thu, khoản chi. Danh mục đã dùng không xóa — chỉ ngừng sử dụng."
 				actions={
-					<ProtectedButton permission={Permissions.Finance_Categories} leftIcon={<AddIcon />} colorScheme="blue" onClick={openCreate}>
+					<ProtectedButton permission={Permissions.Finance_Categories} leftIcon={<FiPlus />} colorScheme="blue" onClick={openCreate}>
 						Thêm danh mục
 					</ProtectedButton>
 				}

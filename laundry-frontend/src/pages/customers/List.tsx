@@ -1,22 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-	Badge,
-	Box,
-	Button,
-	Card,
-	Flex,
-	IconButton,
-	Table,
-	TableContainer,
-	Tbody,
-	Td,
-	Th,
-	Thead,
-	Tr,
-	Text,
-} from '@chakra-ui/react';
-import { AddIcon, EditIcon } from '@chakra-ui/icons';
-import { FiInbox, FiTrash2, FiUserPlus } from 'react-icons/fi';
+import { Badge, Box, Button, Card, Flex, IconButton, Text } from '@chakra-ui/react';
+import { FiEdit2, FiInbox, FiPlus, FiTrash2, FiUserPlus } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { deleteCustomer, getCustomers } from '../../api/customers';
 import type { CustomerDto } from '../../api/customers';
@@ -26,6 +10,7 @@ import SearchInput from '../../components/SearchInput';
 import PageHeader from '../../components/ui/PageHeader';
 import Pagination from '../../components/ui/Pagination';
 import EmptyState from '../../components/ui/EmptyState';
+import DataTable from '../../components/ui/DataTable';
 import { useToast } from '../../hooks/useToast';
 
 const ActiveBadge: React.FC<{ active: boolean }> = ({ active }) => (
@@ -82,7 +67,7 @@ const CustomersList: React.FC = () => {
 				title="Khách hàng"
 				description="Danh bạ khách hàng, công nợ và lịch sử đơn"
 				actions={
-					<Button leftIcon={<AddIcon />} colorScheme="blue" onClick={() => setIsCreateModalOpen(true)}>
+					<Button leftIcon={<FiPlus />} colorScheme="blue" onClick={() => setIsCreateModalOpen(true)}>
 						Thêm khách hàng
 					</Button>
 				}
@@ -103,111 +88,110 @@ const CustomersList: React.FC = () => {
 					</Box>
 				</Box>
 
-				{/* Table — laptop and up */}
-				<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
-					<TableContainer>
-						<Table size="sm">
-							<Thead position="sticky" top={0} zIndex={10}>
-								<Tr>
-									<Th>Mã</Th>
-									<Th>Tên khách hàng</Th>
-									<Th>SĐT</Th>
-									<Th>Địa chỉ</Th>
-									<Th>Trạng thái</Th>
-									<Th textAlign="right">Thao tác</Th>
-								</Tr>
-							</Thead>
-							<Tbody>
-								{items.map((customer) => (
-									<Tr
-										key={customer.id}
-										cursor="pointer"
-										onClick={() => navigate(`/app/customers/${customer.id}`)}
-									>
-										<Td>
-											<Button
-												variant="link"
-												colorScheme="blue"
-												fontWeight={600}
-												fontSize="sm"
-												onClick={(e) => {
-													e.stopPropagation();
-													navigate(`/app/customers/${customer.id}`);
-												}}
-											>
-												{customer.ref}
-											</Button>
-										</Td>
-										<Td fontSize="sm" fontWeight={500}>
-											{customer.name}
-										</Td>
-										<Td fontSize="sm" color="gray.600">
-											{customer.phone}
-										</Td>
-										<Td fontSize="sm" color="gray.600" maxW="320px">
-											<Text noOfLines={1}>{customer.address || '—'}</Text>
-										</Td>
-										<Td>
-											<ActiveBadge active={customer.active} />
-										</Td>
-										<Td onClick={(e) => e.stopPropagation()} textAlign="right">
-											<Flex justify="flex-end" gap={1}>
-												<IconButton
-													aria-label="Chỉnh sửa khách hàng"
-													title="Chỉnh sửa"
-													icon={<EditIcon />}
-													size="sm"
-													variant="ghost"
-													colorScheme="blue"
-													onClick={() => setEditingId(customer.id)}
-												/>
-												<IconButton
-													aria-label="Xóa khách hàng"
-													title="Xóa"
-													icon={<FiTrash2 />}
-													size="sm"
-													variant="ghost"
-													colorScheme="red"
-													onClick={() => handleDelete(customer)}
-												/>
-											</Flex>
-										</Td>
-									</Tr>
-								))}
-							</Tbody>
-						</Table>
-					</TableContainer>
-				</Box>
-
-				{/* Cards — phone/tablet */}
-				<Box display={{ base: 'block', md: 'none' }} flex="1" overflowY="auto">
-					{items.map((customer) => (
-						<Box
-							key={customer.id}
-							px={4}
-							py={3}
-							borderBottom="1px solid"
-							borderColor="gray.100"
-							onClick={() => navigate(`/app/customers/${customer.id}`)}
-							cursor="pointer"
-						>
+				<DataTable
+					items={items}
+					rowKey={(c) => c.id}
+					loading={loading}
+					onRowClick={(c) => navigate(`/app/customers/${c.id}`)}
+					columns={[
+						{
+							key: 'ref',
+							header: 'Mã',
+							render: (c) => (
+								<Button
+									variant="link"
+									colorScheme="blue"
+									fontWeight={600}
+									fontSize="sm"
+									onClick={(e) => {
+										e.stopPropagation();
+										navigate(`/app/customers/${c.id}`);
+									}}
+								>
+									{c.ref}
+								</Button>
+							),
+						},
+						{
+							key: 'name',
+							header: 'Tên khách hàng',
+							render: (c) => (
+								<Text fontSize="sm" fontWeight={500}>
+									{c.name}
+								</Text>
+							),
+						},
+						{
+							key: 'phone',
+							header: 'SĐT',
+							render: (c) => (
+								<Text fontSize="sm" color="gray.600">
+									{c.phone}
+								</Text>
+							),
+						},
+						{
+							key: 'address',
+							header: 'Địa chỉ',
+							render: (c) => (
+								<Text fontSize="sm" color="gray.600" maxW="320px" noOfLines={1}>
+									{c.address || '—'}
+								</Text>
+							),
+						},
+						{
+							key: 'status',
+							header: 'Trạng thái',
+							render: (c) => <ActiveBadge active={c.active} />,
+						},
+						{
+							key: 'actions',
+							header: 'Thao tác',
+							isNumeric: true,
+							isActions: true,
+							render: (c) => (
+								<Flex justify="flex-end" gap={1}>
+									<IconButton
+										aria-label="Chỉnh sửa khách hàng"
+										title="Chỉnh sửa"
+										icon={<FiEdit2 />}
+										size="sm"
+										variant="ghost"
+										colorScheme="blue"
+										onClick={() => setEditingId(c.id)}
+									/>
+									<IconButton
+										aria-label="Xóa khách hàng"
+										title="Xóa"
+										icon={<FiTrash2 />}
+										size="sm"
+										variant="ghost"
+										colorScheme="red"
+										onClick={() => handleDelete(c)}
+									/>
+								</Flex>
+							),
+						},
+					]}
+					renderMobileCard={(c) => (
+						<>
 							<Flex justify="space-between" align="center" mb={1}>
 								<Text fontSize="sm" fontWeight={700} color="gray.900">
-									{customer.name}
+									{c.name}
 								</Text>
-								<ActiveBadge active={customer.active} />
+								<ActiveBadge active={c.active} />
 							</Flex>
 							<Text fontSize="sm" color="gray.600">
-								{customer.phone}
-								{customer.ref ? <Text as="span" color="gray.400"> · {customer.ref}</Text> : null}
+								{c.phone}
+								{c.ref ? <Text as="span" color="gray.400"> · {c.ref}</Text> : null}
 							</Text>
-							{customer.address && (
+							{c.address && (
 								<Text fontSize="xs" color="gray.400" noOfLines={1} mt={1}>
-									{customer.address}
+									{c.address}
 								</Text>
 							)}
 							<Flex gap={2} mt={2} onClick={(e) => e.stopPropagation()}>
-								<Button size="sm" variant="outline" flex={1} leftIcon={<EditIcon />} onClick={() => setEditingId(customer.id)}>
+								<Button size="sm" variant="outline" flex={1} leftIcon={<FiEdit2 />} onClick={() => setEditingId(c.id)}>
 									Sửa
 								</Button>
 								<IconButton
@@ -216,35 +200,24 @@ const CustomersList: React.FC = () => {
 									size="sm"
 									variant="outline"
 									colorScheme="red"
-									onClick={() => handleDelete(customer)}
+									onClick={() => handleDelete(c)}
 								/>
 							</Flex>
-						</Box>
-					))}
-				</Box>
-
-				{loading ? (
-					<Flex justify="center" py={10}>
-						<Text fontSize="sm" color="gray.400">
-							Đang tải dữ liệu…
-						</Text>
-					</Flex>
-				) : (
-					items.length === 0 && (
+						</>
+					)}
+					empty={
 						<EmptyState
 							icon={<FiInbox />}
 							title={search ? 'Không tìm thấy khách hàng' : 'Chưa có khách hàng nào'}
-							description={
-								search ? 'Thử tìm với từ khóa khác.' : 'Thêm khách hàng đầu tiên để bắt đầu tạo đơn.'
-							}
+							description={search ? 'Thử tìm với từ khóa khác.' : 'Thêm khách hàng đầu tiên để bắt đầu tạo đơn.'}
 							action={
 								<Button leftIcon={<FiUserPlus />} colorScheme="blue" size="sm" onClick={() => setIsCreateModalOpen(true)}>
 									Thêm khách hàng
 								</Button>
 							}
 						/>
-					)
-				)}
+					}
+				/>
 
 				<Pagination
 					totalItems={totalItems}

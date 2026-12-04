@@ -31,19 +31,17 @@ import {
 	useDisclosure,
 } from '@chakra-ui/react';
 import {
-	ArrowBackIcon,
-	CheckCircleIcon,
-	DeleteIcon,
-	EditIcon,
-	WarningIcon,
-} from '@chakra-ui/icons';
-import {
- FiPrinter,
- FiSave,
- FiRotateCcw,
- FiRotateCw,
- FiEye,
- FiCheckSquare,
+	FiAlertTriangle,
+	FiArrowLeft,
+	FiCheckCircle,
+	FiEdit2,
+	FiEye,
+	FiPrinter,
+	FiRotateCcw,
+	FiRotateCw,
+	FiSave,
+	FiTrash2,
+	FiCheckSquare,
 } from 'react-icons/fi';
 import {
 	getPrintTemplateDetail,
@@ -62,6 +60,7 @@ import {
 	deletePaperProfile,
 } from '../../api/printing';
 import { httpPost, httpPut } from '../../api/http';
+import ConfirmModal from '../../components/ConfirmModal';
 import { getOrders, type OrderDto } from '../../api/orders';
 import type {
 	PrintTemplateDetail,
@@ -293,6 +292,13 @@ const Edit: React.FC = () => {
 	const defaultAssignment = assignments.find((a) => a.isDefault) ?? null;
 	const previewPaperProfile = papers.find((p) => p.code === previewPaper) ?? null;
 	const { isOpen: isPaperOpen, onOpen: onPaperOpen, onClose: onPaperClose } = useDisclosure();
+	const [confirmState, setConfirmState] = useState<{
+		title: string;
+		body: string;
+		type?: 'confirm' | 'delete' | 'warning';
+		confirmText?: string;
+		action: () => void | Promise<void>;
+	} | null>(null);
 
 	const applyVersion = (v: PrintTemplateVersion | null) => {
 		setVersionId(v?.id ?? null);
@@ -379,12 +385,19 @@ const Edit: React.FC = () => {
 
 	// Mẫu chỉnh tay ngoài builder → nút này thay bằng mẫu trực quan mặc định
 	const useBuilderDefault = () => {
-		if (!window.confirm('Thay nội dung hiện tại bằng mẫu trực quan mặc định?')) return;
-		undoStack.current.push(content);
-		redoStack.current = [];
-		setOptions(defaultBuilderOptions);
-		setContent(buildTemplate(defaultBuilderOptions));
-		setStackTick((t) => t + 1);
+		setConfirmState({
+			title: 'Dùng mẫu trực quan mặc định?',
+			body: 'Nội dung hiện tại đang chỉnh tay ngoài builder và sẽ bị thay thế. Bạn vẫn muốn tiếp tục?',
+			type: 'warning',
+			confirmText: 'Thay thế',
+			action: () => {
+				undoStack.current.push(content);
+				redoStack.current = [];
+				setOptions(defaultBuilderOptions);
+				setContent(buildTemplate(defaultBuilderOptions));
+				setStackTick((t) => t + 1);
+			},
+		});
 	};
 
 	// ── Lưu / validate / preview / publish ────────────────────────────────
@@ -474,15 +487,22 @@ const Edit: React.FC = () => {
 		}
 	};
 
-	const handleRollback = async (v: PrintTemplateVersion) => {
-		if (!window.confirm(`Khôi phục nội dung phiên bản v${v.version}? Sẽ tạo và phát hành phiên bản mới.`)) return;
-		try {
-			await rollbackPrintVersion(v.id);
-			toast({ status: 'success', title: 'Đã khôi phục' });
-			await load();
-		} catch (err) {
-			// Toast error đã được xử lý tự động
-		}
+	const handleRollback = (v: PrintTemplateVersion) => {
+		setConfirmState({
+			title: `Khôi phục phiên bản v${v.version}?`,
+			body: 'Nội dung của phiên bản này sẽ được lưu thành phiên bản mới và phát hành.',
+			type: 'warning',
+			confirmText: 'Khôi phục',
+			action: async () => {
+				try {
+					await rollbackPrintVersion(v.id);
+					toast({ status: 'success', title: 'Đã khôi phục' });
+					await load();
+				} catch (err) {
+					// Toast error đã được xử lý tự động
+				}
+			},
+		});
 	};
 
 	const handleNewDraft = async (from?: PrintTemplateVersion) => {
@@ -548,15 +568,22 @@ const Edit: React.FC = () => {
 		}
 	};
 
-	const handleDeletePaper = async (p: PrintPaperProfile) => {
-		if (!window.confirm(`Xoá khổ giấy "${p.name}"?`)) return;
-		try {
-			await deletePaperProfile(p.id);
-			toast({ status: 'success', title: 'Đã xoá khổ giấy' });
-			setPapers(await getPrintPaperProfiles());
-		} catch (err) {
-			// Toast error đã được xử lý tự động
-		}
+	const handleDeletePaper = (p: PrintPaperProfile) => {
+		setConfirmState({
+			title: `Xoá khổ giấy "${p.name}"?`,
+			body: 'Các phiên bản đang dùng khổ giấy này có thể không còn xem trước được.',
+			type: 'delete',
+			confirmText: 'Xoá',
+			action: async () => {
+				try {
+					await deletePaperProfile(p.id);
+					toast({ status: 'success', title: 'Đã xoá khổ giấy' });
+					setPapers(await getPrintPaperProfiles());
+				} catch (err) {
+					// Toast error đã được xử lý tự động
+				}
+			},
+		});
 	};
 
 	const handleSetDefaultPaper = async () => {
@@ -614,7 +641,7 @@ const Edit: React.FC = () => {
 				gap={2}
 			>
 				<Flex align="center" gap={2}>
-					<CheckCircleIcon />
+					<FiCheckCircle />
 					<Text fontSize="sm">Cú pháp Scriban &amp; các trường dữ liệu hợp lệ. Sẵn sàng phát hành.</Text>
 				</Flex>
 				<Text fontSize="xs" fontFamily="monospace">
@@ -623,7 +650,7 @@ const Edit: React.FC = () => {
 			</Flex>
 		) : (
 			<Flex px={3} py={2} borderRadius="md" bg="red.50" color="red.700" align="flex-start" gap={2}>
-				<WarningIcon mt={1} />
+				<Box mt={1} flexShrink={0}><FiAlertTriangle /></Box>
 				<Flex direction="column">
 					{validation.errors.map((e, i) => (
 						<Text key={i} fontSize="sm">
@@ -668,7 +695,7 @@ const Edit: React.FC = () => {
 			zIndex={20}
 		>
 			<Flex wrap="wrap" align="center" gap={2}>
-				<IconButton aria-label="Quay lại" icon={<ArrowBackIcon />} variant="ghost" size="sm" onClick={() => navigate('/app/printing')} />
+				<IconButton aria-label="Quay lại" icon={<FiArrowLeft />} variant="ghost" size="sm" onClick={() => navigate('/app/printing')} />
 				<Select
 					size="sm"
 					maxW={{ base: '100%', md: '280px' }}
@@ -893,7 +920,7 @@ const Edit: React.FC = () => {
 										<HStack spacing={0}>
 											<IconButton
 												aria-label="Sửa khổ giấy"
-												icon={<EditIcon />}
+												icon={<FiEdit2 />}
 												size="xs"
 												variant="ghost"
 												onClick={(e) => {
@@ -904,7 +931,7 @@ const Edit: React.FC = () => {
 											/>
 											<IconButton
 												aria-label="Xoá khổ giấy"
-												icon={<DeleteIcon />}
+												icon={<FiTrash2 />}
 												size="xs"
 												variant="ghost"
 												colorScheme="red"
@@ -1046,7 +1073,7 @@ const Edit: React.FC = () => {
 
 					{!isBuilderCompatible && (
 						<Flex bg="orange.50" color="orange.700" px={3} py={2} borderRadius="md" fontSize="sm" align="flex-start" gap={2}>
-							<WarningIcon mt="2px" />
+							<Box mt="2px" flexShrink={0}><FiAlertTriangle /></Box>
 							<span>Chế độ trực quan hiện chỉ hỗ trợ mẫu hóa đơn (laundry_invoice) — mẫu này chỉ xem trước được.</span>
 						</Flex>
 					)}
@@ -1205,6 +1232,20 @@ const Edit: React.FC = () => {
 					</ModalFooter>
 				</ModalContent>
 			</Modal>
+
+			<ConfirmModal
+				isOpen={!!confirmState}
+				onClose={() => setConfirmState(null)}
+				onConfirm={() => {
+					const action = confirmState?.action;
+					setConfirmState(null);
+					void action?.();
+				}}
+				title={confirmState?.title}
+				bodyText={confirmState?.body}
+				type={confirmState?.type ?? 'confirm'}
+				confirmText={confirmState?.confirmText}
+			/>
 		</Box>
 	);
 };

@@ -11,23 +11,19 @@ import {
   ButtonGroup,
   Flex,
   IconButton,
+  Badge,
   Select,
-  Spinner,
-  Table,
-  TableContainer,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
+  Text,
   useToast,
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 import type { CompanyDto } from "../../api/companies";
 import { deleteCompany, getCompanies } from "../../api/companies";
-import { ChevronLeftIcon, ChevronRightIcon, AddIcon } from "@chakra-ui/icons";
+import { FiChevronLeft, FiChevronRight, FiPlus } from 'react-icons/fi';
 import CompanyEditModal from "../../components/CompanyEditModal";
 import PageHeader from "../../components/ui/PageHeader";
+import DataTable from "../../components/ui/DataTable";
+import EmptyState from "../../components/ui/EmptyState";
 import { ProtectedButton } from "../../components/ProtectedButton";
 import { useAuth } from "../../hooks/useAuth";
 import { Permissions } from "../../constants/permissions";
@@ -139,7 +135,7 @@ const CompaniesList: React.FC = () => {
         actions={
           <ProtectedButton
             permission={Permissions.Companies_Create}
-            leftIcon={<AddIcon />}
+            leftIcon={<FiPlus />}
             colorScheme="blue"
             onClick={() => navigate('/admin/companies/new')}
           >
@@ -150,83 +146,41 @@ const CompaniesList: React.FC = () => {
 
       <div className="flex-1 w-full overflow-hidden flex flex-col">
         <div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden">
-          <TableContainer 
-                flex="1"
-                minH="0"
-                overflowY="auto" 
-                overflowX="auto"
-                border="1px solid"
-                borderColor="gray.200"
-                borderRadius="md"
-              >
-                <Table size="sm">
-                  <Thead position="sticky" top={0} zIndex={10} bg="gray.100">
-                    <Tr>
-                      <Th bg="gray.100">Tên công ty</Th>
-                      <Th bg="gray.100">Chủ sở hữu</Th>
-                      <Th bg="gray.100">Điện thoại</Th>
-                      <Th isNumeric bg="gray.100">Hoạt động</Th>
-                      <Th bg="gray.100">Ngày bắt đầu</Th>
-                      <Th bg="gray.100">Khóa kỳ</Th>
-                      <Th bg="gray.100">Hành động</Th>
-                    </Tr>
-                  </Thead>
-                  <Tbody>
-                    {loading && items.length === 0 ? (
-                      <Tr>
-                        <Td colSpan={7} textAlign="center" py={8}>
-                          <Spinner />
-                        </Td>
-                      </Tr>
-                    ) : items.length === 0 ? (
-                      <Tr>
-                        <Td colSpan={7} textAlign="center" py={8}>
-                          Không có dữ liệu
-                        </Td>
-                      </Tr>
-                    ) : (
-                      items.map((c) => (
-                      <Tr key={c.id}>
-                        <Td>{c.companyName}</Td>
-                        <Td>{c.ownerName}</Td>
-                        <Td>{c.phone}</Td>
-                        <Td isNumeric>{c.active ? "✔️" : "❌"}</Td>
-                        <Td>
-                          {new Date(c.subscriptionStartDate).toLocaleDateString()}
-                        </Td>
-                        <Td>
-                          {c.periodLockDate
-                            ? new Date(c.periodLockDate).toLocaleDateString()
-                            : "-"}
-                        </Td>
-                        <Td>
-                          <ButtonGroup size="sm" variant="outline">
-                            {hasPermission(Permissions.Companies_Update) && (
-                              <Button
-                                colorScheme="blue"
-                                onClick={() => setEditingId(c.id)}
-                                _focus={{ boxShadow: 'none', outline: 'none' }}
-                              >
-                                Sửa
-                              </Button>
-                            )}
-                            {hasPermission(Permissions.Companies_Delete) && (
-                              <Button
-                                colorScheme="red"
-                                onClick={() => setDeletingId(c.id)}
-                                _focus={{ boxShadow: 'none', outline: 'none' }}
-                              >
-                                Xóa
-                              </Button>
-                            )}
-                          </ButtonGroup>
-                        </Td>
-                      </Tr>
-                    ))
-                    )}
-                  </Tbody>
-                </Table>
-              </TableContainer>
+              <DataTable
+                items={items}
+                rowKey={(c) => c.id}
+                loading={loading}
+                skeletonRows={6}
+                columns={[
+                  { key: 'name', header: 'Tên công ty', render: (c) => <Text fontSize="sm" fontWeight={500}>{c.companyName}</Text> },
+                  { key: 'owner', header: 'Chủ sở hữu', render: (c) => <Text fontSize="sm">{c.ownerName}</Text> },
+                  { key: 'phone', header: 'Điện thoại', render: (c) => <Text fontSize="sm" color="gray.600">{c.phone}</Text> },
+                  { key: 'active', header: 'Hoạt động', render: (c) => <Badge colorScheme={c.active ? 'green' : 'gray'}>{c.active ? 'Đang hoạt động' : 'Ngừng'}</Badge> },
+                  { key: 'start', header: 'Ngày bắt đầu', render: (c) => <Text fontSize="sm" color="gray.600" whiteSpace="nowrap">{new Date(c.subscriptionStartDate).toLocaleDateString()}</Text> },
+                  { key: 'lock', header: 'Khóa kỳ', render: (c) => <Text fontSize="sm" color="gray.600">{c.periodLockDate ? new Date(c.periodLockDate).toLocaleDateString() : '—'}</Text> },
+                  {
+                    key: 'actions',
+                    header: 'Hành động',
+                    isActions: true,
+                    render: (c) => (
+                      <ButtonGroup size="sm" variant="outline">
+                        {hasPermission(Permissions.Companies_Update) && (
+                          <Button colorScheme="blue" onClick={() => setEditingId(c.id)}>
+                            Sửa
+                          </Button>
+                        )}
+                        {hasPermission(Permissions.Companies_Delete) && (
+                          <Button colorScheme="red" onClick={() => setDeletingId(c.id)}>
+                            Xóa
+                          </Button>
+                        )}
+                      </ButtonGroup>
+                    ),
+                  },
+                ]}
+                empty={<EmptyState title="Không có dữ liệu" description="Chưa có cửa hàng nào trên hệ thống." />}
+              />
+
 
               <Flex justify="space-between" mt={4} mb={2} px={2} align="center" flexWrap="wrap" gap={4} flexShrink={0}>
                 <Flex align="center" gap={2}>
@@ -256,14 +210,14 @@ const CompaniesList: React.FC = () => {
                     isDisabled={!canPrev || currentPage === 1}
                     size="sm"
                     variant="outline"
-                    leftIcon={<ChevronLeftIcon />}
+                    leftIcon={<FiChevronLeft />}
                     _focus={{ boxShadow: 'none', outline: 'none' }}
                   >
                     Đầu
                   </Button>
                   <IconButton
                     aria-label="Trang trước"
-                    icon={<ChevronLeftIcon />}
+                    icon={<FiChevronLeft />}
                     onClick={() => goToPage(currentPage - 1)}
                     isDisabled={!canPrev}
                     size="sm"
@@ -300,7 +254,7 @@ const CompaniesList: React.FC = () => {
 
                   <IconButton
                     aria-label="Trang sau"
-                    icon={<ChevronRightIcon />}
+                    icon={<FiChevronRight />}
                     onClick={() => goToPage(currentPage + 1)}
                     isDisabled={!canNext}
                     size="sm"
@@ -312,7 +266,7 @@ const CompaniesList: React.FC = () => {
                     isDisabled={!canNext || currentPage === totalPages}
                     size="sm"
                     variant="outline"
-                    rightIcon={<ChevronRightIcon />}
+                    rightIcon={<FiChevronRight />}
                     _focus={{ boxShadow: 'none', outline: 'none' }}
                   >
                     Cuối

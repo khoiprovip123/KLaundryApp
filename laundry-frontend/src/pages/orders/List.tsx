@@ -22,19 +22,12 @@ import {
 	Tab,
 	TabList,
 	Tabs,
-	Table,
-	TableContainer,
-	Tbody,
-	Td,
 	Text,
 	Textarea,
-	Th,
-	Thead,
-	Tr,
 	useDisclosure,
 	VStack,
 } from '@chakra-ui/react';
-import { AddIcon } from '@chakra-ui/icons';
+import { FiPlus } from 'react-icons/fi';
 import { FiFileText, FiInbox, FiTrash2 } from 'react-icons/fi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getOrders, deleteOrder } from '../../api/orders';
@@ -51,6 +44,7 @@ import DateRangePicker from '../../components/DateRangePicker';
 import PageHeader from '../../components/ui/PageHeader';
 import Pagination from '../../components/ui/Pagination';
 import EmptyState from '../../components/ui/EmptyState';
+import DataTable from '../../components/ui/DataTable';
 import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
 import { useToast } from '../../hooks/useToast';
 import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
@@ -262,7 +256,7 @@ const OrdersList: React.FC = () => {
 						>
 							Xuất Excel
 						</Button>
-						<Button leftIcon={<AddIcon />} colorScheme="blue" onClick={() => navigate('/app/orders/new')}>
+						<Button leftIcon={<FiPlus />} colorScheme="blue" onClick={() => navigate('/app/orders/new')}>
 							Tạo đơn hàng
 						</Button>
 					</>
@@ -352,145 +346,166 @@ const OrdersList: React.FC = () => {
 					</Box>
 				</Box>
 
-				{/* Table — laptop and up */}
-				<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
-					<TableContainer>
-						<Table size="sm">
-							<Thead position="sticky" top={0} zIndex={10}>
-								<Tr>
-									<Th>Mã đơn</Th>
-									<Th>Khách hàng</Th>
-									<Th>SĐT</Th>
-									<Th isNumeric>Tổng tiền</Th>
-									<Th isNumeric>Đã trả</Th>
-									<Th isNumeric>Còn lại</Th>
-									<Th>Trạng thái</Th>
-									<Th>Thanh toán</Th>
-									<Th>Ngày tạo</Th>
-									<Th>Thao tác</Th>
-								</Tr>
-							</Thead>
-							<Tbody>
-								{items.map((order) => (
-									<Tr key={order.id} cursor="pointer" onClick={() => navigate(`/app/orders/${order.id}`)}>
-										<Td>
-											<Button
-												variant="link"
-												colorScheme="blue"
-												fontWeight={600}
-												fontSize="sm"
-												onClick={(e) => {
-													e.stopPropagation();
-													navigate(`/app/orders/${order.id}`);
-												}}
-											>
-												{order.code}
-											</Button>
-										</Td>
-										<Td fontSize="sm">{order.partnerName}</Td>
-										<Td fontSize="sm" color="gray.600">
-											{order.partnerPhone || '—'}
-										</Td>
-										<Td isNumeric fontWeight={600} fontSize="sm" className="tabular-nums">
-											{formatCurrency(order.totalAmount)}
-										</Td>
-										<Td isNumeric fontSize="sm" color="gray.600" className="tabular-nums">
-											{formatCurrency(order.paidAmount)}
-										</Td>
-										<Td
-											isNumeric
-											fontWeight={600}
-											fontSize="sm"
-											className="tabular-nums"
-											color={order.remainingAmount > 0 ? 'red.600' : 'green.600'}
+				<DataTable
+					items={items}
+					rowKey={(o) => o.id}
+					loading={loading}
+					onRowClick={(o) => navigate(`/app/orders/${o.id}`)}
+					columns={[
+						{
+							key: 'code',
+							header: 'Mã đơn',
+							render: (o) => (
+								<Button
+									variant="link"
+									colorScheme="blue"
+									fontWeight={600}
+									fontSize="sm"
+									onClick={(e) => {
+										e.stopPropagation();
+										navigate(`/app/orders/${o.id}`);
+									}}
+								>
+									{o.code}
+								</Button>
+							),
+						},
+						{
+							key: 'customer',
+							header: 'Khách hàng',
+							render: (o) => (
+								<Box fontSize="sm">{o.partnerName}</Box>
+							),
+						},
+						{
+							key: 'phone',
+							header: 'SĐT',
+							render: (o) => (
+								<Box fontSize="sm" color="gray.600">
+									{o.partnerPhone || '—'}
+								</Box>
+							),
+						},
+						{
+							key: 'total',
+							header: 'Tổng tiền',
+							isNumeric: true,
+							render: (o) => (
+								<Text fontWeight={600} fontSize="sm" className="tabular-nums">
+									{formatCurrency(o.totalAmount)}
+								</Text>
+							),
+						},
+						{
+							key: 'paid',
+							header: 'Đã trả',
+							isNumeric: true,
+							render: (o) => (
+								<Box fontSize="sm" color="gray.600" className="tabular-nums">
+									{formatCurrency(o.paidAmount)}
+								</Box>
+							),
+						},
+						{
+							key: 'remaining',
+							header: 'Còn lại',
+							isNumeric: true,
+							render: (o) => (
+								<Box
+									fontWeight={600}
+									fontSize="sm"
+									className="tabular-nums"
+									color={o.remainingAmount > 0 ? 'red.600' : 'green.600'}
+								>
+									{formatCurrency(o.remainingAmount)}
+								</Box>
+							),
+						},
+						{
+							key: 'status',
+							header: 'Trạng thái',
+							render: (o) => <OrderStatusBadge status={o.status} />,
+						},
+						{
+							key: 'payment',
+							header: 'Thanh toán',
+							render: (o) => (
+								<Badge colorScheme={paymentStatusBadge(o).scheme} fontSize="xs">
+									{paymentStatusBadge(o).label}
+								</Badge>
+							),
+						},
+						{
+							key: 'created',
+							header: 'Ngày tạo',
+							render: (o) => (
+								<Box fontSize="sm" color="gray.600" whiteSpace="nowrap">
+									{formatDate(o.dateCreated)}
+								</Box>
+							),
+						},
+						{
+							key: 'actions',
+							header: 'Thao tác',
+							isActions: true,
+							render: (o) => (
+								<ButtonGroup size="sm" variant="ghost" spacing={1}>
+									<IconButton
+										aria-label="Xem đơn hàng"
+										title="Xem đơn hàng"
+										icon={<FiFileText />}
+										colorScheme="blue"
+										variant="ghost"
+										size="sm"
+										onClick={() => navigate(`/app/orders/${o.id}`)}
+									/>
+									{o.remainingAmount > 0 && (
+										<Button
+											colorScheme="green"
+											variant="ghost"
+											size="sm"
+											onClick={() => handleOpenPaymentDrawer(o)}
 										>
-											{formatCurrency(order.remainingAmount)}
-										</Td>
-										<Td>
-											<OrderStatusBadge status={order.status} />
-										</Td>
-										<Td>
-											<Badge colorScheme={paymentStatusBadge(order).scheme} fontSize="xs">
-												{paymentStatusBadge(order).label}
-											</Badge>
-										</Td>
-										<Td fontSize="sm" color="gray.600" whiteSpace="nowrap">
-											{formatDate(order.dateCreated)}
-										</Td>
-										<Td onClick={(e) => e.stopPropagation()}>
-											<ButtonGroup size="sm" variant="ghost" spacing={1}>
-												<IconButton
-													aria-label="Xem đơn hàng"
-													title="Xem đơn hàng"
-													icon={<FiFileText />}
-													colorScheme="blue"
-													variant="ghost"
-													size="sm"
-													onClick={() => navigate(`/app/orders/${order.id}`)}
-												/>
-												{order.remainingAmount > 0 && (
-													<Button
-														colorScheme="green"
-														variant="ghost"
-														size="sm"
-														onClick={() => handleOpenPaymentDrawer(order)}
-													>
-														Thanh toán
-													</Button>
-												)}
-												<IconButton
-													aria-label="Xóa đơn hàng"
-													title={isOrderPaid(order) ? 'Không thể xóa đơn hàng đã thanh toán' : 'Xóa đơn hàng'}
-													icon={<FiTrash2 />}
-													colorScheme="red"
-													variant="ghost"
-													size="sm"
-													isDisabled={isOrderPaid(order)}
-													onClick={() => handleDelete(order)}
-												/>
-											</ButtonGroup>
-										</Td>
-									</Tr>
-								))}
-							</Tbody>
-						</Table>
-					</TableContainer>
-				</Box>
-
-				{/* Cards — phone/tablet */}
-				<Box display={{ base: 'block', md: 'none' }} flex="1" overflowY="auto">
-					{items.map((order) => (
-						<Box
-							key={order.id}
-							px={4}
-							py={3}
-							borderBottom="1px solid"
-							borderColor="gray.100"
-							_active={{ bg: 'gray.50' }}
-							cursor="pointer"
-							onClick={() => navigate(`/app/orders/${order.id}`)}
-						>
+											Thanh toán
+										</Button>
+									)}
+									<IconButton
+										aria-label="Xóa đơn hàng"
+										title={isOrderPaid(o) ? 'Không thể xóa đơn hàng đã thanh toán' : 'Xóa đơn hàng'}
+										icon={<FiTrash2 />}
+										colorScheme="red"
+										variant="ghost"
+										size="sm"
+										isDisabled={isOrderPaid(o)}
+										onClick={() => handleDelete(o)}
+									/>
+								</ButtonGroup>
+							),
+						},
+					]}
+					renderMobileCard={(o) => (
+						<>
 							<Flex justify="space-between" align="center" mb={1}>
 								<Text fontSize="sm" fontWeight={700} color="gray.900">
-									{order.code}
+									{o.code}
 								</Text>
-								<OrderStatusBadge status={order.status} />
+								<OrderStatusBadge status={o.status} />
 							</Flex>
 							<Text fontSize="sm" color="gray.700" mb={0.5}>
-								{order.partnerName}
+								{o.partnerName}
 							</Text>
 							<Text fontSize="xs" color="gray.400">
-								{formatDate(order.dateCreated)}
+								{formatDate(o.dateCreated)}
 							</Text>
 							<Flex justify="space-between" align="baseline" mt={2} gap={3}>
 								<Text fontSize="sm" fontWeight={600} color="gray.900" className="tabular-nums">
-									{formatCurrency(order.totalAmount)}
+									{formatCurrency(o.totalAmount)}
 								</Text>
-								<Text fontSize="xs" className="tabular-nums" color={order.remainingAmount > 0 ? 'red.600' : 'green.600'} fontWeight={600}>
-									{order.remainingAmount > 0 ? `Còn ${formatCurrency(order.remainingAmount)}` : 'Đã trả đủ'}
+								<Text fontSize="xs" className="tabular-nums" color={o.remainingAmount > 0 ? 'red.600' : 'green.600'} fontWeight={600}>
+									{o.remainingAmount > 0 ? `Còn ${formatCurrency(o.remainingAmount)}` : 'Đã trả đủ'}
 								</Text>
 							</Flex>
-							{order.remainingAmount > 0 && (
+							{o.remainingAmount > 0 && (
 								<Button
 									mt={2}
 									size="sm"
@@ -499,24 +514,15 @@ const OrdersList: React.FC = () => {
 									w="100%"
 									onClick={(e) => {
 										e.stopPropagation();
-										handleOpenPaymentDrawer(order);
+										handleOpenPaymentDrawer(o);
 									}}
 								>
 									Thanh toán nhanh
 								</Button>
 							)}
-						</Box>
-					))}
-				</Box>
-
-				{loading ? (
-					<Flex justify="center" py={10}>
-						<Text fontSize="sm" color="gray.400">
-							Đang tải dữ liệu…
-						</Text>
-					</Flex>
-				) : (
-					items.length === 0 && (
+						</>
+					)}
+					empty={
 						<EmptyState
 							icon={<FiInbox />}
 							title="Chưa có đơn hàng nào"
@@ -526,13 +532,13 @@ const OrdersList: React.FC = () => {
 									: 'Bắt đầu bằng cách tạo đơn hàng mới.'
 							}
 							action={
-								<Button leftIcon={<AddIcon />} colorScheme="blue" size="sm" onClick={() => navigate('/app/orders/new')}>
+								<Button leftIcon={<FiPlus />} colorScheme="blue" size="sm" onClick={() => navigate('/app/orders/new')}>
 									Tạo đơn hàng
 								</Button>
 							}
 						/>
-					)
-				)}
+					}
+				/>
 
 				<Pagination
 					totalItems={totalItems}

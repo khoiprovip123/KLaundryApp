@@ -14,6 +14,7 @@ import {
 import { createCompany } from '../../api/companies';
 import type { CreateCompanyRequest } from '../../api/companies';
 import { useNavigate } from 'react-router-dom';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const CompanyCreate: React.FC = () => {
 	const [form, setForm] = useState<CreateCompanyRequest>({
@@ -54,7 +55,10 @@ const CompanyCreate: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<PageHeader title="Thêm công ty" />
+			<PageHeader
+				title="Thêm công ty"
+				breadcrumb={<Breadcrumb items={[{ label: 'Công ty', to: '/admin/companies' }, { label: 'Thêm' }]} />}
+			/>
 
 			<div className="flex-1 w-full overflow-auto">
 				<div className="bg-white w-full h-full rounded-lg border border-gray-200 flex flex-col overflow-hidden p-4">

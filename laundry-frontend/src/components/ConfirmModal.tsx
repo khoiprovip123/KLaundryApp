@@ -11,13 +11,7 @@ import {
 	Icon,
 	Box,
 } from '@chakra-ui/react';
-import {
-	WarningTwoIcon,
-	InfoIcon,
-	CheckCircleIcon,
-	QuestionOutlineIcon,
-	DeleteIcon,
-} from '@chakra-ui/icons';
+import { FiAlertTriangle, FiCheckCircle, FiHelpCircle, FiInfo, FiTrash2 } from 'react-icons/fi';
 
 export type ConfirmModalType = 'info' | 'success' | 'warning' | 'error' | 'delete' | 'confirm';
 
@@ -48,7 +42,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 		switch (type) {
 			case 'delete':
 				return {
-					icon: DeleteIcon,
+					icon: FiTrash2,
 					color: 'red.500',
 					bgIcon: 'red.100',
 					buttonColor: 'red',
@@ -57,7 +51,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 				};
 			case 'error':
 				return {
-					icon: WarningTwoIcon,
+					icon: FiAlertTriangle,
 					color: 'red.500',
 					bgIcon: 'red.100',
 					buttonColor: 'red',
@@ -66,7 +60,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 				};
 			case 'warning':
 				return {
-					icon: WarningTwoIcon,
+					icon: FiAlertTriangle,
 					color: 'orange.500',
 					bgIcon: 'orange.100',
 					buttonColor: 'orange',
@@ -75,7 +69,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 				};
 			case 'success':
 				return {
-					icon: CheckCircleIcon,
+					icon: FiCheckCircle,
 					color: 'green.500',
 					bgIcon: 'green.100',
 					buttonColor: 'green',
@@ -84,7 +78,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 				};
 			case 'info':
 				return {
-					icon: InfoIcon,
+					icon: FiInfo,
 					color: 'blue.500',
 					bgIcon: 'blue.100',
 					buttonColor: 'blue',
@@ -94,7 +88,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 			case 'confirm':
 			default:
 				return {
-					icon: QuestionOutlineIcon,
+					icon: FiHelpCircle,
 					color: 'blue.500',
 					bgIcon: 'blue.100',
 					buttonColor: 'blue',
