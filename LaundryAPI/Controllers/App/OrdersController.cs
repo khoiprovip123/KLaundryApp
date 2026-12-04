@@ -2,6 +2,7 @@ using Application.Orders.Commands;
 using Application.Orders.Queries;
 using Domain.Constants;
 using LaundryAPI.Attributes;
+using LaundryAPI.DTOs;
 using LaundryAPI.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,10 +44,15 @@ public class OrdersController : BaseApiController
 
         var res = await Mediator.Send(new GetOrderByIdQuery { Id = id });
 
-        // Verify order belongs to user's company
-        if (res.CompanyId != companyId.Value)
+        // 404 cho cả "không tồn tại" và "khác company": global query filter đã loại đơn
+        // của company khác nên query trả null cho cả hai, không lộ đơn hàng có tồn tại.
+        // Lỗi hệ thống (DB...) vẫn exception → 500 qua GlobalExceptionFilter.
+        if (res == null)
         {
-            return Forbid("Access denied: Order not in your company");
+            return NotFound(new ErrorResponse
+            {
+                Error = new ErrorInfo { Code = "ORDER_NOT_FOUND", Message = "Đơn hàng không tồn tại." }
+            });
         }
 
         return Ok(res);

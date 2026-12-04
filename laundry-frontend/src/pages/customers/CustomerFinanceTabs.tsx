@@ -150,9 +150,18 @@ export const DebtTab: React.FC<{ partnerId: string }> = ({ partnerId }) => {
 				) : (
 					<VStack align="stretch" spacing={1}>
 						{payments.map((p) => (
-							<Flex key={p.id} justify="space-between" fontSize="sm" _hover={{ bg: 'gray.50' }} px={2} py={1}>
+							<Flex
+								key={p.id}
+								justify="space-between"
+								fontSize="sm"
+								_hover={{ bg: 'gray.50' }}
+								px={2}
+								py={1}
+								opacity={p.status === 'cancelled' ? 0.5 : 1}
+							>
 								<Text color="gray.600">
 									{formatDate(p.paymentDate)} · {p.paymentCode} · {getPaymentMethodLabel(p.paymentMethod)}
+									{p.status === 'cancelled' ? ' · Đã hủy' : ''}
 									{p.note ? ` · ${p.note}` : ''}
 								</Text>
 								<Text fontWeight={600} color="green.600" className="tabular-nums">+{formatCurrency(p.amount)}</Text>

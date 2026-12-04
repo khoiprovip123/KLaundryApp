@@ -12,11 +12,30 @@ namespace Application.Payments.Commands
     public class CreatePaymentCommand : IRequest<Guid>
     {
         public Guid OrderId { get; set; }
-        public Guid PartnerId { get; set; }
+
+        /// <summary>Tuỳ chọn. Không gửi → server lấy từ đơn. Gửi khác khách của đơn → bị chặn.</summary>
+        public Guid? PartnerId { get; set; }
         public decimal Amount { get; set; }
         public string PaymentMethod { get; set; } = string.Empty;
         public DateTime PaymentDate { get; set; }
         public string? Note { get; set; }
+
+        /// <summary>
+        /// Quyết định khách của phiếu thu: client gửi thì phải khớp khách của đơn,
+        /// không gửi thì lấy từ đơn (nguồn chuẩn cho công nợ theo khách).
+        /// Static để test được rule tiền không phụ thuộc handler/DI.
+        /// </summary>
+        public static Guid? ResolvePartnerId(Guid? requestPartnerId, Guid? orderPartnerId)
+        {
+            if (requestPartnerId.HasValue && orderPartnerId.HasValue
+                && requestPartnerId.Value != orderPartnerId.Value)
+            {
+                throw new UserFriendlyException(
+                    "Khách hàng thanh toán không khớp khách hàng của đơn hàng.", "PARTNER_MISMATCH");
+            }
+
+            return requestPartnerId ?? orderPartnerId;
+        }
     }
 
     public class CreatePaymentCommandHandler : IRequestHandler<CreatePaymentCommand, Guid>
@@ -49,9 +68,9 @@ namespace Application.Payments.Commands
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
 
-            // Validate Partner
-            var partner = await _partnerService.GetByIdAsync(request.PartnerId);
-            if (partner == null)
+            // Partner: ưu tiên nguồn từ đơn; client chỉ được gửi nếu khớp.
+            var partnerId = CreatePaymentCommand.ResolvePartnerId(request.PartnerId, order.PartnerId);
+            if (partnerId != null && await _partnerService.GetByIdAsync(partnerId.Value) == null)
                 throw new UserFriendlyException("Khách hàng không tồn tại.", "PARTNER_NOT_FOUND");
 
             // Validate số tiền thanh toán
@@ -75,14 +94,15 @@ namespace Application.Payments.Commands
             // Tạo mã thanh toán từ sequence
             var paymentCode = await _sequenceService.GetNextRefAsync("Payment", cancellationToken);
 
-            // Tạo Payment
+            // Tạo Payment. Client không gửi ngày (datetime default) → lấy giờ hiện tại,
+            // tránh ghi phiếu thu mồ côi ngày 0001-01-01 làm lệch báo cáo dòng tiền.
             var payment = new Payment
             {
                 PaymentCode = paymentCode,
                 Amount = request.Amount,
                 PaymentMethod = request.PaymentMethod,
-                PartnerId = request.PartnerId,
-                PaymentDate = request.PaymentDate,
+                PartnerId = partnerId,
+                PaymentDate = request.PaymentDate == default ? DateTime.UtcNow : request.PaymentDate,
                 Note = request.Note
             };
 

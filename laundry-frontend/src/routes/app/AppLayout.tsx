@@ -21,7 +21,7 @@ export const AppLayout = () => {
 			appNavConfig
 				// UserRoot = chủ cửa hàng → thấy toàn bộ menu trong cửa hàng của mình.
 				.filter((item) => !item.permission || role === 'SuperAdmin' || role === 'UserRoot' || permissions.includes(item.permission))
-				.map(({ label, path, icon }) => ({ label, path, icon })),
+				.map(({ label, path, icon, children }) => ({ label, path, icon, children })),
 		[role, permissions]
 	);
 

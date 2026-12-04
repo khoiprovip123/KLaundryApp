@@ -121,6 +121,7 @@ namespace Infrastucture.Queries
                 .Take(take)
                 .Select(p => new CashbookTransactionDto
                 {
+                    Id = p.Id,
                     SourceType = "payment", Direction = "in", Code = p.PaymentCode,
                     CategoryName = "Thu đơn hàng", Content = p.Note ?? "Thanh toán đơn",
                     PaymentMethod = p.PaymentMethod, Amount = p.Amount,
@@ -138,6 +139,7 @@ namespace Infrastucture.Queries
                 .Take(take)
                 .Select(r => new CashbookTransactionDto
                 {
+                    Id = r.Id,
                     SourceType = "refund", Direction = "out", Code = r.RefundCode,
                     CategoryName = "Hoàn tiền", Content = r.Reason ?? "Hoàn tiền",
                     PaymentMethod = r.PaymentMethod, Amount = r.Amount,
@@ -148,30 +150,34 @@ namespace Infrastucture.Queries
                 })
                 .ToListAsync(cancellationToken);
 
+            // Expense/OtherIncome giữ cả dòng đã hủy trong sổ (mờ + lý do) để đối soát;
+            // Dashboard phía dưới vẫn chỉ tính Active → tổng quỹ luôn nhất quán.
             var expenseRows = await _dbContext.Expenses.AsNoTracking()
-                .Where(e => e.Status == active && e.ExpenseDate >= from && e.ExpenseDate < to)
+                .Where(e => e.ExpenseDate >= from && e.ExpenseDate < to)
                 .OrderByDescending(e => e.ExpenseDate)
                 .Take(take)
                 .Select(e => new CashbookTransactionDto
                 {
+                    Id = e.Id,
                     SourceType = "expense", Direction = "out", Code = e.ExpenseCode,
                     CategoryName = e.Category.Name, Content = e.Note ?? e.Payee ?? "Khoản chi",
                     PaymentMethod = e.PaymentMethod, Amount = e.Amount,
-                    OccurredAt = e.ExpenseDate, Status = e.Status,
+                    OccurredAt = e.ExpenseDate, Status = e.Status, CancelReason = e.CancelReason,
                     CreatedByName = e.CreatedBy != null ? e.CreatedBy.UserName : null
                 })
                 .ToListAsync(cancellationToken);
 
             var incomeRows = await _dbContext.OtherIncomes.AsNoTracking()
-                .Where(i => i.Status == active && i.IncomeDate >= from && i.IncomeDate < to)
+                .Where(i => i.IncomeDate >= from && i.IncomeDate < to)
                 .OrderByDescending(i => i.IncomeDate)
                 .Take(take)
                 .Select(i => new CashbookTransactionDto
                 {
+                    Id = i.Id,
                     SourceType = "other_income", Direction = "in", Code = i.IncomeCode,
                     CategoryName = i.Category.Name, Content = i.Note ?? i.Source ?? "Thu khác",
                     PaymentMethod = i.PaymentMethod, Amount = i.Amount,
-                    OccurredAt = i.IncomeDate, Status = i.Status,
+                    OccurredAt = i.IncomeDate, Status = i.Status, CancelReason = i.CancelReason,
                     CreatedByName = i.CreatedBy != null ? i.CreatedBy.UserName : null
                 })
                 .ToListAsync(cancellationToken);
@@ -214,6 +220,25 @@ namespace Infrastucture.Queries
                     Id = c.Id, Kind = c.Kind, Name = c.Name, Active = c.Active, DateCreated = c.DateCreated
                 })
                 .ToListAsync(cancellationToken);
+
+            // Số giao dịch active tháng hiện tại theo danh mục — cho FE hiển thị "x giao dịch tháng này".
+            var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            var monthEnd = monthStart.AddMonths(1);
+            var expenseCounts = await _dbContext.Expenses.AsNoTracking()
+                .Where(e => e.Status == FinanceEntryStatus.Active && e.ExpenseDate >= monthStart && e.ExpenseDate < monthEnd)
+                .GroupBy(e => e.CategoryId)
+                .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.CategoryId, x => x.Count, cancellationToken);
+            var incomeCounts = await _dbContext.OtherIncomes.AsNoTracking()
+                .Where(i => i.Status == FinanceEntryStatus.Active && i.IncomeDate >= monthStart && i.IncomeDate < monthEnd)
+                .GroupBy(i => i.CategoryId)
+                .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.CategoryId, x => x.Count, cancellationToken);
+
+            foreach (var dto in items)
+                dto.UsageCount = dto.Kind == "expense"
+                    ? expenseCounts.GetValueOrDefault(dto.Id)
+                    : incomeCounts.GetValueOrDefault(dto.Id);
 
             return new PagedResult<FinanceCategoryDto>(items.Count, 0, items.Count) { Items = items };
         }

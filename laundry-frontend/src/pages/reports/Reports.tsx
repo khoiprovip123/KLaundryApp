@@ -17,17 +17,18 @@ import {
 	Thead,
 	Tr,
 } from '@chakra-ui/react';
-import { FiBarChart2, FiFileText, FiRefreshCw } from 'react-icons/fi';
+import { FiBarChart2, FiDollarSign, FiFileText, FiRefreshCw } from 'react-icons/fi';
 import {
 	Bar,
 	BarChart,
 	CartesianGrid,
+	Legend,
 	ResponsiveContainer,
 	Tooltip,
 	XAxis,
 	YAxis,
 } from 'recharts';
-import { getRevenueReport, type RevenueReportDto } from '../../api/reports';
+import { getCashflowReport, getRevenueReport, type DailyCashflowDto, type RevenueReportDto } from '../../api/reports';
 import { palette } from '../../constants/colors';
 import { exportRevenueToExcel } from '../../api/export';
 import DateRangePicker from '../../components/DateRangePicker';
@@ -63,6 +64,8 @@ const EMPTY_REPORT: RevenueReportDto = {
 
 const Reports: React.FC = () => {
 	const [report, setReport] = useState<RevenueReportDto | null>(null);
+	// null = chưa tải hoặc không có quyền Finance_View (biểu đồ thu/chi ẩn đi, không lỗi trang).
+	const [cashflow, setCashflow] = useState<DailyCashflowDto[] | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [dateFrom, setDateFrom] = useState(monthStart);
 	const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0]);
@@ -73,14 +76,18 @@ const Reports: React.FC = () => {
 
 		setLoading(true);
 		try {
-			const data = await getRevenueReport({
-				dateFrom,
-				dateTo,
-				includeByService: true,
-				includeByCustomer: true,
-				includeDailyDetails: true,
-			});
+			const [data, flow] = await Promise.all([
+				getRevenueReport({
+					dateFrom,
+					dateTo,
+					includeByService: true,
+					includeByCustomer: true,
+					includeDailyDetails: true,
+				}),
+				getCashflowReport({ dateFrom, dateTo }).catch(() => null),
+			]);
 			setReport(data ?? null);
+			setCashflow(flow);
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper; UI giữ layout + fallback.
 		} finally {
@@ -157,6 +164,9 @@ const Reports: React.FC = () => {
 					<SimpleGridStats
 						loaded={loaded}
 						revenue={data.totalRevenue}
+						netRevenue={data.totalNetRevenue}
+						discount={data.totalDiscount}
+						collected={data.totalCollected}
 						orders={data.totalOrders}
 						debt={data.totalDebt}
 						averageOrderValue={averageOrderValue}
@@ -192,17 +202,70 @@ const Reports: React.FC = () => {
 												tick={{ fill: palette.slate[400], fontSize: 12 }}
 											/>
 											<Tooltip
-												formatter={(value: number) => [formatCurrency(value), 'Doanh thu']}
+												formatter={(value: number) => [formatCurrency(value), 'Doanh thu (trước KM)']}
 												labelFormatter={(value) => new Date(value).toLocaleDateString('vi-VN')}
 												contentStyle={{ borderRadius: 8, borderColor: palette.slate[200], fontSize: 12 }}
 											/>
-											<Bar dataKey="revenue" fill={palette.blue[600]} name="Doanh thu" radius={[4, 4, 0, 0]} />
+											<Bar dataKey="revenue" fill={palette.blue[600]} name="Doanh thu (trước KM)" radius={[4, 4, 0, 0]} />
 										</BarChart>
 									</ResponsiveContainer>
 								</Box>
 							)}
 						</CardBody>
 					</Card>
+
+					{/* Thu/chi theo ngày — cột đôi so sánh thu vs chi */}
+					{cashflow !== null && (
+						<Card mb={4}>
+							<CardBody>
+								<Text fontWeight={600} color="gray.800" mb={4}>
+									Thu/chi theo ngày
+								</Text>
+								{cashflow.length === 0 ? (
+									<EmptyState icon={<FiBarChart2 />} title="Chưa có dữ liệu thu/chi trong khoảng thời gian này" />
+								) : (
+									<Box h={{ base: '240px', md: '300px' }}>
+										<ResponsiveContainer width="100%" height="100%">
+											<BarChart data={cashflow} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+												<CartesianGrid strokeDasharray="3 3" vertical={false} stroke={palette.slate[200]} />
+												<XAxis
+													dataKey="date"
+													tickFormatter={(value) =>
+														new Date(value).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
+													}
+													tickLine={false}
+													axisLine={false}
+													tick={{ fill: palette.slate[400], fontSize: 12 }}
+												/>
+												<YAxis
+													tickFormatter={formatCompactCurrency}
+													tickLine={false}
+													axisLine={false}
+													width={48}
+													tick={{ fill: palette.slate[400], fontSize: 12 }}
+												/>
+												<Tooltip
+													formatter={(value: number, name: string) => [
+														formatCurrency(value),
+														name === 'income' ? 'Thu' : 'Chi',
+													]}
+													labelFormatter={(value) => new Date(value).toLocaleDateString('vi-VN')}
+													contentStyle={{ borderRadius: 8, borderColor: palette.slate[200], fontSize: 12 }}
+												/>
+												<Legend
+													formatter={(value: string) => (value === 'income' ? 'Thu' : 'Chi')}
+													iconType="circle"
+													iconSize={8}
+												/>
+												<Bar dataKey="income" fill={palette.green[600]} name="income" radius={[4, 4, 0, 0]} />
+												<Bar dataKey="expense" fill={palette.red[500]} name="expense" radius={[4, 4, 0, 0]} />
+											</BarChart>
+										</ResponsiveContainer>
+									</Box>
+								)}
+							</CardBody>
+						</Card>
+					)}
 
 					<Grid templateColumns={{ base: '1fr', xl: 'repeat(2, 1fr)' }} gap={4}>
 						<GridItem>
@@ -219,7 +282,7 @@ const Reports: React.FC = () => {
 												<Thead>
 													<Tr>
 														<Th>Dịch vụ</Th>
-														<Th isNumeric>Doanh thu</Th>
+														<Th isNumeric>Doanh thu (trước KM)</Th>
 														<Th isNumeric>Số lượng</Th>
 														<Th isNumeric>Số đơn</Th>
 													</Tr>
@@ -261,7 +324,7 @@ const Reports: React.FC = () => {
 												<Thead position="sticky" top={0} zIndex={10}>
 													<Tr>
 														<Th>Khách hàng</Th>
-														<Th isNumeric>Doanh thu</Th>
+														<Th isNumeric>Doanh thu (trước KM)</Th>
 														<Th isNumeric>Đã trả</Th>
 														<Th isNumeric>Công nợ</Th>
 													</Tr>
@@ -302,15 +365,40 @@ const Reports: React.FC = () => {
 
 // KPI row extracted to keep the main render readable; it is a top-level component,
 // not redefined on every render.
+// Định nghĩa: revenue = gross (trước KM); netRevenue = gross - KM; collected = tiền đã thu của các đơn trong kỳ.
 const SimpleGridStats: React.FC<{
 	loaded: boolean;
 	revenue: number;
+	netRevenue?: number;
+	discount?: number;
+	collected?: number;
 	orders: number;
 	debt: number;
 	averageOrderValue: number;
-}> = ({ loaded, revenue, orders, debt, averageOrderValue }) => (
+}> = ({ loaded, revenue, netRevenue, discount, collected, orders, debt, averageOrderValue }) => (
 	<Grid templateColumns={{ base: '1fr', sm: 'repeat(2, 1fr)', xl: 'repeat(4, 1fr)' }} gap={4} mb={4}>
-		<StatCard label="Tổng doanh thu" value={loaded ? formatCurrency(revenue) : '—'} icon={FiBarChart2} color="blue.600" bg="blue.50" emphasis />
+		<StatCard label="Doanh thu (trước KM)" value={loaded ? formatCurrency(revenue) : '—'} icon={FiBarChart2} color="blue.600" bg="blue.50" emphasis />
+		<StatCard
+			label="Doanh thu sau KM"
+			value={loaded && netRevenue !== undefined ? formatCurrency(netRevenue) : '—'}
+			icon={FiBarChart2}
+			color="teal.600"
+			bg="teal.50"
+		/>
+		<StatCard
+			label="Giảm giá KM"
+			value={loaded && discount !== undefined ? formatCurrency(discount) : '—'}
+			icon={FiBarChart2}
+			color="purple.600"
+			bg="purple.50"
+		/>
+		<StatCard
+			label="Đã thu (đơn trong kỳ)"
+			value={loaded && collected !== undefined ? formatCurrency(collected) : '—'}
+			icon={FiDollarSign}
+			color="green.600"
+			bg="green.50"
+		/>
 		<StatCard label="Tổng đơn hàng" value={loaded ? orders : '—'} icon={FiFileText} color="green.600" bg="green.50" />
 		<StatCard
 			label="Tổng công nợ"

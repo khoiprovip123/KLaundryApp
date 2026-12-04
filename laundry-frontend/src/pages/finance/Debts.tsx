@@ -3,6 +3,7 @@ import { Box, Button, Card, Flex, Table, TableContainer, Tbody, Td, Text, Th, Th
 import { FiUsers } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
+import FinanceTabs from './FinanceTabs';
 import EmptyState from '../../components/ui/EmptyState';
 import Pagination from '../../components/ui/Pagination';
 import { getDebtors, type CustomerDebtDto } from '../../api/finance';
@@ -40,6 +41,7 @@ const Debts: React.FC = () => {
 		<Box w="100%" display="flex" flexDirection="column">
 			<PageHeader title="Công nợ khách hàng" description="Khách còn phải thu (đơn chưa trả đủ, sau giảm giá và hoàn tiền)" />
 
+			<FinanceTabs />
 			<Card overflow="hidden" display="flex" flexDirection="column" flex={{ md: '1' }} minH="0">
 				<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
 					<TableContainer>

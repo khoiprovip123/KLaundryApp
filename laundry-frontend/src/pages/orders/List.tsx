@@ -12,6 +12,7 @@ import {
 	DrawerHeader,
 	DrawerOverlay,
 	Flex,
+	Badge,
 	FormControl,
 	FormHelperText,
 	FormLabel,
@@ -70,7 +71,17 @@ const formatDate = (dateString: string) =>
 const isOrderPaid = (order: OrderDto) =>
 	order.paymentStatus === 'Paid' ||
 	order.paymentStatus === 'Đã thanh toán' ||
+	order.paymentStatus?.toLowerCase() === 'paid' ||
 	(order.remainingAmount <= 0 && order.totalAmount > 0);
+
+/** Nhãn + màu badge trạng thái thanh toán (dữ liệu cũ "Paid"/"Đã thanh toán" vẫn đọc được). */
+const paymentStatusBadge = (order: OrderDto): { label: string; scheme: string } => {
+	const s = (order.paymentStatus ?? '').toLowerCase();
+	if (s === 'paid' || order.paymentStatus === 'Đã thanh toán') return { label: 'Đã thanh toán', scheme: 'green' };
+	if (s === 'partially_paid' || order.paymentStatus === 'Thanh toán một phần')
+		return { label: 'Thanh toán một phần', scheme: 'orange' };
+	return { label: 'Chưa thanh toán', scheme: 'gray' };
+};
 
 const OrdersList: React.FC = () => {
 	const [searchParams] = useSearchParams();
@@ -354,6 +365,7 @@ const OrdersList: React.FC = () => {
 									<Th isNumeric>Đã trả</Th>
 									<Th isNumeric>Còn lại</Th>
 									<Th>Trạng thái</Th>
+									<Th>Thanh toán</Th>
 									<Th>Ngày tạo</Th>
 									<Th>Thao tác</Th>
 								</Tr>
@@ -396,6 +408,11 @@ const OrdersList: React.FC = () => {
 										</Td>
 										<Td>
 											<OrderStatusBadge status={order.status} />
+										</Td>
+										<Td>
+											<Badge colorScheme={paymentStatusBadge(order).scheme} fontSize="xs">
+												{paymentStatusBadge(order).label}
+											</Badge>
 										</Td>
 										<Td fontSize="sm" color="gray.600" whiteSpace="nowrap">
 											{formatDate(order.dateCreated)}

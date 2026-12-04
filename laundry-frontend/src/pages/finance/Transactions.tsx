@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Badge, Box, Button, Card, Flex, HStack, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr } from '@chakra-ui/react';
+import { AddIcon } from '@chakra-ui/icons';
 import { FiInbox } from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
 import SearchInput from '../../components/SearchInput';
 import PageHeader from '../../components/ui/PageHeader';
+import { ProtectedButton } from '../../components/ProtectedButton';
+import { Permissions } from '../../constants/permissions';
+import FinanceTabs from './FinanceTabs';
 import Pagination from '../../components/ui/Pagination';
 import EmptyState from '../../components/ui/EmptyState';
 import { getCashbookTransactions, type CashbookTransactionDto } from '../../api/finance';
@@ -28,6 +33,7 @@ const SOURCE_FILTERS = [
 ];
 
 const Transactions: React.FC = () => {
+	const navigate = useNavigate();
 	const [items, setItems] = useState<CashbookTransactionDto[]>([]);
 	const [totalItems, setTotalItems] = useState(0);
 	const [offset, setOffset] = useState(0);
@@ -61,8 +67,22 @@ const Transactions: React.FC = () => {
 
 	return (
 		<Box w="100%" display="flex" flexDirection="column">
-			<PageHeader title="Giao dịch thu/chi" description="Sổ giao dịch hợp nhất: thu từ đơn, thu khác, chi, hoàn tiền" />
+			<PageHeader
+				title="Giao dịch thu/chi"
+				description="Sổ giao dịch hợp nhất: thu từ đơn, thu khác, chi, hoàn tiền"
+				actions={
+					<HStack spacing={2}>
+						<ProtectedButton permission={Permissions.Finance_Income_Create} leftIcon={<AddIcon />} colorScheme="teal" onClick={() => navigate('/app/finance/incomes?new=1')}>
+							Tạo phiếu thu
+						</ProtectedButton>
+						<ProtectedButton permission={Permissions.Finance_Expense_Create} leftIcon={<AddIcon />} colorScheme="orange" onClick={() => navigate('/app/finance/expenses?new=1')}>
+							Tạo phiếu chi
+						</ProtectedButton>
+					</HStack>
+				}
+			/>
 
+			<FinanceTabs />
 			<Card overflow="hidden" display="flex" flexDirection="column" flex={{ md: '1' }} minH="0">
 				<Box px={{ base: 4, md: 5 }} py={4}>
 					<Flex direction={{ base: 'column', md: 'row' }} gap={3}>
@@ -112,38 +132,53 @@ const Transactions: React.FC = () => {
 								</Tr>
 							</Thead>
 							<Tbody>
-								{items.map((t) => (
-									<Tr key={`${t.sourceType}-${t.id}`}>
-										<Td fontSize="sm" color="gray.500" whiteSpace="nowrap">
-											{formatDate(t.occurredAt)}
-										</Td>
-										<Td fontSize="sm" fontWeight={600}>
-											{t.code}
-										</Td>
-										<Td>
+						{items.map((t) => {
+							const cancelled = t.status === 'cancelled';
+							return (
+								<Tr key={`${t.sourceType}-${t.id}`} opacity={cancelled ? 0.5 : 1}>
+									<Td fontSize="sm" color="gray.500" whiteSpace="nowrap">
+										{formatDate(t.occurredAt)}
+									</Td>
+									<Td fontSize="sm" fontWeight={600}>
+										{t.code}
+									</Td>
+									<Td>
+										{cancelled ? (
+											<Badge colorScheme="red">Đã hủy</Badge>
+										) : (
 											<Badge colorScheme={t.sourceType === 'payment' ? 'green' : t.sourceType === 'expense' ? 'orange' : t.sourceType === 'refund' ? 'red' : 'teal'}>
 												{SOURCE_LABELS[t.sourceType] ?? t.sourceType}
 											</Badge>
-										</Td>
-										<Td fontSize="sm" maxW="260px">
-											<Text fontWeight={500}>{t.categoryName}</Text>
-											<Text color="gray.500" noOfLines={1}>
-												{t.content}
-											</Text>
-										</Td>
-										<Td fontSize="sm" color="gray.500">
-											{t.orderCode ? `Đơn ${t.orderCode}` : t.partnerName || '—'}
-										</Td>
-										<Td fontSize="sm">{getPaymentMethodLabel(t.paymentMethod)}</Td>
-										<Td isNumeric fontSize="sm" fontWeight={700} color={t.direction === 'in' ? 'green.600' : 'red.500'} className="tabular-nums">
-											{t.direction === 'in' ? '+' : '−'}
-											{formatCurrency(t.amount)}
-										</Td>
-										<Td fontSize="sm" color="gray.500">
-											{t.createdByName || '—'}
-										</Td>
-									</Tr>
-								))}
+										)}
+									</Td>
+									<Td fontSize="sm" maxW="260px">
+										<Text fontWeight={500}>{t.categoryName}</Text>
+										<Text color="gray.500" noOfLines={1} textDecoration={cancelled ? 'line-through' : undefined}>
+											{t.content}
+											{cancelled && t.cancelReason ? ` — lý do: ${t.cancelReason}` : ''}
+										</Text>
+									</Td>
+									<Td fontSize="sm" color="gray.500">
+										{t.orderCode ? `Đơn ${t.orderCode}` : t.partnerName || '—'}
+									</Td>
+									<Td fontSize="sm">{getPaymentMethodLabel(t.paymentMethod)}</Td>
+									<Td
+										isNumeric
+										fontSize="sm"
+										fontWeight={700}
+										color={cancelled ? 'gray.400' : t.direction === 'in' ? 'green.600' : 'red.500'}
+										className="tabular-nums"
+										textDecoration={cancelled ? 'line-through' : undefined}
+									>
+										{t.direction === 'in' ? '+' : '−'}
+										{formatCurrency(t.amount)}
+									</Td>
+									<Td fontSize="sm" color="gray.500">
+										{t.createdByName || '—'}
+									</Td>
+								</Tr>
+							);
+						})}
 							</Tbody>
 						</Table>
 					</TableContainer>
@@ -151,25 +186,40 @@ const Transactions: React.FC = () => {
 
 				{/* Cards — mobile */}
 				<Box display={{ base: 'block', md: 'none' }} flex="1" overflowY="auto">
-					{items.map((t) => (
-						<Box key={`${t.sourceType}-${t.id}`} px={4} py={3} borderBottom="1px solid" borderColor="gray.100">
-							<Flex justify="space-between" align="flex-start">
-								<Box minW={0}>
-									<Text fontSize="sm" fontWeight={700} noOfLines={1}>
-										{t.categoryName} — {t.code}
+					{items.map((t) => {
+						const cancelled = t.status === 'cancelled';
+						return (
+							<Box key={`${t.sourceType}-${t.id}`} px={4} py={3} borderBottom="1px solid" borderColor="gray.100" opacity={cancelled ? 0.5 : 1}>
+								<Flex justify="space-between" align="flex-start">
+									<Box minW={0}>
+										<Text fontSize="sm" fontWeight={700} noOfLines={1} textDecoration={cancelled ? 'line-through' : undefined}>
+											{t.categoryName} — {t.code}
+										</Text>
+										<Text fontSize="xs" color="gray.400">
+											{formatDate(t.occurredAt)} · {getPaymentMethodLabel(t.paymentMethod)}
+											{t.orderCode ? ` · Đơn ${t.orderCode}` : ''}
+										</Text>
+										{cancelled && t.cancelReason && (
+											<Text fontSize="xs" color="red.400" noOfLines={1}>
+												Lý do hủy: {t.cancelReason}
+											</Text>
+										)}
+									</Box>
+									<Text
+										fontSize="sm"
+										fontWeight={700}
+										color={cancelled ? 'gray.400' : t.direction === 'in' ? 'green.600' : 'red.500'}
+										className="tabular-nums"
+										whiteSpace="nowrap"
+										textDecoration={cancelled ? 'line-through' : undefined}
+									>
+										{t.direction === 'in' ? '+' : '−'}
+										{formatCurrency(t.amount)}
 									</Text>
-									<Text fontSize="xs" color="gray.400">
-										{formatDate(t.occurredAt)} · {getPaymentMethodLabel(t.paymentMethod)}
-										{t.orderCode ? ` · Đơn ${t.orderCode}` : ''}
-									</Text>
-								</Box>
-								<Text fontSize="sm" fontWeight={700} color={t.direction === 'in' ? 'green.600' : 'red.500'} className="tabular-nums" whiteSpace="nowrap">
-									{t.direction === 'in' ? '+' : '−'}
-									{formatCurrency(t.amount)}
-								</Text>
-							</Flex>
-						</Box>
-					))}
+								</Flex>
+							</Box>
+						);
+					})}
 				</Box>
 
 				{loading ? (

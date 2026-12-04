@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Application.DTOs;
 using Application.Payments.Abstractions;
+using Domain.Constants;
 using Domain.Entity;
 using Infrastucture.Data;
 using Microsoft.EntityFrameworkCore;
@@ -83,6 +84,7 @@ namespace Infrastucture.Queries
                     PaymentDate = p.PaymentDate,
                     Note = p.Note,
                     PaymentCode = p.PaymentCode ?? string.Empty,
+                    Status = p.Status ?? FinanceEntryStatus.Active,
                     DateCreated = p.DateCreated,
                     DateUpdated = p.LastUpdated,
                     OrderId = p.PaymentOrders.Select(po => (Guid?)po.OrderId).FirstOrDefault(),
@@ -118,6 +120,7 @@ namespace Infrastucture.Queries
                     PaymentDate = p.PaymentDate,
                     Note = p.Note,
                     PaymentCode = p.PaymentCode ?? string.Empty,
+                    Status = p.Status ?? FinanceEntryStatus.Active,
                     DateCreated = p.DateCreated,
                     DateUpdated = p.LastUpdated,
                 })
@@ -141,6 +144,7 @@ namespace Infrastucture.Queries
                     PaymentDate = x.Payment.PaymentDate != null ? x.Payment.PaymentDate : null,
                     PaymentMethod = x.Payment.PaymentMethod != null ? x.Payment.PaymentMethod : null,
                     Note = x.Payment.Note,
+                    Status = x.Payment.Status ?? FinanceEntryStatus.Active,
                 })
                 .ToListAsync(cancellationToken);
         }

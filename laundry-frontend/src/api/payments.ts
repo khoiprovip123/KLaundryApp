@@ -13,6 +13,8 @@ export type PaymentDto = {
 	paymentDate: string;
 	note?: string | null;
 	paymentCode: string;
+	/** active | cancelled */
+	status?: string | null;
 	dateCreated: string;
 	dateUpdated?: string | null;
 	createdBy?: string | null;

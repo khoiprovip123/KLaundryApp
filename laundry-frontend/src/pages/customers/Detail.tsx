@@ -36,7 +36,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
 import { EditIcon, AddIcon, SearchIcon } from '@chakra-ui/icons';
-import { FiAlertCircle, FiCreditCard, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
+import { FiAlertCircle, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
 import { getOrderStatusLabel, getOrderStatusColor } from '../../constants/orderStatus';
 import { DebtTab, LoyaltyTab } from './CustomerFinanceTabs';
 
@@ -128,7 +128,6 @@ const CustomerDetail: React.FC = () => {
 	// Guard null: response thiếu field không được tạo ra NaN trên UI.
 	const totalRevenue = orders.reduce((sum, order) => sum + (order.totalAmount ?? 0), 0);
 	const totalDebt = orders.reduce((sum, order) => sum + (order.remainingAmount ?? 0), 0);
-	const totalAdvance = 0; // TODO: Tính từ Payment khi có API Payment
 
 	const formatCurrency = (amount: number) => {
 		return new Intl.NumberFormat('vi-VN', {
@@ -207,7 +206,6 @@ const CustomerDetail: React.FC = () => {
 							color={totalDebt > 0 ? 'red.600' : 'gray.500'}
 							bg={totalDebt > 0 ? 'red.50' : 'gray.50'}
 						/>
-						<StatCard label="Tạm ứng" value={formatCurrency(totalAdvance)} icon={FiCreditCard} color="purple.600" bg="purple.50" />
 					</SimpleGrid>
 
 					{/* Order History Table */}

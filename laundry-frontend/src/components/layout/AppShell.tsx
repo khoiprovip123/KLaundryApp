@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
 	Avatar,
 	Box,
@@ -15,14 +15,16 @@ import {
 	useDisclosure,
 	VStack,
 } from '@chakra-ui/react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
-import { FiDroplet, FiLogOut, FiMenu } from 'react-icons/fi';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { FiChevronDown, FiDroplet, FiLogOut, FiMenu } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
 
 export type NavItem = {
 	label: string;
 	path: string;
 	icon: IconType;
+	/** Menu con — có thì render dạng nhóm có sổ xuống. */
+	children?: { label: string; path: string }[];
 };
 
 type AppShellProps = {
@@ -36,9 +38,12 @@ type AppShellProps = {
 	onLogout: () => void;
 };
 
+const isActivePath = (pathname: string, path: string) =>
+	pathname === path || pathname.startsWith(`${path}/`);
+
 const NavItemLink: React.FC<{ item: NavItem; onNavigate?: () => void }> = ({ item, onNavigate }) => {
 	const { pathname } = useLocation();
-	const isActive = pathname === item.path || pathname.startsWith(`${item.path}/`);
+	const isActive = isActivePath(pathname, item.path);
 
 	return (
 		<Link to={item.path} onClick={onNavigate} style={{ textDecoration: 'none' }}>
@@ -126,11 +131,104 @@ const UserBlock: React.FC<{ userName?: string; userRoleLabel?: string; onLogout:
 	</HStack>
 );
 
+/**
+ * Nhóm menu có sổ xuống. Bấm vào header: điều hướng tới trang gốc + mở sổ;
+ * bấm lần nữa khi đang mở thì thu gọn. Mặc định mở nếu đang đứng ở trang con.
+ */
+const NavItemGroup: React.FC<{ item: NavItem; onNavigate?: () => void }> = ({ item, onNavigate }) => {
+	const { pathname } = useLocation();
+	const navigate = useNavigate();
+	const [open, setOpen] = useState(() => isActivePath(pathname, item.path));
+
+	const active = isActivePath(pathname, item.path);
+	const children = item.children ?? [];
+
+	return (
+		<Box>
+			<Box
+				as="button"
+				onClick={() => {
+					setOpen((o) => !o);
+					if (!active) navigate(item.path);
+				}}
+				w="100%"
+				textAlign="left"
+				display="flex"
+				alignItems="center"
+				gap={3}
+				px={3}
+				py={2.5}
+				borderRadius="md"
+				fontWeight={active ? 600 : 500}
+				fontSize="sm"
+				color={active ? 'blue.700' : 'gray.600'}
+				bg={active ? 'blue.50' : 'transparent'}
+				transition="background-color .15s ease, color .15s ease"
+				_hover={{ bg: active ? 'blue.50' : 'gray.100', color: active ? 'blue.700' : 'gray.900' }}
+				sx={
+					active
+						? { '&::before': { content: '""', position: 'absolute', left: 0, top: '20%', height: '60%', width: '3px', borderRadius: 'full', bg: 'blue.600' } }
+						: undefined
+				}
+				position="relative"
+			>
+				<Icon as={item.icon} boxSize={5} flexShrink={0} color={active ? 'blue.600' : 'gray.400'} />
+				<Text noOfLines={1} flex={1}>
+					{item.label}
+				</Text>
+				<Icon
+					as={FiChevronDown}
+					boxSize={4}
+					flexShrink={0}
+					color="gray.400"
+					transition="transform .15s ease"
+					transform={open ? 'rotate(180deg)' : undefined}
+				/>
+			</Box>
+			{open && (
+				<VStack as="ul" align="stretch" spacing={0} mt={1} mb={1} listStyleType="none">
+					{children.map((child) => {
+						// So khớp chính xác: child là trang lá — startsWith sẽ làm
+						// "Tổng quan" (/app/reports) dính active cả ở /app/reports/day.
+						const childActive = pathname === child.path;
+						return (
+							<li key={child.path}>
+								<Link to={child.path} onClick={onNavigate} style={{ textDecoration: 'none' }}>
+									<Box
+										display="flex"
+										alignItems="center"
+										pl={12}
+										pr={3}
+										py={2}
+										borderRadius="md"
+										fontSize="sm"
+										fontWeight={childActive ? 600 : 400}
+										color={childActive ? 'blue.700' : 'gray.500'}
+										bg={childActive ? 'blue.50' : 'transparent'}
+										transition="background-color .15s ease"
+										_hover={{ bg: childActive ? 'blue.50' : 'gray.100', color: childActive ? 'blue.700' : 'gray.800' }}
+									>
+										<Text noOfLines={1}>{child.label}</Text>
+									</Box>
+								</Link>
+							</li>
+						);
+					})}
+				</VStack>
+			)}
+		</Box>
+	);
+};
+
 const NavList: React.FC<{ nav: NavItem[]; onNavigate?: () => void }> = ({ nav, onNavigate }) => (
 	<VStack as="nav" align="stretch" spacing={1} px={2}>
-		{nav.map((item) => (
-			<NavItemLink key={item.path} item={item} onNavigate={onNavigate} />
-		))}
+		{nav.map((item) =>
+			item.children?.length ? (
+				<NavItemGroup key={item.path} item={item} onNavigate={onNavigate} />
+			) : (
+				<NavItemLink key={item.path} item={item} onNavigate={onNavigate} />
+			)
+		)}
 	</VStack>
 );
 

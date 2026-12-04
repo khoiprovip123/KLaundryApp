@@ -6,6 +6,13 @@
 
 ---
 
+## Cập nhật 2026-12-04 — rà lại sau DDD refactor + printing + finance
+
+Xem `go-live-plan.md` (plan fix còn lại). Thay đổi chính so với bản dưới đây:
+
+- **Đã xong**: finance/cashbook/thu chi/công nợ, reports (revenue + daily cashflow + FE ngày/tháng), loyalty điểm, promotions áp vào đơn (auto + voucher + milestone), in ấn Scriban end-to-end, refactor DDD/CQRS (79 test). Không còn stub trong luồng tiền — chỉ còn `OverdueOrders` hardcode 0.
+- **Còn chặn go-live 1 tiệm**: không có ngày hẹn trả; không có huỷ đơn (validator transition là no-op); working tree finance/reports chưa commit. Chi tiết + fix: `go-live-plan.md`.
+
 ## Cập nhật 2026-12-02 — batch sửa đầu tiên
 
 Đã khắc phục các P0/P1 độc lập (23 file):

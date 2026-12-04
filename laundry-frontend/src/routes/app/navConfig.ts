@@ -13,11 +13,18 @@ import {
 import type { IconType } from 'react-icons';
 import { Permissions, type Permission } from '../../constants/permissions';
 
+export type AppNavChild = {
+	label: string;
+	path: string;
+};
+
 export type AppNavItem = {
 	label: string;
 	path: string;
 	icon: IconType;
 	permission?: Permission;
+	/** Có con → render dạng menu có sổ xuống (Báo cáo). */
+	children?: AppNavChild[];
 };
 
 /**
@@ -72,6 +79,11 @@ export const appNavConfig: AppNavItem[] = [
 		path: '/app/reports',
 		icon: FiBarChart2,
 		permission: Permissions.Orders_View,
+		children: [
+			{ label: 'Tổng quan', path: '/app/reports' },
+			{ label: 'Báo cáo ngày', path: '/app/reports/day' },
+			{ label: 'Danh thu tháng', path: '/app/reports/monthly' },
+		],
 	},
 	{
 		label: 'Nhân viên',

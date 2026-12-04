@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Domain.Constants;
 
 namespace Application.DTOs
 {
@@ -20,6 +16,9 @@ namespace Application.DTOs
         public DateTime? PaymentDate { get; set; }
         public string? Note { get; set; }
         public string PaymentCode { get; set; }
+
+        /// <summary>Trạng thái phiếu thu: active | cancelled (FinanceEntryStatus).</summary>
+        public string Status { get; set; } = FinanceEntryStatus.Active;
         public DateTime DateCreated { get; set; }
         public DateTime? DateUpdated { get; set; }
         public Guid? CreatedBy { get; set; }

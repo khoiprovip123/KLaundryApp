@@ -22,6 +22,8 @@ const PermissionGroupCreate = lazy(() => import('../../pages/permissionGroups/Cr
 const PermissionGroupEdit = lazy(() => import('../../pages/permissionGroups/Edit'));
 const ManageEmployees = lazy(() => import('../../pages/permissionGroups/ManageEmployees'));
 const Reports = lazy(() => import('../../pages/reports/Reports'));
+const DayReport = lazy(() => import('../../pages/reports/DayReport'));
+const MonthlyRevenue = lazy(() => import('../../pages/reports/MonthlyRevenue'));
 const AppUnauthorized = lazy(() => import('../../pages/app/Unauthorized'));
 const FinanceDashboard = lazy(() => import('../../pages/finance/FinanceDashboard'));
 const FinanceTransactions = lazy(() => import('../../pages/finance/Transactions'));
@@ -167,6 +169,14 @@ export const appRoutes = [
       {
         path: 'reports',
         element: <Reports />,
+      },
+      {
+        path: 'reports/day',
+        element: <DayReport />,
+      },
+      {
+        path: 'reports/monthly',
+        element: <MonthlyRevenue />,
       },
       {
         path: 'unauthorized',

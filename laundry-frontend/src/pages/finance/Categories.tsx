@@ -26,6 +26,7 @@ import {
 import { AddIcon, EditIcon } from '@chakra-ui/icons';
 import { FiTag } from 'react-icons/fi';
 import PageHeader from '../../components/ui/PageHeader';
+import FinanceTabs from './FinanceTabs';
 import EmptyState from '../../components/ui/EmptyState';
 import { ProtectedButton } from '../../components/ProtectedButton';
 import { useToast } from '../../hooks/useToast';
@@ -120,10 +121,15 @@ const Categories: React.FC = () => {
 				<VStack align="stretch" spacing={2}>
 					{group(k).map((c) => (
 						<Flex key={c.id} borderWidth="1px" borderRadius="md" px={3} py={2} align="center" justify="space-between" opacity={c.active ? 1 : 0.5}>
-							<Flex align="center" gap={2}>
-								<Text fontSize="sm" fontWeight={500}>
-									{c.name}
-								</Text>
+							<Flex align="center" gap={2} minW={0}>
+								<Box minW={0}>
+									<Text fontSize="sm" fontWeight={500}>
+										{c.name}
+									</Text>
+									<Text fontSize="xs" color="gray.400">
+										{c.usageCount > 0 ? `${c.usageCount} giao dịch tháng này` : 'Chưa phát sinh tháng này'}
+									</Text>
+								</Box>
 								{!c.active && (
 									<Badge colorScheme="gray" size="sm">
 										Ngừng dùng
@@ -159,6 +165,7 @@ const Categories: React.FC = () => {
 				}
 			/>
 
+			<FinanceTabs />
 			<Card>
 				<Box p={{ base: 4, md: 5 }}>
 					{loading ? (

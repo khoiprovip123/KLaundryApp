@@ -49,28 +49,6 @@ public class CustomersController : BaseApiController
         return Ok(res);
     }
 
-    [HttpGet("[action]")]
-    [CheckAccess(Actions = Permissions.Partners_View)]
-    public async Task<IActionResult> GetCustomerByCompanyId(Guid id)
-    {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
-
-        // Verify the requested company matches the user's company
-        if (id != companyId.Value)
-        {
-            return Forbid("Access denied: Cannot access customers from other companies");
-        }
-
-        // This endpoint doesn't make sense as implemented - it's getting a customer by ID, not by CompanyId
-        // Keeping for backward compatibility but should be reviewed
-        var res = await Mediator.Send(new GetPartnerByIdQuery { Id = id });
-        return Ok(res);
-    }
-
     [Uow]
     [HttpPost]
     [CheckAccess(Actions = Permissions.Partners_Create)]
@@ -102,11 +80,7 @@ public class CustomersController : BaseApiController
             return BadRequest("Invalid token: missing companyId");
         }
 
-        // Verify customer belongs to user's company before updating
-        var customerCheck = await Mediator.Send(new GetPartnerByIdQuery { Id = id });
-
-        // Note: GetPartnerByIdQueryHandler validates CompanyId and throws UnauthorizedAccessException if access denied
-
+        // Tenant an toàn bởi UpdatePartnerCommandHandler (WorkContext) + write guard.
         var res = await Mediator.Send(command);
         return Ok(res);
     }
@@ -122,11 +96,7 @@ public class CustomersController : BaseApiController
             return BadRequest("Invalid token: missing companyId");
         }
 
-        // Verify customer belongs to user's company before deleting
-        var customerCheck = await Mediator.Send(new GetPartnerByIdQuery { Id = id });
-
-        // Note: GetPartnerByIdQueryHandler validates CompanyId and throws UnauthorizedAccessException if access denied
-
+        // Tenant an toàn bởi DeletePartnerCommandHandler (WorkContext) + write guard.
         var res = await Mediator.Send(new DeletePartnerCommand { Id = id });
         return Ok(res);
     }

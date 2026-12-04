@@ -10,6 +10,9 @@ namespace Application.DTOs
         public string Name { get; set; } = string.Empty;
         public bool Active { get; set; }
         public DateTime DateCreated { get; set; }
+
+        /// <summary>Số giao dịch active phát sinh trong tháng hiện tại (để biết danh mục còn "sống").</summary>
+        public int UsageCount { get; set; }
     }
 
     public class ExpenseDto
@@ -63,6 +66,9 @@ namespace Application.DTOs
         public decimal Amount { get; set; }
         public DateTime OccurredAt { get; set; }
         public string Status { get; set; } = string.Empty;
+
+        /// <summary>Lý do hủy (chỉ khác null với dòng đã hủy — hiển thị mờ trong sổ để đối soát).</summary>
+        public string? CancelReason { get; set; }
         public string? CreatedByName { get; set; }
 
         /// <summary>Đơn hàng liên quan (nếu có).</summary>

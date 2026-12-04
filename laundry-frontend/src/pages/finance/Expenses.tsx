@@ -32,11 +32,13 @@ import {
 import { AddIcon, EditIcon } from '@chakra-ui/icons';
 import { FiInbox, FiXCircle } from 'react-icons/fi';
 import PageHeader from '../../components/ui/PageHeader';
+import FinanceTabs from './FinanceTabs';
 import Pagination from '../../components/ui/Pagination';
 import EmptyState from '../../components/ui/EmptyState';
 import SearchInput from '../../components/SearchInput';
 import ConfirmModal from '../../components/ConfirmModal';
 import { ProtectedButton } from '../../components/ProtectedButton';
+import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../../hooks/useToast';
 import {
 	cancelExpense,
@@ -83,6 +85,17 @@ const Expenses: React.FC = () => {
 	const [categories, setCategories] = useState<FinanceCategoryDto[]>([]);
 
 	const { isOpen: isFormOpen, onOpen: onFormOpen, onClose: onFormClose } = useDisclosure();
+
+	// ?new=1 (từ nút "Tạo phiếu ..." trên Sổ giao dịch) → mở sẵn modal ghi mới
+	const [searchParams, setSearchParams] = useSearchParams();
+	useEffect(() => {
+		if (searchParams.get('new') === '1') {
+			openCreate();
+			searchParams.delete('new');
+			setSearchParams(searchParams, { replace: true });
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 	const { isOpen: isCancelOpen, onOpen: onCancelOpen, onClose: onCancelClose } = useDisclosure();
 	const [editing, setEditing] = useState<ExpenseDto | null>(null);
 	const [form, setForm] = useState<ExpenseForm>(emptyForm());
@@ -198,6 +211,7 @@ const Expenses: React.FC = () => {
 				}
 			/>
 
+			<FinanceTabs />
 			<Card overflow="hidden" display="flex" flexDirection="column" flex={{ md: '1' }} minH="0">
 				<Box px={{ base: 4, md: 5 }} py={4}>
 					<Box maxW={{ md: '420px' }}>
@@ -230,7 +244,7 @@ const Expenses: React.FC = () => {
 							</Thead>
 							<Tbody>
 								{items.map((e) => (
-									<Tr key={e.id} opacity={e.status === 'cancelled' ? 0.5 : 1}>
+									<Tr key={e.id} opacity={e.status === 'cancelled' ? 0.5 : 1} title={e.cancelReason ?? undefined}>
 										<Td fontSize="sm" color="gray.500" whiteSpace="nowrap">
 											{formatDate(e.expenseDate)}
 										</Td>
@@ -302,6 +316,7 @@ const Expenses: React.FC = () => {
 									<Text fontSize="xs" color="gray.400">
 										{formatDate(e.expenseDate)} · {e.expenseCode} · {getPaymentMethodLabel(e.paymentMethod)}
 										{e.payee ? ` · ${e.payee}` : ''}
+										{e.status === 'cancelled' && e.cancelReason ? ` · Lý do hủy: ${e.cancelReason}` : ''}
 									</Text>
 								</Box>
 								<Badge colorScheme={e.status === 'active' ? 'green' : 'red'}>{e.status === 'active' ? 'Hiệu lực' : 'Đã hủy'}</Badge>

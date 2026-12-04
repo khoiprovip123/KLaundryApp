@@ -6,6 +6,8 @@ export type FinanceCategoryDto = {
 	name: string;
 	active: boolean;
 	dateCreated: string;
+	/** Số giao dịch active trong tháng hiện tại. */
+	usageCount: number;
 };
 
 export type ExpenseDto = {
@@ -51,6 +53,8 @@ export type CashbookTransactionDto = {
 	amount: number;
 	occurredAt: string;
 	status: string;
+	/** Lý do hủy — chỉ khác null với dòng đã hủy (hiển thị mờ trong sổ). */
+	cancelReason?: string | null;
 	createdByName?: string | null;
 	orderId?: string | null;
 	orderCode?: string | null;

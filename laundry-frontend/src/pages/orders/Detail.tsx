@@ -786,6 +786,7 @@ const OrderDetail: React.FC = () => {
 											borderRadius="md"
 											border="1px solid"
 											borderColor="gray.200"
+											opacity={payment.status === 'cancelled' ? 0.5 : 1}
 										>
 											<Flex justify="space-between" align="start">
 												<VStack align="start" spacing={1} flex="1">
@@ -796,6 +797,11 @@ const OrderDetail: React.FC = () => {
 														<Badge colorScheme="blue" fontSize="xs">
 															{getPaymentMethodLabel(payment.paymentMethod)}
 														</Badge>
+														{payment.status === 'cancelled' && (
+															<Badge colorScheme="red" fontSize="xs">
+																Đã hủy
+															</Badge>
+														)}
 													</HStack>
 													<Text fontSize="sm" fontWeight="bold" color="green.600">
 														{formatCurrency(payment.amount)}
@@ -809,15 +815,17 @@ const OrderDetail: React.FC = () => {
 														</Text>
 													)}
 												</VStack>
-												<IconButton
-													aria-label="Xóa"
-													icon={<DeleteIcon />}
-													size="xs"
-													colorScheme="red"
-													variant="ghost"
-													onClick={() => confirmDeletePayment(payment.paymentId, payment.paymentCode)}
-													_focus={{ boxShadow: 'none', outline: 'none' }}
-												/>
+												{payment.status !== 'cancelled' && (
+													<IconButton
+														aria-label="Xóa"
+														icon={<DeleteIcon />}
+														size="xs"
+														colorScheme="red"
+														variant="ghost"
+														onClick={() => confirmDeletePayment(payment.paymentId, payment.paymentCode)}
+														_focus={{ boxShadow: 'none', outline: 'none' }}
+													/>
+												)}
 											</Flex>
 										</Box>
 									))}

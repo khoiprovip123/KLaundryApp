@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Application.DTOs;
@@ -17,6 +18,11 @@ namespace Application.Reports.Abstractions
             bool includeByService,
             bool includeByCustomer,
             bool includeDailyDetails,
+            CancellationToken cancellationToken);
+
+        Task<List<DailyCashflowDto>> GetDailyCashflowAsync(
+            DateTime dateFrom,
+            DateTime dateTo,
             CancellationToken cancellationToken);
     }
 }

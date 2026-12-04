@@ -1,16 +1,16 @@
 using Application.DTOs;
 using Application.Orders.Abstractions;
-using LHK.Share.Exceptions;
 using MediatR;
 
 namespace Application.Orders.Queries
 {
-    public class GetOrderByIdQuery : IRequest<OrderDto>
+    /// <summary>Trả null cho cả "không tồn tại" lẫn "khác company" (global filter loại trước) — controller map thành 404.</summary>
+    public class GetOrderByIdQuery : IRequest<OrderDto?>
     {
         public Guid Id { get; set; }
     }
 
-    class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery, OrderDto>
+    public class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery, OrderDto?>
     {
         private readonly IOrderReadService _orderReadService;
 
@@ -19,14 +19,11 @@ namespace Application.Orders.Queries
             _orderReadService = orderReadService;
         }
 
-        public async Task<OrderDto> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken)
+        public async Task<OrderDto?> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken)
         {
-            var order = await _orderReadService.GetOrderByIdAsync(request.Id, cancellationToken);
-
-            if (order == null)
-                throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
-
-            return order;
+            // Không throw khi không tìm thấy: lỗi "không tìm thấy" là kết quả nghiệp vụ (→ 404),
+            // còn lỗi hệ thống (DB...) vẫn để exception lan lên → 500, không che giấu.
+            return await _orderReadService.GetOrderByIdAsync(request.Id, cancellationToken);
         }
     }
 }

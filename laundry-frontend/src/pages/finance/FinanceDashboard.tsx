@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Flex, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react';
 import { FiArrowDownCircle, FiArrowUpCircle, FiCreditCard, FiDollarSign, FiRotateCcw } from 'react-icons/fi';
 import PageHeader from '../../components/ui/PageHeader';
+import FinanceTabs from './FinanceTabs';
 import StatCard from '../../components/ui/StatCard';
 import { getCashbookDashboard, type CashbookDashboardDto } from '../../api/finance';
 import { getPaymentMethodLabel } from '../../constants/paymentMethod';
@@ -73,6 +74,8 @@ const FinanceDashboard: React.FC = () => {
 	const view = data ?? EMPTY_CASHBOOK;
 	const expenseByCategory = view.expenseByCategory ?? [];
 	const incomeByMethod = view.incomeByMethod ?? [];
+	const expenseSum = expenseByCategory.reduce((s, c) => s + c.total, 0) || 1;
+	const incomeSum = incomeByMethod.reduce((s, m) => s + m.total, 0) || 1;
 
 	return (
 		<Box w="100%" display="flex" flexDirection="column" gap={4}>
@@ -96,6 +99,7 @@ const FinanceDashboard: React.FC = () => {
 				}
 			/>
 
+			<FinanceTabs />
 			{loading && !data && (
 				<Text fontSize="sm" color="gray.400">
 					Đang tải dữ liệu…
@@ -161,17 +165,22 @@ const FinanceDashboard: React.FC = () => {
 							) : (
 								<VStack align="stretch" spacing={2}>
 									{expenseByCategory.map((c) => (
-										<Flex key={c.categoryId} justify="space-between">
-											<Text fontSize="sm" color="gray.600">
-												{c.categoryName}{' '}
-												<Text as="span" color="gray.400">
-													({c.count})
+										<VStack key={c.categoryId} align="stretch" spacing={1}>
+											<Flex justify="space-between">
+												<Text fontSize="sm" color="gray.600">
+													{c.categoryName}{' '}
+													<Text as="span" color="gray.400">
+														({c.count})
+													</Text>
 												</Text>
-											</Text>
-											<Text fontSize="sm" fontWeight={600} className="tabular-nums">
-												{formatCurrency(c.total)}
-											</Text>
-										</Flex>
+												<Text fontSize="sm" fontWeight={600} className="tabular-nums">
+													{formatCurrency(c.total)}
+												</Text>
+											</Flex>
+											<Box h="6px" borderRadius="full" bg="gray.100" overflow="hidden">
+												<Box h="100%" borderRadius="full" bg="orange.400" w={`${Math.max(2, (c.total / expenseSum) * 100)}%`} />
+											</Box>
+										</VStack>
 									))}
 								</VStack>
 							)}
@@ -187,17 +196,22 @@ const FinanceDashboard: React.FC = () => {
 							) : (
 								<VStack align="stretch" spacing={2}>
 									{incomeByMethod.map((m) => (
-										<Flex key={m.paymentMethod} justify="space-between">
-											<Text fontSize="sm" color="gray.600">
-												{getPaymentMethodLabel(m.paymentMethod)}{' '}
-												<Text as="span" color="gray.400">
-													({m.count})
+										<VStack key={m.paymentMethod} align="stretch" spacing={1}>
+											<Flex justify="space-between">
+												<Text fontSize="sm" color="gray.600">
+													{getPaymentMethodLabel(m.paymentMethod)}{' '}
+													<Text as="span" color="gray.400">
+														({m.count})
+													</Text>
 												</Text>
-											</Text>
-											<Text fontSize="sm" fontWeight={600} className="tabular-nums">
-												{formatCurrency(m.total)}
-											</Text>
-										</Flex>
+												<Text fontSize="sm" fontWeight={600} className="tabular-nums">
+													{formatCurrency(m.total)}
+												</Text>
+											</Flex>
+											<Box h="6px" borderRadius="full" bg="gray.100" overflow="hidden">
+												<Box h="100%" borderRadius="full" bg="green.400" w={`${Math.max(2, (m.total / incomeSum) * 100)}%`} />
+											</Box>
+										</VStack>
 									))}
 								</VStack>
 							)}

@@ -29,4 +29,19 @@ public class ReportsController : BaseApiController
         var res = await Mediator.Send(query);
         return Ok(res);
     }
+
+    [HttpGet("cashflow")]
+    [CheckAccess(Actions = Permissions.Finance_View)]
+    public async Task<IActionResult> GetDailyCashflow([FromQuery] GetDailyCashflowQuery query)
+    {
+        var companyId = User.GetCompanyIdAsGuid();
+        if (companyId == null)
+        {
+            return BadRequest("Invalid token: missing companyId");
+        }
+
+        query.CompanyId = companyId.Value;
+
+        return Ok(await Mediator.Send(query));
+    }
 }
