@@ -179,7 +179,7 @@ namespace Application.Promotions
                 {
                     case PromotionConditionType.OrderCount:
                     {
-                        var count = (await _loyaltyService.GetDeliveredOrdersAsync(partnerId, promotion.ConditionServiceId)).Count;
+                        var count = _loyaltyService.CountDeliveredOrders(partnerId, promotion.ConditionServiceId);
                         var target = promotion.ConditionCount ?? 1;
                         if (promotion.RepeatCycle && target > 0 && count > 0 && count % target == 0)
                             sourceKey = $"promo:{promotion.Id}:{partnerId}:m{count}";
@@ -189,7 +189,7 @@ namespace Application.Promotions
                     }
                     case PromotionConditionType.ServiceUsage:
                     {
-                        var count = (await _loyaltyService.GetDeliveredOrdersAsync(partnerId, promotion.ConditionServiceId)).Count;
+                        var count = _loyaltyService.CountDeliveredOrders(partnerId, promotion.ConditionServiceId);
                         var target = promotion.ConditionCount ?? 1;
                         if (target > 0 && count > 0 && count % target == 0)
                             sourceKey = $"promo:{promotion.Id}:{partnerId}:m{count}";
@@ -200,10 +200,7 @@ namespace Application.Promotions
                         var periodStart = promotion.ConditionPeriodDays.HasValue
                             ? now.AddDays(-promotion.ConditionPeriodDays.Value)
                             : (DateTime?)null;
-                        var delivered = await _loyaltyService.GetDeliveredOrdersAsync(partnerId, null);
-                        var spend = delivered
-                            .Where(o => periodStart == null || o.DateCreated >= periodStart)
-                            .Sum(o => o.NetTotal);
+                        var spend = _loyaltyService.SumDeliveredNet(partnerId, periodStart);
                         if (spend >= (promotion.ConditionAmount ?? decimal.MaxValue))
                             sourceKey = $"promo:{promotion.Id}:{partnerId}:d{now:yyyyMMdd}";
                         break;
@@ -245,7 +242,7 @@ namespace Application.Promotions
 
                 if (promotion.ConditionType is PromotionConditionType.OrderCount or PromotionConditionType.ServiceUsage)
                 {
-                    var count = (await _loyaltyService.GetDeliveredOrdersAsync(order.PartnerId.Value, promotion.ConditionServiceId)).Count;
+                    var count = _loyaltyService.CountDeliveredOrders(order.PartnerId.Value, promotion.ConditionServiceId);
                     // SourceKey dạng promo:{id}:{pid}:m{milestone} — milestone > số lượt hiện tại → không còn hợp lệ.
                     var milestone = ParseMilestone(reward.SourceKey);
                     if (milestone.HasValue && milestone.Value > count)
@@ -256,9 +253,7 @@ namespace Application.Promotions
                     var periodStart = promotion.ConditionPeriodDays.HasValue
                         ? DateTime.UtcNow.AddDays(-promotion.ConditionPeriodDays.Value)
                         : (DateTime?)null;
-                    var spend = (await _loyaltyService.GetDeliveredOrdersAsync(order.PartnerId.Value, null))
-                        .Where(o => periodStart == null || o.DateCreated >= periodStart)
-                        .Sum(o => o.NetTotal);
+                    var spend = _loyaltyService.SumDeliveredNet(order.PartnerId.Value, periodStart);
                     if (spend < (promotion.ConditionAmount ?? decimal.MaxValue))
                         reward.Revoke($"Đơn hủy/xóa làm tổng chi tiêu còn {spend:N0}đ");
                 }

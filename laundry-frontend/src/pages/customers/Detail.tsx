@@ -211,7 +211,7 @@ const CustomerDetail: React.FC = () => {
 					<Card>
 						<CardBody>
 							<Tabs>
-								<Flex justify="space-between" align="center" mb={4}>
+								<Flex justify="space-between" align="center" mb={4} gap={2} flexWrap="wrap">
 									<TabList>
 										<Tab>Lịch sử đơn hàng</Tab>
 										<Tab>Công nợ</Tab>
@@ -239,7 +239,7 @@ const CustomerDetail: React.FC = () => {
 											</Box>
 										) : (
 											<TableContainer>
-												<Table size="sm">
+												<Table size="sm" minW="max-content">
 													<Thead>
 														<Tr>
 															<Th>Ngày</Th>
@@ -317,7 +317,7 @@ const CustomerDetail: React.FC = () => {
 					<Card>
 						<CardBody>
 							<Tabs>
-								<Flex justify="space-between" align="center" mb={4}>
+								<Flex justify="space-between" align="center" mb={4} gap={2} flexWrap="wrap">
 									<TabList>
 										<Tab>Lịch sử</Tab>
 										<Tab>Ghi chú</Tab>

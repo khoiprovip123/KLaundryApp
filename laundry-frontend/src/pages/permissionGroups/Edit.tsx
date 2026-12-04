@@ -181,9 +181,9 @@ const PermissionGroupEdit: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full" bg="gray.50">
-			<Flex justify="space-between" align="center" p={4} bg="white" borderBottom="1px solid" borderColor="gray.200" shadow="sm">
+			<Flex justify="space-between" align="center" gap={3} flexWrap="wrap" p={4} bg="white" borderBottom="1px solid" borderColor="gray.200" shadow="sm">
 				<Heading size="lg" color="gray.700">Sửa nhóm quyền</Heading>
-				<HStack>
+				<HStack spacing={2} flexWrap="wrap">
 					<Button 
 						onClick={() => navigate('/permission-groups')}
 						variant="ghost"

@@ -6,7 +6,6 @@ import {
 	CardBody,
 	Flex,
 	Grid,
-	GridItem,
 	HStack,
 	Table,
 	TableContainer,
@@ -16,6 +15,7 @@ import {
 	Th,
 	Thead,
 	Tr,
+	VStack,
 } from '@chakra-ui/react';
 import { FiBarChart2, FiDollarSign, FiFileText, FiRefreshCw } from 'react-icons/fi';
 import {
@@ -145,7 +145,7 @@ const Reports: React.FC = () => {
 							size="md"
 							w="280px"
 						/>
-						<HStack spacing={2}>
+						<HStack spacing={2} flexWrap="wrap">
 							<Button colorScheme="blue" onClick={() => void loadReport()} isLoading={loading} leftIcon={<FiRefreshCw />}>
 								Xem báo cáo
 							</Button>
@@ -267,9 +267,9 @@ const Reports: React.FC = () => {
 						</Card>
 					)}
 
-					<Grid templateColumns={{ base: '1fr', xl: 'repeat(2, 1fr)' }} gap={4}>
-						<GridItem>
-							<Card h="100%">
+					<VStack spacing={4} align="stretch">
+						<Box>
+							<Card>
 								<CardBody>
 									<Text fontWeight={600} color="gray.800" mb={4}>
 										Doanh thu theo dịch vụ
@@ -277,9 +277,9 @@ const Reports: React.FC = () => {
 									{revenueByService.length === 0 ? (
 										<EmptyState title="Chưa có dữ liệu" />
 									) : (
-										<TableContainer>
-											<Table size="sm">
-												<Thead>
+										<TableContainer maxH="560px" overflowY="auto">
+											<Table size="sm" minW="max-content">
+												<Thead position="sticky" top={0} zIndex={10}>
 													<Tr>
 														<Th>Dịch vụ</Th>
 														<Th isNumeric>Doanh thu (trước KM)</Th>
@@ -289,7 +289,7 @@ const Reports: React.FC = () => {
 												</Thead>
 												<Tbody>
 													{revenueByService.map((item) => (
-														<Tr key={item.serviceId}>
+														<Tr key={item.serviceId} _hover={{ bg: 'gray.50' }}>
 															<Td fontSize="sm">{item.serviceName}</Td>
 															<Td isNumeric fontSize="sm" fontWeight={600} className="tabular-nums">
 																{formatCurrency(item.revenue)}
@@ -308,10 +308,10 @@ const Reports: React.FC = () => {
 									)}
 								</CardBody>
 							</Card>
-						</GridItem>
+						</Box>
 
-						<GridItem>
-							<Card h="100%">
+						<Box>
+							<Card>
 								<CardBody>
 									<Text fontWeight={600} color="gray.800" mb={4}>
 										Doanh thu theo khách hàng
@@ -319,8 +319,8 @@ const Reports: React.FC = () => {
 									{revenueByCustomer.length === 0 ? (
 										<EmptyState title="Chưa có dữ liệu" />
 									) : (
-										<TableContainer maxH="400px" overflowY="auto">
-											<Table size="sm">
+										<TableContainer maxH="560px" overflowY="auto">
+											<Table size="sm" minW="max-content">
 												<Thead position="sticky" top={0} zIndex={10}>
 													<Tr>
 														<Th>Khách hàng</Th>
@@ -331,7 +331,7 @@ const Reports: React.FC = () => {
 												</Thead>
 												<Tbody>
 													{revenueByCustomer.map((item) => (
-														<Tr key={item.partnerId}>
+														<Tr key={item.partnerId} _hover={{ bg: 'gray.50' }}>
 															<Td fontSize="sm">{item.partnerDisplayName || item.partnerName}</Td>
 															<Td isNumeric fontSize="sm" fontWeight={600} className="tabular-nums">
 																{formatCurrency(item.revenue)}
@@ -355,8 +355,8 @@ const Reports: React.FC = () => {
 									)}
 								</CardBody>
 							</Card>
-						</GridItem>
-					</Grid>
+						</Box>
+					</VStack>
 				</>
 			)}
 		</Box>

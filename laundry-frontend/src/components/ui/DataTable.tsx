@@ -68,7 +68,7 @@ function DataTable<T>({
 			{/* Table — tablet/desktop */}
 			<Box flex="1" minH="0" overflowY="auto" display={{ base: 'none', md: 'block' }}>
 				<TableContainer>
-					<Table size="sm">
+					<Table size="sm" minW="max-content">
 						<Thead position="sticky" top={0} zIndex={10}>
 							<Tr>
 								{columns.map((col) => (

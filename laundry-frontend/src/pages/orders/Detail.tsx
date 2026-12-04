@@ -572,7 +572,7 @@ const OrderDetail: React.FC = () => {
 								Chi tiết dịch vụ
 							</Heading>
 							<TableContainer>
-								<Table size="sm">
+								<Table size="sm" minW="max-content">
 									<Thead>
 										<Tr>
 											<Th>Dịch vụ</Th>

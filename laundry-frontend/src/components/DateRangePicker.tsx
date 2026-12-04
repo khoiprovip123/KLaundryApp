@@ -1,27 +1,35 @@
-import React, { useState, useEffect } from 'react';
+
+import type { InputProps } from '@chakra-ui/react';
 import {
 	Box,
+	Button,
+	Flex,
+	FormLabel,
+	HStack,
+	IconButton,
 	Input,
 	InputGroup,
 	InputRightElement,
 	Popover,
-	PopoverTrigger,
-	PopoverContent,
 	PopoverBody,
-	Button,
-	HStack,
-	VStack,
-	FormLabel,
-	IconButton,
+	PopoverContent,
+	PopoverTrigger,
+	Portal,
 	Select,
-	Flex,
+	useBreakpointValue,
+	VStack,
 } from '@chakra-ui/react';
-import { FiCalendar, FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi';
-import type { InputProps } from '@chakra-ui/react';
+import React, { useEffect, useState } from 'react';
+import {
+	FiCalendar,
+	FiChevronLeft,
+	FiChevronRight,
+	FiX,
+} from 'react-icons/fi';
 
 interface DateRangePickerProps {
-	dateFrom: string; // Format: YYYY-MM-DD
-	dateTo: string; // Format: YYYY-MM-DD
+	dateFrom: string;
+	dateTo: string;
 	onDateFromChange: (date: string) => void;
 	onDateToChange: (date: string) => void;
 	labelFrom?: string;
@@ -37,7 +45,6 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 	onDateToChange,
 	labelFrom = 'Ngày bắt đầu',
 	labelTo = 'Ngày kết thúc',
-	// md = 40px, khớp Input/Button mặc định trong filter bar toàn app.
 	size = 'md',
 	w = '280px',
 }) => {
@@ -50,94 +57,120 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 	});
 	const [selectedOption, setSelectedOption] = useState<string>('custom');
 
-	// Sync months với dateFrom khi dateFrom thay đổi
+	const showTwoCalendars = useBreakpointValue(
+		{ base: false, lg: true },
+		{ ssr: false }
+	);
+
+	const showSidebar = useBreakpointValue(
+		{ base: false, md: true },
+		{ ssr: false }
+	);
+
 	useEffect(() => {
 		if (dateFrom) {
-			// Parse YYYY-MM-DD thành Date object (local timezone)
 			const [year, month, day] = dateFrom.split('-').map(Number);
 			const date = new Date(year, month - 1, day);
-			setLeftMonth(new Date(date.getFullYear(), date.getMonth(), 1));
-			setRightMonth(new Date(date.getFullYear(), date.getMonth() + 1, 1));
+
+			setLeftMonth(
+				new Date(date.getFullYear(), date.getMonth(), 1)
+			);
+
+			setRightMonth(
+				new Date(date.getFullYear(), date.getMonth() + 1, 1)
+			);
 		}
 	}, [dateFrom]);
 
-	// Format date từ YYYY-MM-DD sang dd/mm/yyyy để hiển thị
 	const formatDisplayDate = (dateString: string): string => {
 		if (!dateString) return '';
+
 		const [year, month, day] = dateString.split('-');
 		return `${day}/${month}/${year}`;
 	};
 
-	// Format Date object thành YYYY-MM-DD (local timezone, không dùng UTC)
 	const formatDateToYYYYMMDD = (date: Date): string => {
 		const year = date.getFullYear();
 		const month = String(date.getMonth() + 1).padStart(2, '0');
 		const day = String(date.getDate()).padStart(2, '0');
+
 		return `${year}-${month}-${day}`;
 	};
 
-	// Lấy số ngày trong tháng
 	const getDaysInMonth = (date: Date): number => {
-		return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+		return new Date(
+			date.getFullYear(),
+			date.getMonth() + 1,
+			0
+		).getDate();
 	};
 
-	// Lấy ngày đầu tuần của tháng
 	const getFirstDayOfWeek = (date: Date): number => {
-		const firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
-		return firstDay.getDay();
+		return new Date(
+			date.getFullYear(),
+			date.getMonth(),
+			1
+		).getDay();
 	};
 
-	// Kiểm tra ngày có trong range không
 	const isDateInRange = (day: number, month: Date): boolean => {
-		const date = new Date(month.getFullYear(), month.getMonth(), day);
+		const date = new Date(
+			month.getFullYear(),
+			month.getMonth(),
+			day
+		);
+
 		const dateStr = formatDateToYYYYMMDD(date);
-		
+
 		if (!dateFrom || !dateTo) return false;
-		
+
 		return dateStr >= dateFrom && dateStr <= dateTo;
 	};
 
-	// Kiểm tra ngày có phải là ngày bắt đầu không
 	const isStartDate = (day: number, month: Date): boolean => {
-		const date = new Date(month.getFullYear(), month.getMonth(), day);
-		const dateStr = formatDateToYYYYMMDD(date);
-		return dateStr === dateFrom;
+		const date = new Date(
+			month.getFullYear(),
+			month.getMonth(),
+			day
+		);
+
+		return formatDateToYYYYMMDD(date) === dateFrom;
 	};
 
-	// Kiểm tra ngày có phải là ngày kết thúc không
 	const isEndDate = (day: number, month: Date): boolean => {
-		const date = new Date(month.getFullYear(), month.getMonth(), day);
-		const dateStr = formatDateToYYYYMMDD(date);
-		return dateStr === dateTo;
+		const date = new Date(
+			month.getFullYear(),
+			month.getMonth(),
+			day
+		);
+
+		return formatDateToYYYYMMDD(date) === dateTo;
 	};
 
-	// Xử lý click vào ngày
 	const handleDateClick = (actualDate: Date) => {
 		const dateStr = formatDateToYYYYMMDD(actualDate);
 
 		if (!dateFrom || (dateFrom && dateTo)) {
-			// Nếu chưa có dateFrom hoặc đã có cả hai, set dateFrom mới
 			onDateFromChange(dateStr);
 			onDateToChange('');
 			setSelectedOption('custom');
 		} else if (dateFrom && !dateTo) {
-			// Nếu đã có dateFrom, set dateTo
 			if (dateStr >= dateFrom) {
 				onDateToChange(dateStr);
-				setIsOpen(false); // Đóng popover sau khi chọn xong range
+				setIsOpen(false);
 			} else {
-				// Nếu chọn ngày trước dateFrom, đổi lại
 				onDateToChange(dateFrom);
 				onDateFromChange(dateStr);
 			}
+
 			setSelectedOption('custom');
 		}
 	};
 
-	// Quick date range options
 	const handleQuickOption = (option: string) => {
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
+
 		let fromDate: Date;
 		let toDate: Date = new Date(today);
 
@@ -145,26 +178,45 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 			case 'today':
 				fromDate = new Date(today);
 				break;
+
 			case 'yesterday':
 				fromDate = new Date(today);
 				fromDate.setDate(fromDate.getDate() - 1);
 				toDate = new Date(fromDate);
 				break;
+
 			case 'last7days':
 				fromDate = new Date(today);
 				fromDate.setDate(fromDate.getDate() - 6);
 				break;
+
 			case 'last30days':
 				fromDate = new Date(today);
 				fromDate.setDate(fromDate.getDate() - 29);
 				break;
+
 			case 'thisMonth':
-				fromDate = new Date(today.getFullYear(), today.getMonth(), 1);
+				fromDate = new Date(
+					today.getFullYear(),
+					today.getMonth(),
+					1
+				);
 				break;
+
 			case 'lastMonth':
-				fromDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-				toDate = new Date(today.getFullYear(), today.getMonth(), 0);
+				fromDate = new Date(
+					today.getFullYear(),
+					today.getMonth() - 1,
+					1
+				);
+
+				toDate = new Date(
+					today.getFullYear(),
+					today.getMonth(),
+					0
+				);
 				break;
+
 			default:
 				return;
 		}
@@ -175,80 +227,163 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 		setIsOpen(false);
 	};
 
-	// Render một calendar
+	const quickOptions = [
+		{ value: 'today', label: 'Hôm nay' },
+		{ value: 'yesterday', label: 'Hôm qua' },
+		{ value: 'last7days', label: '7 ngày qua' },
+		{ value: 'last30days', label: '30 ngày qua' },
+		{ value: 'thisMonth', label: 'Tháng này' },
+		{ value: 'lastMonth', label: 'Tháng trước' },
+		{ value: 'custom', label: 'Tùy chọn' },
+	];
+
+	const monthNames = [
+		'Tháng 1',
+		'Tháng 2',
+		'Tháng 3',
+		'Tháng 4',
+		'Tháng 5',
+		'Tháng 6',
+		'Tháng 7',
+		'Tháng 8',
+		'Tháng 9',
+		'Tháng 10',
+		'Tháng 11',
+		'Tháng 12',
+	];
+
 	const renderCalendar = (month: Date, isLeft: boolean) => {
 		const daysInMonth = getDaysInMonth(month);
 		const firstDayOfWeek = getFirstDayOfWeek(month);
-		const days: Array<{ day: number; isCurrentMonth: boolean; isPrevMonth?: boolean; isNextMonth?: boolean }> = [];
 
-		// Thêm các ngày của tháng trước
-		const prevMonth = new Date(month.getFullYear(), month.getMonth() - 1, 1);
+		const days: Array<{
+			day: number;
+			isCurrentMonth: boolean;
+			isPrevMonth?: boolean;
+			isNextMonth?: boolean;
+		}> = [];
+
+		const prevMonth = new Date(
+			month.getFullYear(),
+			month.getMonth() - 1,
+			1
+		);
+
 		const prevMonthDays = getDaysInMonth(prevMonth);
+
 		for (let i = firstDayOfWeek - 1; i >= 0; i--) {
-			days.push({ day: prevMonthDays - i, isCurrentMonth: false, isPrevMonth: true });
+			days.push({
+				day: prevMonthDays - i,
+				isCurrentMonth: false,
+				isPrevMonth: true,
+			});
 		}
 
-		// Thêm các ngày trong tháng hiện tại
 		for (let day = 1; day <= daysInMonth; day++) {
-			days.push({ day, isCurrentMonth: true });
+			days.push({
+				day,
+				isCurrentMonth: true,
+			});
 		}
 
-		// Thêm các ngày của tháng sau để đủ 6 tuần (42 ngày)
-		const totalDays = days.length;
-		const remainingDays = 42 - totalDays;
+		const remainingDays = 42 - days.length;
+
 		for (let day = 1; day <= remainingDays; day++) {
-			days.push({ day, isCurrentMonth: false, isNextMonth: true });
+			days.push({
+				day,
+				isCurrentMonth: false,
+				isNextMonth: true,
+			});
 		}
 
-		const weekDays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-		const monthNames = [
-			'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
-			'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'
-		];
-
-		// Tạo danh sách năm (từ năm hiện tại - 2 đến năm hiện tại + 2)
 		const currentYear = new Date().getFullYear();
-		const years = [];
-		for (let y = currentYear - 2; y <= currentYear + 2; y++) {
-			years.push(y);
-		}
+
+		const years = Array.from(
+			{ length: 5 },
+			(_, index) => currentYear - 2 + index
+		);
+
+		const weeks = Array.from(
+			{ length: 6 },
+			(_, index) => days.slice(index * 7, index * 7 + 7)
+		);
 
 		return (
-			<VStack spacing={2} p={2} flex="1">
-				{/* Header với tháng/năm và nút điều hướng */}
-				<HStack justify="space-between" w="100%" px={2}>
+			<VStack
+				spacing={2}
+				p={{ base: 2, md: 3 }}
+				flex="1"
+				minW={0}
+				w="full"
+			>
+				<HStack
+					justify="space-between"
+					w="full"
+					minW={0}
+					spacing={1}
+				>
 					{isLeft ? (
 						<IconButton
 							aria-label="Tháng trước"
 							icon={<FiChevronLeft />}
 							size="sm"
 							variant="ghost"
+							flexShrink={0}
 							onClick={() => {
-								const newMonth = new Date(month.getFullYear(), month.getMonth() - 1, 1);
+								const newMonth = new Date(
+									month.getFullYear(),
+									month.getMonth() - 1,
+									1
+								);
+
 								setLeftMonth(newMonth);
-								setRightMonth(new Date(newMonth.getFullYear(), newMonth.getMonth() + 1, 1));
+								setRightMonth(
+									new Date(
+										newMonth.getFullYear(),
+										newMonth.getMonth() + 1,
+										1
+									)
+								);
 							}}
 						/>
 					) : (
-						<Box w="32px" />
+						<Box w="32px" flexShrink={0} />
 					)}
-					
-					<HStack spacing={1}>
+
+					<HStack spacing={1} minW={0} flex="1" justify="center">
 						<Select
 							size="sm"
 							value={month.getMonth()}
+							minW={0}
+							w="100px"
+							flex="1"
 							onChange={(e) => {
-								const newMonth = new Date(month.getFullYear(), parseInt(e.target.value), 1);
+								const newMonth = new Date(
+									month.getFullYear(),
+									parseInt(e.target.value),
+									1
+								);
+
 								if (isLeft) {
 									setLeftMonth(newMonth);
-									setRightMonth(new Date(newMonth.getFullYear(), newMonth.getMonth() + 1, 1));
+									setRightMonth(
+										new Date(
+											newMonth.getFullYear(),
+											newMonth.getMonth() + 1,
+											1
+										)
+									);
 								} else {
 									setRightMonth(newMonth);
-									setLeftMonth(new Date(newMonth.getFullYear(), newMonth.getMonth() - 1, 1));
+									setLeftMonth(
+										new Date(
+											newMonth.getFullYear(),
+											newMonth.getMonth() - 1,
+											1
+										)
+									);
 								}
 							}}
-							w="100px"
-							_focus={{ boxShadow: 'none', outline: 'none' }}
 						>
 							{monthNames.map((name, index) => (
 								<option key={index} value={index}>
@@ -256,21 +391,40 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 								</option>
 							))}
 						</Select>
+
 						<Select
 							size="sm"
 							value={month.getFullYear()}
+							minW={0}
+							w="80px"
+							flex="1"
 							onChange={(e) => {
-								const newMonth = new Date(parseInt(e.target.value), month.getMonth(), 1);
+								const newMonth = new Date(
+									parseInt(e.target.value),
+									month.getMonth(),
+									1
+								);
+
 								if (isLeft) {
 									setLeftMonth(newMonth);
-									setRightMonth(new Date(newMonth.getFullYear(), newMonth.getMonth() + 1, 1));
+									setRightMonth(
+										new Date(
+											newMonth.getFullYear(),
+											newMonth.getMonth() + 1,
+											1
+										)
+									);
 								} else {
 									setRightMonth(newMonth);
-									setLeftMonth(new Date(newMonth.getFullYear(), newMonth.getMonth() - 1, 1));
+									setLeftMonth(
+										new Date(
+											newMonth.getFullYear(),
+											newMonth.getMonth() - 1,
+											1
+										)
+									);
 								}
 							}}
-							w="80px"
-							_focus={{ boxShadow: 'none', outline: 'none' }}
 						>
 							{years.map((year) => (
 								<option key={year} value={year}>
@@ -286,83 +440,141 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 							icon={<FiChevronRight />}
 							size="sm"
 							variant="ghost"
+							flexShrink={0}
 							onClick={() => {
-								const newMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+								const newMonth = new Date(
+									month.getFullYear(),
+									month.getMonth() + 1,
+									1
+								);
+
 								setRightMonth(newMonth);
-								setLeftMonth(new Date(newMonth.getFullYear(), newMonth.getMonth() - 1, 1));
+								setLeftMonth(
+									new Date(
+										newMonth.getFullYear(),
+										newMonth.getMonth() - 1,
+										1
+									)
+								);
 							}}
 						/>
 					) : (
-						<Box w="32px" />
+						<Box w="32px" flexShrink={0} />
 					)}
 				</HStack>
 
-				{/* Tên các ngày trong tuần */}
-				<HStack spacing={1} w="100%">
-					{weekDays.map((day, index) => (
-						<Box key={index} flex="1" textAlign="center" fontSize="xs" fontWeight="semibold" color="gray.600" py={1}>
-							{day}
-						</Box>
-					))}
+				<HStack spacing={1} w="full" minW={0}>
+					{['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map(
+						(day) => (
+							<Box
+								key={day}
+								flex="1"
+								minW={0}
+								textAlign="center"
+								fontSize="xs"
+								fontWeight="semibold"
+								color="gray.600"
+								py={1}
+							>
+								{day}
+							</Box>
+						)
+					)}
 				</HStack>
 
-				{/* Lưới ngày */}
-				<Box w="100%">
-					{days.reduce((rows: Array<{ day: number; isCurrentMonth: boolean; isPrevMonth?: boolean; isNextMonth?: boolean }>[], dayItem, index) => {
-						if (index % 7 === 0) {
-							rows.push([]);
-						}
-						rows[rows.length - 1].push(dayItem);
-						return rows;
-					}, []).map((week, weekIndex) => (
-						<HStack key={weekIndex} spacing={1} mb={1}>
+				<VStack spacing={1} w="full" minW={0}>
+					{weeks.map((week, weekIndex) => (
+						<HStack
+							key={weekIndex}
+							spacing={1}
+							w="full"
+							minW={0}
+						>
 							{week.map((dayItem, dayIndex) => {
-								const { day, isCurrentMonth, isPrevMonth, isNextMonth } = dayItem;
-								
-								// Tính toán date thực tế để check range
+								const {
+									day,
+									isCurrentMonth,
+									isPrevMonth,
+									isNextMonth,
+								} = dayItem;
+
 								let actualDate: Date;
+
 								if (isPrevMonth) {
-									actualDate = new Date(month.getFullYear(), month.getMonth() - 1, day);
+									actualDate = new Date(
+										month.getFullYear(),
+										month.getMonth() - 1,
+										day
+									);
 								} else if (isNextMonth) {
-									actualDate = new Date(month.getFullYear(), month.getMonth() + 1, day);
+									actualDate = new Date(
+										month.getFullYear(),
+										month.getMonth() + 1,
+										day
+									);
 								} else {
-									actualDate = new Date(month.getFullYear(), month.getMonth(), day);
+									actualDate = new Date(
+										month.getFullYear(),
+										month.getMonth(),
+										day
+									);
 								}
 
-								const isInRange = isCurrentMonth && isDateInRange(day, month);
-								const isStart = isCurrentMonth && isStartDate(day, month);
-								const isEnd = isCurrentMonth && isEndDate(day, month);
-								const isToday = 
+								const isInRange =
+									isCurrentMonth && isDateInRange(day, month);
+
+								const isStart =
+									isCurrentMonth && isStartDate(day, month);
+
+								const isEnd =
+									isCurrentMonth && isEndDate(day, month);
+
+								const today = new Date();
+
+								const isToday =
 									isCurrentMonth &&
-									day === new Date().getDate() &&
-									month.getMonth() === new Date().getMonth() &&
-									month.getFullYear() === new Date().getFullYear();
+									day === today.getDate() &&
+									month.getMonth() === today.getMonth() &&
+									month.getFullYear() === today.getFullYear();
 
 								return (
 									<Button
 										key={dayIndex}
 										flex="1"
+										minW={0}
+										px={0}
 										size="sm"
-										variant={isStart || isEnd ? 'solid' : isInRange ? 'ghost' : 'ghost'}
-										colorScheme={isStart || isEnd ? 'blue' : 'gray'}
-										bg={isStart || isEnd ? 'blue.500' : isInRange ? 'blue.100' : 'transparent'}
+										h="32px"
+										variant="ghost"
+										borderRadius="md"
+										bg={
+											isStart || isEnd
+												? 'blue.500'
+												: isInRange
+													? 'blue.100'
+													: 'transparent'
+										}
 										color={
-											isStart || isEnd 
-												? 'white' 
-												: !isCurrentMonth 
-													? 'gray.300' 
-													: isToday 
-														? 'blue.600' 
+											isStart || isEnd
+												? 'white'
+												: !isCurrentMonth
+													? 'gray.300'
+													: isToday
+														? 'blue.600'
 														: 'gray.700'
 										}
-										fontWeight={isStart || isEnd || isToday ? 'bold' : 'normal'}
+										fontWeight={
+											isStart || isEnd || isToday
+												? 'bold'
+												: 'normal'
+										}
 										onClick={() => handleDateClick(actualDate)}
-										h="32px"
-										minW="32px"
-										p={0}
-										_focus={{ boxShadow: 'none', outline: 'none' }}
 										disabled={!isCurrentMonth}
 										opacity={!isCurrentMonth ? 0.4 : 1}
+										_focus={{
+											boxShadow: 'none',
+											outline: 'none',
+										}}
 									>
 										{day}
 									</Button>
@@ -370,26 +582,22 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 							})}
 						</HStack>
 					))}
-				</Box>
+				</VStack>
 			</VStack>
 		);
 	};
 
-	const quickOptions = [
-		{ value: 'today', label: 'Hôm nay' },
-		{ value: 'yesterday', label: 'Hôm qua' },
-		{ value: 'last7days', label: '7 ngày qua' },
-		{ value: 'last30days', label: '30 ngày qua' },
-		{ value: 'thisMonth', label: 'Tháng này' },
-		{ value: 'lastMonth', label: 'Tháng trước' },
-		{ value: 'custom', label: 'Tùy chọn' },
-	];
-
-	// Format range để hiển thị trong input
 	const formatRangeDisplay = (): string => {
 		if (!dateFrom && !dateTo) return '';
-		if (dateFrom && !dateTo) return formatDisplayDate(dateFrom);
-		if (!dateFrom && dateTo) return formatDisplayDate(dateTo);
+
+		if (dateFrom && !dateTo) {
+			return formatDisplayDate(dateFrom);
+		}
+
+		if (!dateFrom && dateTo) {
+			return formatDisplayDate(dateTo);
+		}
+
 		return `${formatDisplayDate(dateFrom)} - ${formatDisplayDate(dateTo)}`;
 	};
 
@@ -399,24 +607,45 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 			onOpen={() => setIsOpen(true)}
 			onClose={() => setIsOpen(false)}
 			placement="bottom-start"
+			strategy="fixed"
+			flip
+			preventOverflow
+			gutter={8}
+			modifiers={[
+				{
+					name: 'preventOverflow',
+					options: {
+						boundary: 'viewport',
+						padding: 12,
+					},
+				},
+			]}
 		>
-			<Box>
+			<Box w={w} maxW="100%" minW={0}>
 				<FormLabel fontSize="sm" color="gray.600" mb={1}>
-					{labelFrom && labelTo ? `${labelFrom} - ${labelTo}` : labelFrom || labelTo}
+					{labelFrom && labelTo
+						? `${labelFrom} - ${labelTo}`
+						: labelFrom || labelTo}
 				</FormLabel>
+
 				<PopoverTrigger>
 					<Box>
-						<InputGroup size={size} w={w}>
+						<InputGroup size={size} w="full">
 							<Input
 								type="text"
 								value={formatRangeDisplay()}
 								placeholder="dd/mm/yyyy - dd/mm/yyyy"
 								readOnly
 								onClick={() => setIsOpen(true)}
-								_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
 								cursor="pointer"
 								pr={dateFrom || dateTo ? '60px' : '40px'}
+								_focus={{
+									boxShadow: 'none',
+									outline: 'none',
+									borderColor: 'blue.500',
+								}}
 							/>
+
 							<InputRightElement width="auto" pr={2}>
 								<HStack spacing={1}>
 									{(dateFrom || dateTo) && (
@@ -432,10 +661,14 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 												onDateToChange('');
 												setSelectedOption('custom');
 											}}
-											_focus={{ boxShadow: 'none', outline: 'none' }}
+											_focus={{
+												boxShadow: 'none',
+												outline: 'none',
+											}}
 											_hover={{ bg: 'gray.100' }}
 										/>
 									)}
+
 									<FiCalendar color="gray.400" />
 								</HStack>
 							</InputRightElement>
@@ -443,55 +676,136 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 					</Box>
 				</PopoverTrigger>
 			</Box>
-			<PopoverContent w="700px" maxW="90vw">
-				<PopoverBody p={0}>
-					<Flex>
-						{/* Left Sidebar - Quick Options */}
-						<VStack
-							align="stretch"
-							w="180px"
-							borderRight="1px solid"
-							borderColor="gray.200"
-							spacing={0}
-						>
-							{quickOptions.map((option) => (
-								<Button
-									key={option.value}
-									variant="ghost"
-									size="sm"
-									justifyContent="flex-start"
-									px={4}
-									py={2}
-									h="auto"
-									borderRadius={0}
-									bg={selectedOption === option.value ? 'blue.500' : 'transparent'}
-									color={selectedOption === option.value ? 'white' : 'gray.700'}
-									_hover={{
-										bg: selectedOption === option.value ? 'blue.600' : 'gray.100',
-									}}
-									onClick={() => {
-										if (option.value === 'custom') {
-											setSelectedOption('custom');
-										} else {
-											handleQuickOption(option.value);
-										}
-									}}
-									_focus={{ boxShadow: 'none', outline: 'none' }}
-								>
-									{option.label}
-								</Button>
-							))}
-						</VStack>
 
-						{/* Right Section - Two Calendars */}
-						<Flex flex="1" borderLeft="1px solid" borderColor="gray.200">
-							{renderCalendar(leftMonth, true)}
-							<Box w="1px" bg="gray.200" />
-							{renderCalendar(rightMonth, false)}
+			<Portal appendToParentPortal={false}>
+				<PopoverContent
+					w={
+						showTwoCalendars
+							? '680px'
+							: 'calc(100vw - 24px)'
+					}
+					maxW="calc(100vw - 24px)"
+					minW={0}
+					maxH="calc(100dvh - 24px)"
+					overflowX="hidden"
+					overflowY="auto"
+					boxSizing="border-box"
+					borderRadius="lg"
+					zIndex="popover"
+					_focus={{
+						outline: 'none',
+						boxShadow: 'lg',
+					}}
+				>
+					<PopoverBody p={0}>
+						<Flex
+							direction={showSidebar ? 'row' : 'column'}
+							w="full"
+							minW={0}
+							align="stretch"
+						>
+							{/* Quick Options */}
+							<Flex
+								direction={
+									showSidebar ? 'column' : 'row'
+								}
+								flexWrap={showSidebar ? 'nowrap' : 'wrap'}
+								flexShrink={0}
+								w={
+									showSidebar
+										? '150px'
+										: 'full'
+								}
+								maxW="full"
+								borderRight={
+									showSidebar
+										? '1px solid'
+										: 'none'
+								}
+								borderBottom={
+									showSidebar
+										? 'none'
+										: '1px solid'
+								}
+								borderColor="gray.200"
+								p={1}
+								gap={1}
+							>
+								{quickOptions.map((option) => (
+									<Button
+										key={option.value}
+										variant="ghost"
+										size="sm"
+										justifyContent="flex-start"
+										flexShrink={0}
+										px={3}
+										py={2}
+										h="auto"
+										minH="34px"
+										borderRadius="md"
+										bg={
+											selectedOption === option.value
+												? 'blue.500'
+												: 'transparent'
+										}
+										color={
+											selectedOption === option.value
+												? 'white'
+												: 'gray.700'
+										}
+										_hover={{
+											bg:
+												selectedOption === option.value
+													? 'blue.600'
+													: 'gray.100',
+										}}
+										onClick={() => {
+											if (option.value === 'custom') {
+												setSelectedOption('custom');
+											} else {
+												handleQuickOption(option.value);
+											}
+										}}
+										_focus={{
+											boxShadow: 'none',
+											outline: 'none',
+										}}
+									>
+										{option.label}
+									</Button>
+								))}
+							</Flex>
+
+							{/* Calendar Section */}
+							<Flex
+								flex="1"
+								minW={0}
+								w="full"
+								overflow="hidden"
+								align="stretch"
+							>
+								<Box flex="1" minW={0}>
+									{renderCalendar(leftMonth, true)}
+								</Box>
+
+								{showTwoCalendars && (
+									<>
+										<Box
+											w="1px"
+											flexShrink={0}
+											bg="gray.200"
+										/>
+
+										<Box flex="1" minW={0}>
+											{renderCalendar(rightMonth, false)}
+										</Box>
+									</>
+								)}
+							</Flex>
 						</Flex>
-					</Flex>
-				</PopoverBody>
-			</PopoverContent>
+					</PopoverBody>
+				</PopoverContent>
+			</Portal>
 		</Popover>
 	);
 };

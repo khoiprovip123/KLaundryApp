@@ -72,7 +72,7 @@ const Transactions: React.FC = () => {
 				title="Giao dịch thu/chi"
 				description="Sổ giao dịch hợp nhất: thu từ đơn, thu khác, chi, hoàn tiền"
 				actions={
-					<HStack spacing={2}>
+					<HStack spacing={2} flexWrap="wrap">
 						<ProtectedButton permission={Permissions.Finance_Income_Create} leftIcon={<FiPlus />} colorScheme="teal" onClick={() => navigate('/app/finance/incomes?new=1')}>
 							Tạo phiếu thu
 						</ProtectedButton>

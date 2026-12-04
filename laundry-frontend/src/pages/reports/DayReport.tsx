@@ -151,7 +151,7 @@ const DayReport: React.FC = () => {
 								<EmptyState icon={<FiFileText />} title="Chưa có đơn hàng nào trong ngày này" />
 							) : (
 								<TableContainer maxH="560px" overflowY="auto">
-									<Table size="sm">
+									<Table size="sm" minW="max-content">
 										<Thead position="sticky" top={0} zIndex={10}>
 											<Tr>
 												<Th>Mã đơn</Th>

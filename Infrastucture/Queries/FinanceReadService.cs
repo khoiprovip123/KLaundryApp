@@ -321,35 +321,24 @@ namespace Infrastucture.Queries
 
         public async Task<(List<CustomerDebtDto>, int)> GetDebtorsAsync(int limit, int offset, CancellationToken cancellationToken)
         {
-            // Công nợ sống trên Order (Residual đã gồm giảm giá + hoàn tiền) — nhóm theo khách.
-            var outstanding = await _dbContext.Orders.AsNoTracking()
-                .Where(o => o.Residual > 0)
-                .Select(o => new
-                {
-                    o.PartnerId,
-                    PartnerName = o.Partner != null ? o.Partner.Name : "",
-                    PartnerRef = o.Partner != null ? o.Partner.Ref : "",
-                    Phone = o.Partner != null ? o.Partner.Phone : null,
-                    o.NetTotal, o.PaidAmount, o.RefundedAmount, o.Residual
-                })
-                .ToListAsync(cancellationToken);
-
-            var grouped = outstanding
-                .GroupBy(o => o.PartnerId)
+            // Công nợ sống trên Order (Residual đã gồm giảm giá + hoàn tiền) — GROUP BY ở SQL,
+            // chỉ kéo về danh sách khách còn nợ (bounded theo số khách, không theo số đơn).
+            var grouped = await _dbContext.Orders.AsNoTracking()
+                .Where(o => o.Residual > 0 && o.PartnerId != null)
+                .GroupBy(o => o.PartnerId!.Value)
                 .Select(g => new CustomerDebtDto
                 {
-                    PartnerId = g.Key ?? Guid.Empty,
-                    PartnerName = g.First().PartnerName,
-                    PartnerRef = g.First().PartnerRef,
-                    Phone = g.First().Phone,
-                    TotalOrderValue = g.Sum(x => x.NetTotal),
+                    PartnerId = g.Key,
+                    PartnerName = g.Max(x => x.Partner!.Name) ?? string.Empty,
+                    PartnerRef = g.Max(x => x.Partner!.Ref) ?? string.Empty,
+                    Phone = g.Max(x => x.Partner!.Phone),
+                    TotalOrderValue = g.Sum(x => x.TotalPrice - x.DiscountAmount),
                     TotalPaid = g.Sum(x => x.PaidAmount),
                     TotalRefunded = g.Sum(x => x.RefundedAmount),
                     Outstanding = g.Sum(x => x.Residual)
                 })
-                .Where(d => d.PartnerId != Guid.Empty)
                 .OrderByDescending(d => d.Outstanding)
-                .ToList();
+                .ToListAsync(cancellationToken);
 
             var safeOffset = offset > 0 ? offset : 0;
             var safeLimit = limit > 0 ? limit : 50;
@@ -364,11 +353,27 @@ namespace Infrastucture.Queries
                 .FirstOrDefaultAsync(cancellationToken);
             if (partner == null) return null;
 
-            var orders = await _dbContext.Orders.AsNoTracking()
+            // Tổng hợp SUM ở SQL; chỉ kéo danh sách đơn còn nợ (Residual > 0) về RAM.
+            var totals = await _dbContext.Orders.AsNoTracking()
                 .Where(o => o.PartnerId == partnerId)
-                .Select(o => new
+                .GroupBy(_ => 1)
+                .Select(g => new
                 {
-                    o.Id, o.Code, o.DateCreated, o.NetTotal, o.PaidAmount, o.RefundedAmount, o.Residual, o.Status
+                    TotalOrderValue = g.Sum(o => o.TotalPrice - o.DiscountAmount),
+                    TotalPaid = g.Sum(o => o.PaidAmount),
+                    TotalRefunded = g.Sum(o => o.RefundedAmount),
+                    Outstanding = g.Sum(o => o.Residual)
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var outstandingOrders = await _dbContext.Orders.AsNoTracking()
+                .Where(o => o.PartnerId == partnerId && o.Residual > 0)
+                .OrderByDescending(o => o.DateCreated)
+                .Select(o => new OutstandingOrderDto
+                {
+                    OrderId = o.Id, OrderCode = o.Code, DateCreated = o.DateCreated,
+                    NetTotal = o.NetTotal, PaidAmount = o.PaidAmount,
+                    Residual = o.Residual, Status = o.Status
                 })
                 .ToListAsync(cancellationToken);
 
@@ -378,20 +383,11 @@ namespace Infrastucture.Queries
                 PartnerName = partner.Name ?? string.Empty,
                 PartnerRef = partner.Ref ?? string.Empty,
                 Phone = partner.Phone,
-                TotalOrderValue = orders.Sum(o => o.NetTotal),
-                TotalPaid = orders.Sum(o => o.PaidAmount),
-                TotalRefunded = orders.Sum(o => o.RefundedAmount),
-                Outstanding = orders.Sum(o => o.Residual),
-                OutstandingOrders = orders
-                    .Where(o => o.Residual > 0)
-                    .OrderByDescending(o => o.DateCreated)
-                    .Select(o => new OutstandingOrderDto
-                    {
-                        OrderId = o.Id, OrderCode = o.Code, DateCreated = o.DateCreated,
-                        NetTotal = o.NetTotal, PaidAmount = o.PaidAmount,
-                        Residual = o.Residual, Status = o.Status
-                    })
-                    .ToList()
+                TotalOrderValue = totals?.TotalOrderValue ?? 0m,
+                TotalPaid = totals?.TotalPaid ?? 0m,
+                TotalRefunded = totals?.TotalRefunded ?? 0m,
+                Outstanding = totals?.Outstanding ?? 0m,
+                OutstandingOrders = outstandingOrders
             };
         }
 

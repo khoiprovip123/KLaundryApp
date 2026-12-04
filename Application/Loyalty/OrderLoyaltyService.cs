@@ -113,15 +113,31 @@ namespace Application.Loyalty
             }
         }
 
-        /// <summary>Đếm số đơn Delivered của khách (chứa dịch vụ nếu truyền serviceId).</summary>
-        public Task<List<Order>> GetDeliveredOrdersAsync(Guid partnerId, Guid? serviceId)
+        /// <summary>
+        /// Đếm số đơn Delivered của khách (chứa dịch vụ nếu truyền serviceId).
+        /// COUNT chạy ở SQL qua SearchQuery — không tải Order về RAM.
+        /// ponytail: IQueryable sync-execution (Application không được ref EF);
+        /// nếu cần async thuần, thêm CountAsync về sau.
+        /// </summary>
+        public int CountDeliveredOrders(Guid partnerId, Guid? serviceId)
             => serviceId.HasValue
-                ? _orderRepository.SearchAsync(o =>
+                ? _orderRepository.SearchQuery(o =>
+                        o.PartnerId == partnerId &&
+                        o.Status == OrderStatus.Delivered &&
+                        o.OrderItems.Any(i => i.ServiceId == serviceId.Value))
+                    .Count()
+                : _orderRepository.SearchQuery(o =>
+                        o.PartnerId == partnerId && o.Status == OrderStatus.Delivered)
+                    .Count();
+
+        /// <summary>Tổng NetTotal đơn Delivered (từ periodStart nếu có) — SUM ở SQL.</summary>
+        public decimal SumDeliveredNet(Guid partnerId, DateTime? periodStart)
+            => _orderRepository.SearchQuery(o =>
                     o.PartnerId == partnerId &&
                     o.Status == OrderStatus.Delivered &&
-                    o.OrderItems.Any(i => i.ServiceId == serviceId.Value))
-                : _orderRepository.SearchAsync(o =>
-                    o.PartnerId == partnerId && o.Status == OrderStatus.Delivered);
+                    (periodStart == null || o.DateCreated >= periodStart))
+                // NetTotal là computed (unmapped) — viết rõ phép trừ để SUM dịch được sang SQL.
+                .Sum(o => o.TotalPrice - o.DiscountAmount);
 
         private async Task<LoyaltyAccount> GetOrCreateAccountAsync(Guid partnerId)
         {
@@ -133,8 +149,10 @@ namespace Application.Loyalty
             return account;
         }
 
-        private async Task<bool> HasTransactionAsync(string idempotencyKey)
-            => (await _transactionRepository.SearchAsync(t => t.IdempotencyKey == idempotencyKey)).Any();
+        private Task<bool> HasTransactionAsync(string idempotencyKey)
+            => Task.FromResult(_transactionRepository
+                .SearchQuery(t => t.IdempotencyKey == idempotencyKey)
+                .Any()); // EXISTS ở SQL, không tải transaction về
 
         private async Task AppendTransactionAsync(
             LoyaltyAccount account, Guid partnerId,

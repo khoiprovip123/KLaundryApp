@@ -142,9 +142,9 @@ const ManageEmployees: React.FC = () => {
 
 	return (
 		<Box className="flex flex-col h-full w-full">
-			<Flex justify="space-between" align="center" mb={4}>
+			<Flex justify="space-between" align="center" gap={3} flexWrap="wrap" mb={4}>
 				<Heading size="md">Quản lý nhân viên - {permissionGroup?.name}</Heading>
-				<HStack>
+				<HStack spacing={2} flexWrap="wrap">
 					<Button variant="ghost" onClick={() => navigate('/app/permission-groups')}>
 						Quay lại
 					</Button>
@@ -156,7 +156,7 @@ const ManageEmployees: React.FC = () => {
 
 			<Box flex="1" overflow="auto" bg="white" borderRadius="lg" border="1px solid" borderColor="gray.200">
 				<TableContainer>
-					<Table variant="simple">
+					<Table variant="simple" minW="max-content">
 						<Thead>
 							<Tr>
 								<Th>Tên đăng nhập</Th>

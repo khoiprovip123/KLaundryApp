@@ -120,7 +120,7 @@ const PromotionsList: React.FC = () => {
 				title="Khuyến mãi"
 				description="Chương trình khuyến mãi và phần thưởng khách hàng"
 				actions={
-					<HStack>
+					<HStack spacing={2} flexWrap="wrap">
 						<ProtectedButton permission={Permissions.Promotions_View} leftIcon={<FiActivity size={16} />} variant="outline" onClick={() => navigate('/app/promotions/progress')}>
 							Tiến độ ưu đãi
 						</ProtectedButton>

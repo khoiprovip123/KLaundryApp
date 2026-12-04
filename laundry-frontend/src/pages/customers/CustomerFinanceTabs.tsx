@@ -109,7 +109,7 @@ export const DebtTab: React.FC<{ partnerId: string }> = ({ partnerId }) => {
 					<Text fontSize="sm" color="gray.400">Không có đơn còn nợ</Text>
 				) : (
 					<TableContainer>
-						<Table size="sm">
+						<Table size="sm" minW="max-content">
 							<Thead>
 								<Tr>
 									<Th>Mã đơn</Th>
@@ -273,7 +273,7 @@ export const LoyaltyTab: React.FC<{ partnerId: string }> = ({ partnerId }) => {
 				</Box>
 			</SimpleGrid>
 
-			<HStack>
+			<HStack spacing={2} flexWrap="wrap">
 				<ProtectedButton permission={Permissions.Loyalty_Adjust} size="sm" variant="outline" onClick={onAdjustOpen}>
 					Điều chỉnh (lý do bắt buộc)
 				</ProtectedButton>

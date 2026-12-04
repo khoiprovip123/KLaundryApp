@@ -63,7 +63,7 @@ const PromotionDetail: React.FC = () => {
 				breadcrumb={<Breadcrumb items={[{ label: 'Khuyến mãi', to: '/app/promotions' }, { label: promo.name }]} />}
 				description={promo.description || CONDITION_LABELS[promo.conditionType]}
 				actions={
-					<HStack>
+					<HStack spacing={2} flexWrap="wrap">
 						<Button variant="outline" onClick={() => navigate('/app/promotions')}>
 							← Danh sách
 						</Button>
