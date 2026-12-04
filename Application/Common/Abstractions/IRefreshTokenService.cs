@@ -13,4 +13,7 @@ public interface IRefreshTokenService
     /// Trả null nếu token không tồn tại, sai loại, đã revoke hoặc hết hạn.
     /// </summary>
     Task<(string UserId, string NewRefreshToken)?> RotateAsync(string refreshToken, string tokenType);
+
+    /// <summary>Thu hồi toàn bộ refresh token còn hiệu lực của mọi user thuộc company (huỷ session).</summary>
+    Task RevokeAllForCompanyAsync(Guid companyId);
 }

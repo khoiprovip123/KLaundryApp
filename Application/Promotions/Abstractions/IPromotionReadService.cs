@@ -22,5 +22,11 @@ namespace Application.Promotions.Abstractions
 
         /// <summary>Tiến trình tích lũy của khách trong các chương trình milestone đang active.</summary>
         Task<List<PromotionProgressDto>> GetCustomerProgressAsync(Guid partnerId, CancellationToken cancellationToken);
+
+        /// <summary>Ưu đãi (voucher khách + promotion tức thời) có thể áp lên đơn, kèm số tiền giảm đã tính.</summary>
+        Task<List<ApplicableOfferDto>> GetApplicableOffersAsync(Guid orderId, CancellationToken cancellationToken);
+
+        /// <summary>Tiến độ tích lũy của tất cả khách hàng đối với một chương trình milestone.</summary>
+        Task<List<PromotionCustomerProgressDto>> GetPromotionCustomerProgressAsync(Guid promotionId, CancellationToken cancellationToken);
     }
 }

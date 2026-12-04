@@ -62,4 +62,20 @@ public class RefreshTokenService : IRefreshTokenService
         await _db.SaveChangesAsync();
         return (stored.UserId, newToken.Token);
     }
+
+    public async Task RevokeAllForCompanyAsync(Guid companyId)
+    {
+        var now = DateTime.UtcNow;
+        var tokens = await _db.RefreshTokens
+            .Where(t => t.CompanyId == companyId && t.RevokedAt == null)
+            .ToListAsync();
+
+        if (tokens.Count == 0)
+            return;
+
+        foreach (var token in tokens)
+            token.RevokedAt = now;
+
+        await _db.SaveChangesAsync();
+    }
 }

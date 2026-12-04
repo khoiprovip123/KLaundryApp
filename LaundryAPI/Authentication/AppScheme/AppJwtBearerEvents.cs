@@ -1,4 +1,6 @@
+using Domain.Service;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using System.Net;
 using LaundryAPI.Extensions;
@@ -29,13 +31,26 @@ public class AppJwtBearerEvents : JwtBearerEvents
             }
 
             // Validate CompanyId is a valid GUID
-            if (!Guid.TryParse(companyId, out _))
+            if (!Guid.TryParse(companyId, out var companyGuid))
             {
                 context.Fail("Invalid token: companyId is not a valid GUID");
                 return;
             }
 
-            await Task.CompletedTask;
+            // Cửa hàng bị tắt hoạt động hoặc hết hạn → chặn ngay cả access token còn hạn.
+            // Đây là điểm huỷ session phía server: admin chỉ cần đổi trạng thái, request kế tiếp bị 401.
+            var companyService = context.HttpContext.RequestServices.GetRequiredService<ICompanyService>();
+            var company = await companyService.GetByIdAsync(companyGuid);
+            if (company == null || !company.Active)
+            {
+                context.Fail("Access denied: Company is inactive");
+                return;
+            }
+            if (company.PeriodLockDate.HasValue && company.PeriodLockDate.Value < DateTime.UtcNow)
+            {
+                context.Fail("Access denied: Subscription expired");
+                return;
+            }
         };
 
         // Subscribe to the OnAuthenticationFailed event

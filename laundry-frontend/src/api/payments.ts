@@ -45,6 +45,10 @@ export type CreatePaymentRequest = {
 	paymentMethod?: string | null;
 	paymentDate?: string | null;
 	note?: string | null;
+	/** Voucher/phần thưởng của khách chọn áp dụng khi thu tiền. */
+	customerRewardIds?: string[];
+	/** Promotion giảm giá tức thời chọn áp dụng khi thu tiền. */
+	promotionIds?: string[];
 };
 
 export const getPayments = async (query: GetPaymentsQuery) => {

@@ -1,4 +1,5 @@
 using LHK.Share.Exceptions;
+using Application.Common.Abstractions;
 using Domain.Service;
 using MediatR;
 
@@ -12,9 +13,11 @@ namespace Application.Companies.Commands
 	public class DeleteCompanyCommandHandler : IRequestHandler<DeleteCompanyCommand, Unit>
 	{
 		private readonly ICompanyService _companyService;
-		public DeleteCompanyCommandHandler(ICompanyService companyService)
+		private readonly IRefreshTokenService _refreshTokenService;
+		public DeleteCompanyCommandHandler(ICompanyService companyService, IRefreshTokenService refreshTokenService)
 		{
 			_companyService = companyService;
+			_refreshTokenService = refreshTokenService;
 		}
 
 		public async Task<Unit> Handle(DeleteCompanyCommand request, CancellationToken cancellationToken)
@@ -26,6 +29,9 @@ namespace Application.Companies.Commands
 			// Soft delete: đặt Active = false để tránh lỗi FK
 			company.Deactivate();
 			await _companyService.UpdateAsync(company);
+
+			// Huỷ toàn bộ session của cửa hàng (refresh token) — access token bị chặn ở request kế tiếp.
+			await _refreshTokenService.RevokeAllForCompanyAsync(company.Id);
 
 			return Unit.Value;
 		}

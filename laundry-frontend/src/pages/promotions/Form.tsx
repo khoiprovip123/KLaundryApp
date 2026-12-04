@@ -1,24 +1,51 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+	Alert,
+	AlertIcon,
 	Box,
 	Button,
 	Checkbox,
+	Collapse,
 	Flex,
 	FormControl,
+	FormHelperText,
 	FormLabel,
 	Grid,
 	HStack,
 	IconButton,
 	Input,
+	Link,
 	NumberInput,
 	NumberInputField,
 	Select,
 	Text,
 	Textarea,
 	VStack,
+	useDisclosure,
 } from '@chakra-ui/react';
-import { FiArrowLeft, FiCalendar, FiCheck, FiDollarSign, FiEye, FiFileText, FiGift, FiInfo, FiPercent, FiRepeat, FiShoppingBag, FiSmile, FiStar, FiTag, FiTrendingUp, FiUserPlus } from 'react-icons/fi';
+import {
+	FiArrowLeft,
+	FiCalendar,
+	FiCheck,
+	FiChevronDown,
+	FiChevronLeft,
+	FiChevronRight,
+	FiDollarSign,
+	FiEye,
+	FiFileText,
+	FiGift,
+	FiInfo,
+	FiPercent,
+	FiRepeat,
+	FiShoppingBag,
+	FiSmile,
+	FiStar,
+	FiTag,
+	FiTrendingUp,
+	FiUserPlus,
+} from 'react-icons/fi';
 import { useNavigate, useParams } from 'react-router-dom';
+import type { IconType } from 'react-icons';
 import { useToast } from '../../hooks/useToast';
 import { getServices, type ServiceDto } from '../../api/services';
 import { activatePromotion, createPromotion, getPromotionById, updatePromotion } from '../../api/promotions';
@@ -83,7 +110,7 @@ const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 // ── Thẻ chọn loại (icon + label + mô tả) — theo docs/UI-khuyenmai.md ────────
 
-const CONDITION_CARDS: { value: string; label: string; desc: string; icon: React.FC }[] = [
+const CONDITION_CARDS: { value: string; label: string; desc: string; icon: IconType }[] = [
 	{ value: 'order_count', label: 'Số lượt giặt', desc: 'Hoàn thành N đơn', icon: FiRepeat },
 	{ value: 'service_usage', label: 'Số lần dùng dịch vụ', desc: 'Dùng 1 dịch vụ N lần', icon: FiShoppingBag },
 	{ value: 'spend_amount', label: 'Chi tiêu tích lũy', desc: 'Đủ X ₫ trong N ngày', icon: FiTrendingUp },
@@ -93,7 +120,7 @@ const CONDITION_CARDS: { value: string; label: string; desc: string; icon: React
 	{ value: 'birthday', label: 'Tháng sinh nhật', desc: 'Theo tháng của khách', icon: FiSmile },
 ];
 
-const REWARD_CARDS: { value: string; label: string; desc: string; icon: React.FC }[] = [
+const REWARD_CARDS: { value: string; label: string; desc: string; icon: IconType }[] = [
 	{ value: 'percent_off', label: 'Giảm %', desc: 'Có trần tối đa', icon: FiPercent },
 	{ value: 'fixed_amount_off', label: 'Giảm tiền', desc: 'Số ₫ cố định', icon: FiDollarSign },
 	{ value: 'free_service', label: 'Miễn phí dịch vụ', desc: '1 lượt, giới hạn kg', icon: FiGift },
@@ -103,8 +130,12 @@ const REWARD_CARDS: { value: string; label: string; desc: string; icon: React.FC
 
 const STEPS = ['Thông tin', 'Điều kiện', 'Phần thưởng', 'Quy tắc', 'Xem trước'];
 
-const TypeCard: React.FC<{
-	icon: React.FC;
+/**
+ * Thẻ chọn loại dùng chung (điều kiện + phần thưởng): compact, icon trái,
+ * selected ≠ focus (selected = nền xanh + border xanh; focus = ring theo theme).
+ */
+const OptionCard: React.FC<{
+	icon: IconType;
 	label: string;
 	desc: string;
 	selected: boolean;
@@ -112,28 +143,42 @@ const TypeCard: React.FC<{
 }> = ({ icon: Icon, label, desc, selected, onClick }) => (
 	<Box
 		as="button"
+		type="button"
 		textAlign="left"
+		aria-pressed={selected}
+		onClick={onClick}
+		h={{ base: 'auto', md: '72px' }}
 		p={3}
 		borderRadius="md"
-		borderWidth="2px"
+		borderWidth="1.5px"
 		borderColor={selected ? 'blue.500' : 'gray.200'}
-		bg={selected ? 'blue.50' : 'gray.50'}
-		onClick={onClick}
-		_hover={{ borderColor: selected ? 'blue.500' : 'blue.300' }}
+		bg={selected ? 'blue.50' : 'white'}
+		_hover={{ borderColor: selected ? 'blue.500' : 'blue.300', bg: selected ? 'blue.50' : 'gray.50' }}
+		_focusVisible={{ shadow: '0 0 0 3px rgba(49,130,206,0.35)', borderColor: selected ? 'blue.500' : 'gray.300' }}
 		display="flex"
-		flexDirection="column"
-		alignItems="flex-start"
-		gap={1}
+		alignItems="center"
+		gap={3}
 	>
-		<Box color={selected ? 'blue.600' : 'gray.500'}>
-			<Icon />
+		<Flex
+			align="center"
+			justify="center"
+			w={8}
+			h={8}
+			flexShrink={0}
+			borderRadius="md"
+			bg={selected ? 'blue.100' : 'gray.100'}
+			color={selected ? 'blue.600' : 'gray.500'}
+		>
+			<Icon size={16} />
+		</Flex>
+		<Box minW={0}>
+			<Text fontSize="sm" fontWeight={600} color={selected ? 'blue.700' : 'gray.800'} lineHeight="1.3" noOfLines={1}>
+				{label}
+			</Text>
+			<Text fontSize="xs" color="gray.500" noOfLines={1}>
+				{desc}
+			</Text>
 		</Box>
-		<Text fontSize="sm" fontWeight={600} color={selected ? 'blue.700' : 'gray.800'} lineHeight="1.2">
-			{label}
-		</Text>
-		<Text fontSize="xs" color="gray.500">
-			{desc}
-		</Text>
 	</Box>
 );
 
@@ -141,12 +186,11 @@ const Stepper: React.FC<{ step: number; onGo: (s: number) => void }> = ({ step, 
 	<Flex
 		align="center"
 		px={{ base: 4, md: 6 }}
-		py={3}
+		py={2.5}
 		bg="gray.50"
 		borderBottom="1px solid"
 		borderColor="gray.200"
 		gap={1}
-		overflowX="auto"
 	>
 		{STEPS.map((label, i) => {
 			const n = i + 1;
@@ -154,7 +198,7 @@ const Stepper: React.FC<{ step: number; onGo: (s: number) => void }> = ({ step, 
 			const current = n === step;
 			return (
 				<React.Fragment key={label}>
-					{i > 0 && <Flex flex="1" h="1px" bg="gray.200" minW="12px" mx={1} />}
+					{i > 0 && <Flex flex="1" h="1px" bg={done ? 'green.300' : 'gray.200'} minW={{ base: '6px', md: '16px' }} mx={1} />}
 					<Flex
 						align="center"
 						gap={1.5}
@@ -162,6 +206,8 @@ const Stepper: React.FC<{ step: number; onGo: (s: number) => void }> = ({ step, 
 						onClick={done ? () => onGo(n) : undefined}
 						cursor={done ? 'pointer' : 'default'}
 						flexShrink={0}
+						borderRadius="md"
+						px={done ? 1 : 0}
 					>
 						<Flex
 							w={6}
@@ -193,29 +239,58 @@ const Stepper: React.FC<{ step: number; onGo: (s: number) => void }> = ({ step, 
 	</Flex>
 );
 
-const PreviewPanel: React.FC<{ text: string }> = ({ text }) => (
-	<Box
-		p={{ base: 4, lg: 3 }}
-		bg="gray.50"
-		borderTop={{ base: '1px solid', lg: 'none' }}
-		borderLeft={{ base: 'none', lg: '1px solid' }}
-		borderColor="gray.200"
-	>
-		<Flex align="center" gap={1} fontSize="sm" color="gray.500" mb={2}>
-			<FiEye />
-			<Text as="span">Xem trước — cập nhật realtime</Text>
-		</Flex>
-		<Box bg="white" borderWidth="1px" borderColor="gray.200" borderRadius="md" p={3} fontSize="sm" lineHeight="1.7" color="gray.800">
-			{text}
+/** Preview sidebar — dữ liệu thực từ form, có nút thu gọn; không khẳng định phần chưa cấu hình. */
+const PreviewPanel: React.FC<{ condText: string; rewardText: string }> = ({ condText, rewardText }) => {
+	const { isOpen, onToggle } = useDisclosure({ defaultIsOpen: true });
+	return (
+		<Box
+			borderLeft={{ base: 'none', lg: '1px solid' }}
+			borderTop={{ base: '1px solid', lg: 'none' }}
+			borderColor="gray.200"
+			bg="gray.50"
+		>
+			<Flex align="center" justify="space-between" px={3} py={2}>
+				<Flex align="center" gap={1.5} fontSize="sm" color="gray.500">
+					<FiEye size={14} />
+					<Text as="span" fontWeight={500}>
+						Xem trước
+					</Text>
+				</Flex>
+				<Button size="xs" variant="ghost" rightIcon={<FiChevronDown />} onClick={onToggle} aria-label="Ẩn/hiện xem trước">
+					{isOpen ? 'Thu gọn' : 'Mở'}
+				</Button>
+			</Flex>
+			<Collapse in={isOpen}>
+				<Box px={3} pb={3}>
+					<Box bg="white" borderWidth="1px" borderColor="gray.200" borderRadius="md" p={3} display="flex" flexDirection="column" gap={3}>
+						<Box>
+							<Text fontSize="xs" fontWeight={600} color="gray.400" letterSpacing="0.05em" mb={1}>
+								DIEU KIEN
+							</Text>
+							<Text fontSize="sm" color="gray.800" lineHeight="1.6">
+								{condText}
+							</Text>
+						</Box>
+						<Box>
+							<Text fontSize="xs" fontWeight={600} color="gray.400" letterSpacing="0.05em" mb={1}>
+								PHAN THUONG
+							</Text>
+							<Text fontSize="sm" color="gray.800" lineHeight="1.6">
+								{rewardText}
+							</Text>
+						</Box>
+					</Box>
+					<Flex align="flex-start" gap={1} fontSize="xs" color="gray.500" mt={2}>
+						<Box mt="2px">
+							<FiInfo size={12} />
+						</Box>
+						<Text as="span">Sinh trực tiếp từ form — dùng giải thích cho khách.</Text>
+					</Flex>
+				</Box>
+			</Collapse>
 		</Box>
-		<Flex align="flex-start" gap={1} fontSize="xs" color="gray.500" mt={2}>
-			<Box mt="2px">
-				<FiInfo size={12} />
-			</Box>
-			<Text as="span">Câu xem trước sinh trực tiếp từ form — dùng giải thích cho khách.</Text>
-		</Flex>
-	</Box>
-);
+	);
+};
 
 const PromotionForm: React.FC = () => {
 	const { id } = useParams<{ id: string }>();
@@ -223,6 +298,7 @@ const PromotionForm: React.FC = () => {
 	const navigate = useNavigate();
 	const toast = useToast();
 	const [services, setServices] = useState<ServiceDto[]>([]);
+	const [servicesLoaded, setServicesLoaded] = useState(false);
 	const [form, setForm] = useState<FormState>(initialState);
 	const [step, setStep] = useState(1);
 	const [saving, setSaving] = useState(false);
@@ -232,7 +308,8 @@ const PromotionForm: React.FC = () => {
 	useEffect(() => {
 		void getServices({ limit: 200, offset: 0 })
 			.then((res) => setServices(res.items ?? []))
-			.catch(() => setServices([]));
+			.catch(() => setServices([]))
+			.finally(() => setServicesLoaded(true));
 	}, []);
 
 	useEffect(() => {
@@ -286,37 +363,51 @@ const PromotionForm: React.FC = () => {
 	const rewardCard = REWARD_CARDS.find((c) => c.value === form.rewardType)!;
 	const serviceName = (sid: string | null) => services.find((s) => s.id === sid)?.name ?? '';
 
-	const previewText = useMemo(() => {
-		const cond =
-			form.conditionType === 'order_count'
-				? `Khách hoàn thành ${form.conditionCount ?? '?'} đơn${form.conditionServiceId ? ` có dịch vụ ${serviceName(form.conditionServiceId)}` : ''}`
-				: form.conditionType === 'service_usage'
-					? `Khách dùng dịch vụ ${serviceName(form.conditionServiceId) || '…'} đủ ${form.conditionCount ?? '?'} lần`
-					: form.conditionType === 'spend_amount'
-						? `Khách chi tiêu đủ ${formatVnd(form.conditionAmount ?? 0)}đ trong ${form.conditionPeriodDays ?? '∞'} ngày`
-						: form.conditionType === 'new_customer'
-							? 'Khách mới có đơn đầu tiên'
-							: form.conditionType === 'order_min_value'
-								? `Đơn từ ${formatVnd(form.conditionAmount ?? 0)}đ`
-								: form.conditionType === 'day_of_week'
-									? `Đơn vào ${form.weekDays.length ? form.weekDays.map((d) => WEEKDAYS[Number(d) - 1]).join(', ') : '…'}`
-									: 'Trong tháng sinh nhật của khách';
-
-		const reward =
-			form.rewardType === 'percent_off'
-				? `giảm ${form.rewardValue}%${form.rewardMaxAmount ? ` tối đa ${formatVnd(form.rewardMaxAmount)}đ` : ''}`
-				: form.rewardType === 'fixed_amount_off'
-					? `giảm ${formatVnd(form.rewardValue)}đ`
-					: form.rewardType === 'free_service'
-						? `1 lượt miễn phí dịch vụ ${serviceName(form.rewardFreeServiceId) || '…'}${form.rewardFreeMaxWeight ? ` tối đa ${form.rewardFreeMaxWeight}kg` : ''}`
-						: form.rewardType === 'points'
-							? `tặng ${form.rewardValue} điểm`
-							: `voucher ${formatVnd(form.rewardValue)}đ${form.rewardMaxAmount ? ` cho đơn từ ${formatVnd(form.rewardMaxAmount)}đ` : ''}`;
-
-		const expiry = form.rewardValidityDays ? ` Phần thưởng có hạn dùng ${form.rewardValidityDays} ngày.` : '';
-		return `${cond} sẽ ${reward}.${expiry}${form.repeatCycle ? ' Sau khi nhận thưởng, tiếp tục tích lũy chu kỳ mới.' : ''}`;
+	const condText = useMemo(() => {
+		switch (form.conditionType) {
+			case 'order_count':
+				return `Khách hoàn thành ${form.conditionCount ?? '?'} đơn${form.conditionServiceId ? ` có dịch vụ ${serviceName(form.conditionServiceId)}` : ''}`;
+			case 'service_usage':
+				return `Khách dùng dịch vụ ${serviceName(form.conditionServiceId) || '…'} đủ ${form.conditionCount ?? '?'} lần`;
+			case 'spend_amount':
+				return `Khách chi tiêu đủ ${formatVnd(form.conditionAmount ?? 0)}đ trong ${form.conditionPeriodDays ?? '∞'} ngày`;
+			case 'new_customer':
+				return 'Khách mới có đơn đầu tiên';
+			case 'order_min_value':
+				return `Đơn từ ${formatVnd(form.conditionAmount ?? 0)}đ`;
+			case 'day_of_week':
+				return `Đơn vào ${form.weekDays.length ? form.weekDays.map((d) => WEEKDAYS[Number(d) - 1]).join(', ') : '…'}`;
+			default:
+				return 'Trong tháng sinh nhật của khách';
+		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [form, services]);
+	}, [form.conditionType, form.conditionCount, form.conditionAmount, form.conditionPeriodDays, form.conditionServiceId, form.weekDays, services]);
+
+	const rewardText = useMemo(() => {
+		switch (form.rewardType) {
+			case 'percent_off':
+				return `Giảm ${form.rewardValue}%${form.rewardMaxAmount ? ` tối đa ${formatVnd(form.rewardMaxAmount)}đ` : ''}`;
+			case 'fixed_amount_off':
+				return `Giảm ${formatVnd(form.rewardValue)}đ`;
+			case 'free_service':
+				return `1 lượt miễn phí dịch vụ ${serviceName(form.rewardFreeServiceId) || '…'}${form.rewardFreeMaxWeight ? ` tối đa ${form.rewardFreeMaxWeight}kg` : ''}`;
+			case 'points':
+				return `Tặng ${form.rewardValue} điểm`;
+			default:
+				return `Voucher ${formatVnd(form.rewardValue)}đ${form.rewardMaxAmount ? ` cho đơn từ ${formatVnd(form.rewardMaxAmount)}đ` : ''}`;
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [form.rewardType, form.rewardValue, form.rewardMaxAmount, form.rewardFreeServiceId, form.rewardFreeMaxWeight, services]);
+
+	// Thiếu gì để kích hoạt được — dẫn người dùng quay đúng bước.
+	const missing: { step: number; text: string }[] = [];
+	if (!form.name.trim()) missing.push({ step: 1, text: 'Chưa đặt tên chương trình' });
+	if (form.conditionType === 'day_of_week' && form.weekDays.length === 0) missing.push({ step: 2, text: 'Chưa chọn ngày áp dụng trong tuần' });
+	if ((form.conditionType === 'order_count' || form.conditionType === 'service_usage') && !form.conditionCount)
+		missing.push({ step: 2, text: 'Chưa nhập số lượt cần tích lũy' });
+	if (form.conditionType === 'spend_amount' && !form.conditionAmount) missing.push({ step: 2, text: 'Chưa nhập mức chi tiêu' });
+	if (form.rewardType === 'free_service' && !form.rewardFreeServiceId) missing.push({ step: 3, text: 'Chưa chọn dịch vụ miễn phí' });
+	if (form.rewardType !== 'free_service' && !form.rewardValue) missing.push({ step: 3, text: 'Chưa nhập giá trị phần thưởng' });
 
 	const buildPayload = () => ({
 		name: form.name,
@@ -382,7 +473,6 @@ const PromotionForm: React.FC = () => {
 
 	const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '');
 
-	// Summary chips (bước 5)
 	const summaryChips = [
 		`${conditionCard.label}${form.conditionType === 'order_count' && form.conditionCount ? ` (${form.conditionCount})` : ''} → ${rewardCard.label}`,
 		form.startDate || form.endDate ? `${fmtDate(form.startDate) || '…'} → ${fmtDate(form.endDate) || '…'}` : 'Không giới hạn thời gian',
@@ -392,54 +482,45 @@ const PromotionForm: React.FC = () => {
 
 	return (
 		<Box w="100%" display="flex" flexDirection="column" gap={4}>
-			{/* Khung wizard: header + stepper + body */}
 			<Box borderWidth="1px" borderColor="gray.200" borderRadius="lg" overflow="hidden" bg="white">
 				{/* Header */}
-				<Flex wrap="wrap" align="center" justify="space-between" gap={2} px={{ base: 4, md: 6 }} pt={4} pb={2} borderBottom="1px solid" borderColor="gray.200">
+				<Flex align="center" justify="space-between" gap={2} px={{ base: 4, md: 6 }} py={3} borderBottom="1px solid" borderColor="gray.200">
 					<Flex align="center" gap={2} minW={0}>
 						<IconButton aria-label="Quay lại" icon={<FiArrowLeft />} variant="ghost" size="sm" onClick={() => navigate('/app/promotions')} />
 						<Box minW={0}>
 							<Text fontWeight={600} color="gray.800" noOfLines={1}>
 								{isEdit ? 'Sửa chương trình' : 'Tạo chương trình khuyến mãi'}
 							</Text>
-							<Text fontSize="sm" color="gray.500">
-								Bước {step}/5 — {STEPS[step - 1]}
-							</Text>
 						</Box>
 					</Flex>
-					<HStack spacing={2}>
-						<Button size="sm" variant="outline" onClick={() => navigate('/app/promotions')}>
-							Huỷ
-						</Button>
-						{step > 1 && (
-							<Button size="sm" variant="outline" onClick={() => setStep(step - 1)}>
-								← Trước
-							</Button>
-						)}
-						{step < 5 && (
-							<Button size="sm" colorScheme="blue" onClick={goNext}>
-								Tiếp →
-							</Button>
-						)}
-					</HStack>
+					<Button size="sm" variant="outline" onClick={() => navigate('/app/promotions')}>
+						Huỷ
+					</Button>
 				</Flex>
 
 				<Stepper step={step} onGo={setStep} />
 
-				<Grid templateColumns={{ base: '1fr', lg: step >= 2 ? 'minmax(0, 1fr) 380px' : '1fr' }}>
-					{/* Cột form */}
-					<Box p={{ base: 4, md: 6 }} display="flex" flexDirection="column" gap={4}>
+				<Grid templateColumns={{ base: '1fr', lg: step >= 2 ? 'minmax(0, 1fr) 300px' : '1fr' }}>
+					{/* Cột form — giới hạn chiều rộng để form không kéo dài full-width */}
+					<Box
+						p={{ base: 4, md: 6 }}
+						display="flex"
+						flexDirection="column"
+						gap={4}
+						maxW={{ base: 'none', lg: '760px' }}
+					>
 						{step === 1 && (
-							<VStack spacing={4} align="stretch">
+							<VStack spacing={4} align="stretch" maxW="560px">
 								<FormControl isRequired>
 									<FormLabel fontSize="sm">Tên chương trình</FormLabel>
 									<Input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="vd: Giặt 10 lần tặng 1 lần" />
+									<FormHelperText>Tên ngắn dễ nhớ — hiện ở danh sách và khi áp dụng cho đơn.</FormHelperText>
 								</FormControl>
 								<FormControl>
 									<FormLabel fontSize="sm">Mô tả</FormLabel>
 									<Textarea rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Tuỳ chọn" />
 								</FormControl>
-								<HStack spacing={4}>
+								<Grid templateColumns={{ base: '1fr', sm: '1fr 1fr' }} gap={4}>
 									<FormControl>
 										<FormLabel fontSize="sm">Ngày bắt đầu</FormLabel>
 										<Input type="date" value={form.startDate} onChange={(e) => set('startDate', e.target.value)} />
@@ -447,8 +528,9 @@ const PromotionForm: React.FC = () => {
 									<FormControl>
 										<FormLabel fontSize="sm">Ngày kết thúc</FormLabel>
 										<Input type="date" value={form.endDate} onChange={(e) => set('endDate', e.target.value)} />
+										<FormHelperText>Bỏ trống cả hai = chạy không giới hạn thời gian.</FormHelperText>
 									</FormControl>
-								</HStack>
+								</Grid>
 							</VStack>
 						)}
 
@@ -457,9 +539,9 @@ const PromotionForm: React.FC = () => {
 								<Text fontSize="sm" fontWeight={600}>
 									Chọn loại điều kiện
 								</Text>
-								<Grid templateColumns={{ base: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }} gap={2}>
+								<Grid templateColumns={{ base: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }} gap={2}>
 									{CONDITION_CARDS.map((c) => (
-										<TypeCard
+										<OptionCard
 											key={c.value}
 											icon={c.icon}
 											label={c.label}
@@ -471,7 +553,7 @@ const PromotionForm: React.FC = () => {
 								</Grid>
 
 								<Box borderWidth="1px" borderColor="gray.200" borderRadius="md" bg="gray.50" p={4} display="flex" flexDirection="column" gap={3}>
-									<Text fontSize="sm" fontWeight={600} color="gray.500">
+									<Text fontSize="sm" fontWeight={600} color="gray.600">
 										Cấu hình “{conditionCard.label}”
 									</Text>
 									{(form.conditionType === 'order_count' || form.conditionType === 'service_usage') && (
@@ -483,9 +565,7 @@ const PromotionForm: React.FC = () => {
 												</NumberInput>
 											</FormControl>
 											<FormControl>
-												<FormLabel fontSize="sm">
-													{form.conditionType === 'order_count' ? 'Chỉ tính đơn có dịch vụ (tuỳ chọn)' : 'Dịch vụ áp dụng'}
-												</FormLabel>
+												<FormLabel fontSize="sm">{form.conditionType === 'order_count' ? 'Chỉ tính đơn có dịch vụ (tuỳ chọn)' : 'Dịch vụ áp dụng'}</FormLabel>
 												{serviceSelect(form.conditionServiceId, (v) => set('conditionServiceId', v), '— Tất cả dịch vụ —')}
 											</FormControl>
 										</Grid>
@@ -500,10 +580,11 @@ const PromotionForm: React.FC = () => {
 												</NumberInput>
 											</FormControl>
 											<FormControl>
-												<FormLabel fontSize="sm">Chu kỳ tính (số ngày, trống = không giới hạn)</FormLabel>
+												<FormLabel fontSize="sm">Chu kỳ tính (số ngày)</FormLabel>
 												<NumberInput value={form.conditionPeriodDays ?? 0} min={0} onChange={(_, v) => set('conditionPeriodDays', v > 0 ? Math.round(v) : null)}>
 													<NumberInputField bg="white" />
 												</NumberInput>
+												<FormHelperText>Để 0 = cộng dồn vĩnh viễn, không giới hạn thời gian.</FormHelperText>
 											</FormControl>
 										</Grid>
 									)}
@@ -537,6 +618,7 @@ const PromotionForm: React.FC = () => {
 													);
 												})}
 											</HStack>
+											<FormHelperText>Chọn ít nhất 1 ngày để kích hoạt được.</FormHelperText>
 										</FormControl>
 									)}
 
@@ -551,6 +633,7 @@ const PromotionForm: React.FC = () => {
 										<NumberInput value={form.minWeight ?? 0} min={0} onChange={(_, v) => set('minWeight', v > 0 ? v : null)}>
 											<NumberInputField bg="white" placeholder="Bỏ trống nếu không giới hạn" />
 										</NumberInput>
+										<FormHelperText>Để 0 = không giới hạn khối lượng.</FormHelperText>
 									</FormControl>
 								</Box>
 							</VStack>
@@ -561,9 +644,9 @@ const PromotionForm: React.FC = () => {
 								<Text fontSize="sm" fontWeight={600}>
 									Chọn loại phần thưởng
 								</Text>
-								<Grid templateColumns={{ base: 'repeat(2, 1fr)', md: 'repeat(5, 1fr)' }} gap={2}>
+								<Grid templateColumns={{ base: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }} gap={2}>
 									{REWARD_CARDS.map((c) => (
-										<TypeCard
+										<OptionCard
 											key={c.value}
 											icon={c.icon}
 											label={c.label}
@@ -575,7 +658,7 @@ const PromotionForm: React.FC = () => {
 								</Grid>
 
 								<Box borderWidth="1px" borderColor="gray.200" borderRadius="md" bg="gray.50" p={4} display="flex" flexDirection="column" gap={3}>
-									<Text fontSize="sm" fontWeight={600} color="gray.500">
+									<Text fontSize="sm" fontWeight={600} color="gray.600">
 										Cấu hình “{rewardCard.label}”
 									</Text>
 									{form.rewardType === 'percent_off' && (
@@ -591,6 +674,7 @@ const PromotionForm: React.FC = () => {
 												<NumberInput value={form.rewardMaxAmount ?? 0} min={0} onChange={(_, v) => set('rewardMaxAmount', v > 0 ? Math.round(v) : null)}>
 													<NumberInputField bg="white" />
 												</NumberInput>
+												<FormHelperText>Để 0 = không trần giảm.</FormHelperText>
 											</FormControl>
 										</Grid>
 									)}
@@ -623,15 +707,16 @@ const PromotionForm: React.FC = () => {
 											<FormControl isRequired>
 												<FormLabel fontSize="sm">Dịch vụ được miễn phí</FormLabel>
 												{serviceSelect(form.rewardFreeServiceId, (v) => set('rewardFreeServiceId', v), '— Chọn dịch vụ —')}
+												{servicesLoaded && services.length === 0 && (
+													<FormHelperText>Không tải được danh sách dịch vụ — thử lại sau.</FormHelperText>
+												)}
 											</FormControl>
 											<FormControl>
 												<FormLabel fontSize="sm">Giới hạn khối lượng miễn phí (kg, tuỳ chọn)</FormLabel>
 												<NumberInput value={form.rewardFreeMaxWeight ?? 0} min={0} onChange={(_, v) => set('rewardFreeMaxWeight', v > 0 ? v : null)}>
 													<NumberInputField bg="white" />
 												</NumberInput>
-												<Text fontSize="xs" color="gray.500" mt={1}>
-													Phần vượt quá giới hạn tính theo giá dịch vụ hiện hành.
-												</Text>
+												<FormHelperText>Để 0 = không giới hạn kg. Phần vượt quá tính theo giá dịch vụ hiện hành.</FormHelperText>
 											</FormControl>
 										</Grid>
 									)}
@@ -649,38 +734,101 @@ const PromotionForm: React.FC = () => {
 											</Checkbox>
 										</Flex>
 									</Grid>
+
+									{/* Tóm tắt phần thưởng sau cấu hình — chỉ hiện khi đủ dữ liệu */}
+									{form.rewardType !== 'free_service' && form.rewardValue > 0 && (
+										<Flex align="center" gap={2} fontSize="sm" color="blue.700" bg="blue.50" borderRadius="md" px={3} py={2}>
+											<FiCheck size={14} />
+											<Text as="span">{rewardText}</Text>
+										</Flex>
+									)}
+									{form.rewardType === 'free_service' && form.rewardFreeServiceId && (
+										<Flex align="center" gap={2} fontSize="sm" color="blue.700" bg="blue.50" borderRadius="md" px={3} py={2}>
+											<FiCheck size={14} />
+											<Text as="span">{rewardText}</Text>
+										</Flex>
+									)}
 								</Box>
 							</VStack>
 						)}
 
 						{step === 4 && (
-							<VStack spacing={4} align="stretch" maxW="560px">
-								<FormControl>
-									<FormLabel fontSize="sm">Giá trị đơn tối thiểu để áp dụng (VND, tuỳ chọn)</FormLabel>
-									<NumberInput value={form.minOrderAmount ?? 0} min={0} onChange={(_, v) => set('minOrderAmount', v > 0 ? Math.round(v) : null)}>
-										<NumberInputField />
-									</NumberInput>
-								</FormControl>
-								<FormControl>
-									<FormLabel fontSize="sm">Giới hạn số lần nhận thưởng / khách (trống = không giới hạn)</FormLabel>
-									<NumberInput value={form.perCustomerLimit ?? 0} min={0} onChange={(_, v) => set('perCustomerLimit', v > 0 ? Math.round(v) : null)}>
-										<NumberInputField />
-									</NumberInput>
-								</FormControl>
-								<Checkbox isChecked={form.autoApply} onChange={(e) => set('autoApply', e.target.checked)}>
-									Tự động áp dụng khi điều kiện thỏa (nếu tắt, nhân viên chọn thủ công)
-								</Checkbox>
-								<Checkbox isChecked={form.stackable} onChange={(e) => set('stackable', e.target.checked)}>
-									Cho phép cộng dồn với chương trình khác
-								</Checkbox>
-								<Text fontSize="xs" color="gray.500">
-									Mặc định một đơn chỉ nhận một chương trình giảm giá tốt nhất.
-								</Text>
+							<VStack spacing={5} align="stretch" maxW="560px">
+								<Box>
+									<Text fontSize="sm" fontWeight={600} mb={3}>
+										Giới hạn áp dụng
+									</Text>
+									<Grid templateColumns={{ base: '1fr', sm: '1fr 1fr' }} gap={4}>
+										<FormControl>
+											<FormLabel fontSize="sm">Đơn tối thiểu để áp dụng (VND)</FormLabel>
+											<NumberInput value={form.minOrderAmount ?? 0} min={0} onChange={(_, v) => set('minOrderAmount', v > 0 ? Math.round(v) : null)}>
+												<NumberInputField />
+											</NumberInput>
+											<FormHelperText>Để 0 = mọi đơn đều được tính.</FormHelperText>
+										</FormControl>
+										<FormControl>
+											<FormLabel fontSize="sm">Số lần nhận thưởng / khách</FormLabel>
+											<NumberInput value={form.perCustomerLimit ?? 0} min={0} onChange={(_, v) => set('perCustomerLimit', v > 0 ? Math.round(v) : null)}>
+												<NumberInputField />
+											</NumberInput>
+											<FormHelperText>Để 0 = không giới hạn số lần.</FormHelperText>
+										</FormControl>
+									</Grid>
+								</Box>
+
+								<Box>
+									<Text fontSize="sm" fontWeight={600} mb={3}>
+										Cách áp dụng
+									</Text>
+									<VStack spacing={3} align="flex-start">
+										<Checkbox isChecked={form.autoApply} onChange={(e) => set('autoApply', e.target.checked)}>
+											Tự động áp dụng khi điều kiện thỏa
+											<Text as="span" fontSize="xs" color="gray.500">
+												{' '}
+												— nếu tắt, nhân viên chọn thủ công khi tính đơn
+											</Text>
+										</Checkbox>
+										<Checkbox isChecked={form.stackable} onChange={(e) => set('stackable', e.target.checked)}>
+											Cho phép cộng dồn với chương trình khác
+										</Checkbox>
+										<Flex align="flex-start" gap={1} fontSize="xs" color="gray.500">
+											<Box mt="2px">
+												<FiInfo size={12} />
+											</Box>
+											<Text as="span">
+												Mặc định một đơn chỉ nhận một chương trình giảm giá tốt nhất. Bật cộng dồn thì giảm giá của chương trình này được tính thêm lên các chương trình khác.
+											</Text>
+										</Flex>
+									</VStack>
+								</Box>
 							</VStack>
 						)}
 
 						{step === 5 && (
 							<VStack spacing={4} align="stretch">
+								{/* Trạng thái cấu hình */}
+								{missing.length > 0 ? (
+									<Alert status="warning" borderRadius="md" fontSize="sm">
+										<AlertIcon />
+										<Box>
+											<Text fontWeight={600}>Chưa thể kích hoạt:</Text>
+											{missing.map((m) => (
+												<Text key={m.text}>
+													• {m.text} —{' '}
+													<Link color="blue.600" onClick={() => setStep(m.step)} textDecoration="underline">
+														sửa ở Bước {m.step}
+													</Link>
+												</Text>
+											))}
+										</Box>
+									</Alert>
+								) : (
+									<Alert status="success" borderRadius="md" fontSize="sm">
+										<AlertIcon />
+										Cấu hình đầy đủ — có thể kích hoạt ngay.
+									</Alert>
+								)}
+
 								<Box borderWidth="1px" borderColor="gray.200" borderRadius="lg" overflow="hidden">
 									<Box bg="blue.50" px={4} py={3} borderBottom="1px solid" borderColor="gray.200">
 										<Text fontWeight={600} color="gray.800">
@@ -704,25 +852,38 @@ const PromotionForm: React.FC = () => {
 											))}
 										</Flex>
 									</Box>
-									<Grid templateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }} gap={{ base: 3, md: 0 }} p={{ base: 3, md: 0 }}>
+									<Grid templateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }} p={0}>
 										<Box p={3} fontSize="sm" display="flex" flexDirection="column" gap={1}>
-											<Text fontSize="xs" fontWeight={600} color="green.600">
-												ĐIỀU KIỆN
-											</Text>
-											<Text color="gray.800">{previewText.split(' sẽ ')[0]}</Text>
+											<Flex align="center" justify="space-between">
+												<Text fontSize="xs" fontWeight={600} color="gray.500" letterSpacing="0.05em">
+													DIEU KIEN
+												</Text>
+												<Link fontSize="xs" color="blue.600" onClick={() => setStep(2)}>
+													Sửa
+												</Link>
+											</Flex>
+											<Text color="gray.800">{condText}</Text>
 										</Box>
-										<Box p={3} fontSize="sm" display="flex" flexDirection="column" gap={1} borderLeftWidth={{ base: 0, md: '1px' }} borderLeftColor="gray.200">
-											<Text fontSize="xs" fontWeight={600} color="purple.600">
-												PHẦN THƯỞNG
-											</Text>
-											<Text color="gray.800">
-												{previewText.includes(' sẽ ') ? `Sẽ ${previewText.split(' sẽ ')[1]?.split('. Phần thưởng')[0] ?? ''}` : ''}
-											</Text>
+										<Box p={3} fontSize="sm" display="flex" flexDirection="column" gap={1} borderLeftWidth={{ base: 0, md: '1px' }} borderLeftColor="gray.200" borderTopWidth={{ base: '1px', md: 0 }} borderTopColor="gray.200">
+											<Flex align="center" justify="space-between">
+												<Text fontSize="xs" fontWeight={600} color="gray.500" letterSpacing="0.05em">
+													PHAN THUONG
+												</Text>
+												<Link fontSize="xs" color="blue.600" onClick={() => setStep(3)}>
+													Sửa
+												</Link>
+											</Flex>
+											<Text color="gray.800">Sẽ {rewardText}</Text>
 										</Box>
-										<Box p={3} fontSize="sm" display="flex" flexDirection="column" gap={1} borderLeftWidth={{ base: 0, md: '1px' }} borderLeftColor="gray.200">
-											<Text fontSize="xs" fontWeight={600} color="teal.600">
-												QUY TẮC
-											</Text>
+										<Box p={3} fontSize="sm" display="flex" flexDirection="column" gap={1} borderLeftWidth={{ base: 0, md: '1px' }} borderLeftColor="gray.200" borderTopWidth={{ base: '1px', md: 0 }} borderTopColor="gray.200">
+											<Flex align="center" justify="space-between">
+												<Text fontSize="xs" fontWeight={600} color="gray.500" letterSpacing="0.05em">
+													QUY TC
+												</Text>
+												<Link fontSize="xs" color="blue.600" onClick={() => setStep(4)}>
+													Sửa
+												</Link>
+											</Flex>
 											<Text color="gray.500">
 												{form.autoApply ? 'Tự áp dụng' : 'Chọn thủ công'} · {form.stackable ? 'có cộng dồn' : 'không cộng dồn'} ·{' '}
 												{form.perCustomerLimit ? `tối đa ${form.perCustomerLimit} lần/khách` : 'không giới hạn số lần/khách'}
@@ -732,11 +893,11 @@ const PromotionForm: React.FC = () => {
 									</Grid>
 								</Box>
 
-								<HStack spacing={2}>
+								<HStack spacing={2} flexWrap="wrap">
 									<Button variant="outline" onClick={() => save(false)} isLoading={saving} isDisabled={!loaded}>
 										Lưu nháp
 									</Button>
-									<Button colorScheme="blue" onClick={() => save(true)} isLoading={saving} isDisabled={!loaded}>
+									<Button colorScheme="blue" onClick={() => save(true)} isLoading={saving} isDisabled={!loaded || missing.length > 0}>
 										Kích hoạt ngay
 									</Button>
 									<Text fontSize="xs" color="gray.500">
@@ -747,9 +908,42 @@ const PromotionForm: React.FC = () => {
 						)}
 					</Box>
 
-					{/* Cột preview — hiện từ bước 2 */}
-					{step >= 2 && <PreviewPanel text={previewText} />}
+					{/* Cột preview — hiện từ bước 2, thu gọn được */}
+					{step >= 2 && <PreviewPanel condText={condText} rewardText={rewardText} />}
 				</Grid>
+
+				{/* Footer điều hướng — luôn ở đáy khung wizard, không che nội dung */}
+				<Flex
+					align="center"
+					justify="space-between"
+					px={{ base: 4, md: 6 }}
+					py={3}
+					borderTop="1px solid"
+					borderColor="gray.200"
+					bg="gray.50"
+				>
+					<Text fontSize="sm" color="gray.500" display={{ base: 'none', md: 'block' }}>
+						Bước {step}/5 — {STEPS[step - 1]}
+					</Text>
+					<Text fontSize="sm" color="gray.500" display={{ base: 'block', md: 'none' }}>
+						Bước {step}/5
+					</Text>
+					<HStack spacing={2}>
+						<Button size="sm" variant="outline" leftIcon={<FiChevronLeft />} isDisabled={step === 1} onClick={() => setStep(step - 1)}>
+							Trước
+						</Button>
+						{step < 5 ? (
+							<Button size="sm" colorScheme="blue" rightIcon={<FiChevronRight />} onClick={goNext}>
+								Tiếp
+							</Button>
+						) : (
+							<Button size="sm" colorScheme="blue" isLoading={saving} isDisabled={!loaded} onClick={() => save(true)}>
+								<FiCheck />
+								Hoàn tất
+							</Button>
+						)}
+					</HStack>
+				</Flex>
 			</Box>
 		</Box>
 	);

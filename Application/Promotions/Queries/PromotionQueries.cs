@@ -105,6 +105,36 @@ namespace Application.Promotions.Queries
             => _readService.GetCustomerProgressAsync(request.PartnerId, cancellationToken);
     }
 
+    public class GetApplicableOffersQuery : IRequest<List<ApplicableOfferDto>>
+    {
+        public Guid OrderId { get; set; }
+    }
+
+    public class GetApplicableOffersQueryHandler : IRequestHandler<GetApplicableOffersQuery, List<ApplicableOfferDto>>
+    {
+        private readonly IPromotionReadService _readService;
+
+        public GetApplicableOffersQueryHandler(IPromotionReadService readService) => _readService = readService;
+
+        public Task<List<ApplicableOfferDto>> Handle(GetApplicableOffersQuery request, CancellationToken cancellationToken)
+            => _readService.GetApplicableOffersAsync(request.OrderId, cancellationToken);
+    }
+
+    public class GetPromotionCustomerProgressQuery : IRequest<List<PromotionCustomerProgressDto>>
+    {
+        public Guid PromotionId { get; set; }
+    }
+
+    public class GetPromotionCustomerProgressQueryHandler : IRequestHandler<GetPromotionCustomerProgressQuery, List<PromotionCustomerProgressDto>>
+    {
+        private readonly IPromotionReadService _readService;
+
+        public GetPromotionCustomerProgressQueryHandler(IPromotionReadService readService) => _readService = readService;
+
+        public Task<List<PromotionCustomerProgressDto>> Handle(GetPromotionCustomerProgressQuery request, CancellationToken cancellationToken)
+            => _readService.GetPromotionCustomerProgressAsync(request.PromotionId, cancellationToken);
+    }
+
     // ─── Loyalty queries ───
 
     public class GetCustomerLoyaltyQuery : IRequest<CustomerLoyaltyDto?>

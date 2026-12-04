@@ -10,7 +10,7 @@ import {
 	Text,
 	useDisclosure,
 } from '@chakra-ui/react';
-import { FiEdit2, FiInbox, FiPause, FiPlay, FiPlus, FiSettings, FiTrash2 } from 'react-icons/fi';
+import { FiActivity, FiEdit2, FiInbox, FiPause, FiPlay, FiPlus, FiSettings, FiTrash2 } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
@@ -121,6 +121,9 @@ const PromotionsList: React.FC = () => {
 				description="Chương trình khuyến mãi và phần thưởng khách hàng"
 				actions={
 					<HStack>
+						<ProtectedButton permission={Permissions.Promotions_View} leftIcon={<FiActivity size={16} />} variant="outline" onClick={() => navigate('/app/promotions/progress')}>
+							Tiến độ ưu đãi
+						</ProtectedButton>
 						<ProtectedButton permission={Permissions.Loyalty_Adjust} leftIcon={<FiSettings size={16} />} variant="outline" onClick={onSettingsOpen}>
 							Tích điểm
 						</ProtectedButton>
@@ -146,7 +149,6 @@ const PromotionsList: React.FC = () => {
 							{['all', 'draft', 'active', 'paused'].map((s) => (
 								<Button
 									key={s}
-									size="sm"
 									variant={statusFilter === s ? 'solid' : 'outline'}
 									colorScheme={statusFilter === s ? 'blue' : 'gray'}
 									onClick={() => setStatusFilter(s)}

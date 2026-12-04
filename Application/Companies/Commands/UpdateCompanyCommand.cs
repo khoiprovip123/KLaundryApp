@@ -1,4 +1,5 @@
 using LHK.Share.Exceptions;
+using Application.Common.Abstractions;
 using Domain.Service;
 using MediatR;
 
@@ -18,9 +19,11 @@ namespace Application.Companies.Commands
 	public class UpdateCompanyCommandHandler : IRequestHandler<UpdateCompanyCommand, Unit>
 	{
 		private readonly ICompanyService _companyService;
-		public UpdateCompanyCommandHandler(ICompanyService companyService)
+		private readonly IRefreshTokenService _refreshTokenService;
+		public UpdateCompanyCommandHandler(ICompanyService companyService, IRefreshTokenService refreshTokenService)
 		{
 			_companyService = companyService;
+			_refreshTokenService = refreshTokenService;
 		}
 
 		public async Task<Unit> Handle(UpdateCompanyCommand request, CancellationToken cancellationToken)
@@ -38,6 +41,12 @@ namespace Application.Companies.Commands
 				request.Active);
 
 			await _companyService.UpdateAsync(company);
+
+			// Tắt hoạt động hoặc đã hết hạn → thu hồi refresh token của mọi user trong cửa hàng.
+			// Access token hết hiệu lực ngay ở request kế tiếp nhờ check company trong AppJwtBearerEvents.
+			if (!company.Active || (company.PeriodLockDate.HasValue && company.PeriodLockDate.Value < DateTime.UtcNow))
+				await _refreshTokenService.RevokeAllForCompanyAsync(company.Id);
+
 			return Unit.Value;
 		}
 	}

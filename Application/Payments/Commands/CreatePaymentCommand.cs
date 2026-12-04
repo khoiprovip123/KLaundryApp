@@ -4,12 +4,13 @@ using Domain.Service;
 using LHK.Share.Exceptions;
 using MediatR;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace Application.Payments.Commands
 {
-    public class CreatePaymentCommand : IRequest<Guid>
+    public class CreatePaymentCommand : IRequest<Guid?>
     {
         public Guid OrderId { get; set; }
 
@@ -19,6 +20,12 @@ namespace Application.Payments.Commands
         public string PaymentMethod { get; set; } = string.Empty;
         public DateTime PaymentDate { get; set; }
         public string? Note { get; set; }
+
+        /// <summary>Voucher/phần thưởng của khách chọn áp dụng khi thu tiền (tùy chọn).</summary>
+        public List<Guid>? CustomerRewardIds { get; set; }
+
+        /// <summary>Promotion giảm giá tức thời chọn áp dụng khi thu tiền (tùy chọn).</summary>
+        public List<Guid>? PromotionIds { get; set; }
 
         /// <summary>
         /// Quyết định khách của phiếu thu: client gửi thì phải khớp khách của đơn,
@@ -38,29 +45,35 @@ namespace Application.Payments.Commands
         }
     }
 
-    public class CreatePaymentCommandHandler : IRequestHandler<CreatePaymentCommand, Guid>
+    public class CreatePaymentCommandHandler : IRequestHandler<CreatePaymentCommand, Guid?>
     {
         private readonly IOrderService _orderService;
         private readonly IPartnerService _partnerService;
         private readonly IIRSequenceService _sequenceService;
         private readonly IAsyncRepository<Payment> _paymentRepository;
         private readonly Loyalty.OrderLoyaltyService _loyaltyService;
+        private readonly Promotions.OrderPromotionService _promotionService;
+        private readonly IWorkContext _workContext;
 
         public CreatePaymentCommandHandler(
             IOrderService orderService,
             IPartnerService partnerService,
             IIRSequenceService sequenceService,
             IAsyncRepository<Payment> paymentRepository,
-            Loyalty.OrderLoyaltyService loyaltyService)
+            Loyalty.OrderLoyaltyService loyaltyService,
+            Promotions.OrderPromotionService promotionService,
+            IWorkContext workContext)
         {
             _orderService = orderService;
             _partnerService = partnerService;
             _sequenceService = sequenceService;
             _paymentRepository = paymentRepository;
             _loyaltyService = loyaltyService;
+            _promotionService = promotionService;
+            _workContext = workContext;
         }
 
-        public async Task<Guid> Handle(CreatePaymentCommand request, CancellationToken cancellationToken)
+        public async Task<Guid?> Handle(CreatePaymentCommand request, CancellationToken cancellationToken)
         {
             // Validate Order - Load với PaymentOrders để tính toán chính xác
             var order = await _orderService.GetWithDetailsAsync(request.OrderId, cancellationToken);
@@ -73,16 +86,32 @@ namespace Application.Payments.Commands
             if (partnerId != null && await _partnerService.GetByIdAsync(partnerId.Value) == null)
                 throw new UserFriendlyException("Khách hàng không tồn tại.", "PARTNER_NOT_FOUND");
 
-            // Validate số tiền thanh toán
-            if (request.Amount <= 0)
-                throw new UserFriendlyException("Số tiền thanh toán phải lớn hơn 0.", "INVALID_AMOUNT");
-
             // Tính toán lại số tiền đã thanh toán và còn lại
             order.RecalculateAmounts();
 
-            // Validate số tiền còn lại
             if (order.Residual <= 0)
                 throw new UserFriendlyException("Đơn hàng đã được thanh toán đủ.", "ORDER_ALREADY_PAID");
+
+            // Áp ưu đãi nhân viên chọn (backend tự tính lại discount, không tin client).
+            foreach (var rewardId in (request.CustomerRewardIds ?? new List<Guid>()).Distinct())
+                await _promotionService.RedeemRewardAsync(order, rewardId, _workContext.UserId);
+            foreach (var promotionId in (request.PromotionIds ?? new List<Guid>()).Distinct())
+                await _promotionService.ApplyInstantPromotionAsync(order, promotionId);
+
+            order.RecalculateAmounts();
+
+            // Ưu đãi phủ hết công nợ → không phát sinh phiếu thu, đơn coi như đã thanh toán đủ.
+            if (order.Residual <= 0)
+            {
+                await _orderService.UpdateAsync(order);
+                if (order.Status == Domain.Constants.OrderStatus.Delivered)
+                    await _loyaltyService.AwardOrderAsync(order);
+                return null;
+            }
+
+            // Validate số tiền thanh toán
+            if (request.Amount <= 0)
+                throw new UserFriendlyException("Số tiền thanh toán phải lớn hơn 0.", "INVALID_AMOUNT");
 
             // MVP: không cho nhận vượt công nợ (tiền dư không được biến mất).
             // Nếu sau này cần tiền đặt trước thì làm nghiệp vụ số dư khách riêng, có ledger.

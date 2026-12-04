@@ -37,7 +37,8 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
 	onDateToChange,
 	labelFrom = 'Ngày bắt đầu',
 	labelTo = 'Ngày kết thúc',
-	size = 'sm',
+	// md = 40px, khớp Input/Button mặc định trong filter bar toàn app.
+	size = 'md',
 	w = '280px',
 }) => {
 	const [isOpen, setIsOpen] = useState(false);

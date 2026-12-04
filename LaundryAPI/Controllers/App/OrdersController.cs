@@ -1,5 +1,6 @@
 using Application.Orders.Commands;
 using Application.Orders.Queries;
+using Application.Promotions.Queries;
 using Domain.Constants;
 using LaundryAPI.Attributes;
 using LaundryAPI.DTOs;
@@ -57,6 +58,11 @@ public class OrdersController : BaseApiController
 
         return Ok(res);
     }
+
+    [HttpGet("{id}/applicable-offers")]
+    [CheckAccess(Actions = Permissions.Orders_View)]
+    public async Task<IActionResult> GetApplicableOffers(Guid id)
+        => Ok(await Mediator.Send(new GetApplicableOffersQuery { OrderId = id }));
 
     [Uow]
     [HttpPost]

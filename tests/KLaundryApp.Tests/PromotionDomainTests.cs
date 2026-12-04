@@ -153,4 +153,18 @@ public class PromotionDomainTests
         var otherReward = new CustomerReward { PartnerId = Guid.NewGuid(), RewardType = PromotionRewardType.FreeService, FreeServiceId = Guid.NewGuid() };
         Assert.Equal(0, Application.Promotions.OrderPromotionService.CalcRewardDiscount(otherReward, order));
     }
+
+    [Fact]
+    public void Reward_Discount_Never_Exceeds_Amount_Still_Payable()
+    {
+        var order = new Order("ORD2", null, null, null, null, OrderStatus.Received, PaymentStatus.Unpaid, null);
+        order.AddItem(new OrderItem(Guid.NewGuid(), "Giặt", 100000, 1, "kg", 100000, false, 0));
+        order.ApplyDiscount(30000, "promo cũ"); // NetTotal còn 70k
+
+        var voucher = new CustomerReward { PartnerId = Guid.NewGuid(), RewardType = PromotionRewardType.Voucher, RewardValue = 90000 };
+        Assert.Equal(70000, Application.Promotions.OrderPromotionService.CalcRewardDiscount(voucher, order));
+
+        var percent = new CustomerReward { PartnerId = Guid.NewGuid(), RewardType = PromotionRewardType.PercentOff, RewardValue = 100 };
+        Assert.Equal(70000, Application.Promotions.OrderPromotionService.CalcRewardDiscount(percent, order));
+    }
 }

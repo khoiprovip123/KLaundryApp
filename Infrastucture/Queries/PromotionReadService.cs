@@ -105,9 +105,13 @@ namespace Infrastucture.Queries
 
         public async Task<List<PromotionProgressDto>> GetCustomerProgressAsync(Guid partnerId, CancellationToken cancellationToken)
         {
-            var promotions = await _dbContext.Promotions.AsNoTracking()
-                .Where(p => p.Status == PromotionStatus.Active && p.IsMilestone())
-                .ToListAsync(cancellationToken);
+            // IsMilestone() là method C# — lọc status ở SQL rồi lọc milestone trong bộ nhớ
+            // (EF không dịch được method call trong Where).
+            var promotions = (await _dbContext.Promotions.AsNoTracking()
+                    .Where(p => p.Status == PromotionStatus.Active)
+                    .ToListAsync(cancellationToken))
+                .Where(p => p.IsMilestone())
+                .ToList();
             if (promotions.Count == 0) return new List<PromotionProgressDto>();
 
             var delivered = await _dbContext.Orders.AsNoTracking()
@@ -156,6 +160,196 @@ namespace Infrastucture.Queries
                 });
             }
             return result;
+        }
+
+        public async Task<List<ApplicableOfferDto>> GetApplicableOffersAsync(Guid orderId, CancellationToken cancellationToken)
+        {
+            var now = DateTime.UtcNow;
+            var order = await _dbContext.Orders.AsNoTracking()
+                .Include(o => o.OrderItems)
+                .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+            if (order == null)
+                return new List<ApplicableOfferDto>();
+
+            var offers = new List<ApplicableOfferDto>();
+
+            // 1) Voucher/phần thưởng khách đang có (chưa dùng, còn hạn) — tính giảm theo đơn hiện tại.
+            if (order.PartnerId.HasValue)
+            {
+                var rewards = await _dbContext.CustomerRewards.AsNoTracking()
+                    .Include(r => r.FreeService)
+                    .Include(r => r.Promotion)
+                    .Where(r => r.PartnerId == order.PartnerId
+                                && r.Status == RewardStatus.Available
+                                && (r.ExpiresAt == null || r.ExpiresAt > now))
+                    .ToListAsync(cancellationToken);
+
+                foreach (var reward in rewards)
+                {
+                    var discount = Application.Promotions.OrderPromotionService.CalcRewardDiscount(reward, order);
+                    if (discount <= 0) continue;
+
+                    offers.Add(new ApplicableOfferDto
+                    {
+                        Kind = "reward",
+                        Id = reward.Id,
+                        Name = reward.Promotion?.Name ?? reward.Note ?? "Voucher",
+                        Code = reward.Code,
+                        RewardType = reward.RewardType,
+                        RewardValue = reward.RewardValue,
+                        RewardMaxAmount = reward.RewardMaxAmount,
+                        DiscountAmount = discount,
+                        ExpiresAt = reward.ExpiresAt,
+                        Description = DescribeOffer(reward.RewardType, reward.RewardValue, reward.RewardMaxAmount, reward.FreeService?.Name)
+                    });
+                }
+            }
+
+            // 2) Promotion giảm giá tức thời đang áp dụng được cho đơn này (bỏ cái đã áp).
+            var promotions = (await _dbContext.Promotions.AsNoTracking()
+                    .Where(p => p.Status == PromotionStatus.Active)
+                    .ToListAsync(cancellationToken))
+                .Where(p => p.IsInstant() && p.IsCurrentlyActive(now))
+                .ToList();
+
+            if (promotions.Count > 0)
+            {
+                var appliedPromotionIds = await _dbContext.PromotionUsages.AsNoTracking()
+                    .Where(u => u.OrderId == orderId && u.ReversedAt == null)
+                    .Select(u => u.PromotionId)
+                    .ToListAsync(cancellationToken);
+
+                var hasAppliedPromotion = appliedPromotionIds.Count > 0;
+                var totalWeight = order.OrderItems?.Where(i => i.WeightInKg.HasValue).Sum(i => (decimal)i.WeightInKg!.Value) ?? 0;
+                var isNewCustomer = order.PartnerId.HasValue
+                    && !await _dbContext.Orders.AsNoTracking().AnyAsync(o =>
+                        o.PartnerId == order.PartnerId && o.Status == OrderStatus.Delivered, cancellationToken);
+
+                foreach (var promotion in promotions)
+                {
+                    if (appliedPromotionIds.Contains(promotion.Id)) continue;
+                    // Không cộng dồn: đơn đã có promotion thì chỉ ưu đãi stackable mới xuất hiện thêm.
+                    if (hasAppliedPromotion && !promotion.Stackable) continue;
+
+                    var discount = promotion.EvaluateInstantDiscount(order.TotalPrice, isNewCustomer, totalWeight, now);
+                    if (!discount.HasValue || discount.Value <= 0) continue;
+
+                    offers.Add(new ApplicableOfferDto
+                    {
+                        Kind = "promotion",
+                        Id = promotion.Id,
+                        Name = promotion.Name,
+                        RewardType = promotion.RewardType,
+                        RewardValue = promotion.RewardValue,
+                        RewardMaxAmount = promotion.RewardMaxAmount,
+                        DiscountAmount = discount.Value,
+                        Description = DescribeOffer(promotion.RewardType, promotion.RewardValue, promotion.RewardMaxAmount, null)
+                    });
+                }
+            }
+
+            return offers.OrderByDescending(o => o.DiscountAmount).ToList();
+        }
+
+        public async Task<List<PromotionCustomerProgressDto>> GetPromotionCustomerProgressAsync(Guid promotionId, CancellationToken cancellationToken)
+        {
+            var now = DateTime.UtcNow;
+            var promotion = await _dbContext.Promotions.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == promotionId, cancellationToken);
+            if (promotion == null || !promotion.IsMilestone())
+                return new List<PromotionCustomerProgressDto>();
+
+            // Sinh nhật: không có "số lần" — liệt kê khách có sinh nhật trong tháng.
+            if (promotion.ConditionType == PromotionConditionType.Birthday)
+            {
+                var birthdayCustomers = await _dbContext.Partners.AsNoTracking()
+                    .Where(p => p.DateOfBirth != null && p.DateOfBirth.Value.Month == now.Month)
+                    .OrderBy(p => p.Name)
+                    .Select(p => new { p.Id, p.Name, p.Phone })
+                    .ToListAsync(cancellationToken);
+
+                return birthdayCustomers.Select(p => new PromotionCustomerProgressDto
+                {
+                    PartnerId = p.Id,
+                    PartnerName = p.Name,
+                    Phone = p.Phone,
+                    CurrentValue = 1,
+                    TargetValue = 1
+                }).ToList();
+            }
+
+            var ordersQuery = _dbContext.Orders.AsNoTracking()
+                .Where(o => o.PartnerId != null && o.Status == OrderStatus.Delivered);
+            if (promotion.ConditionServiceId.HasValue)
+                ordersQuery = ordersQuery.Where(o => o.OrderItems.Any(i => i.ServiceId == promotion.ConditionServiceId.Value));
+            if (promotion.ConditionType == PromotionConditionType.SpendAmount && promotion.ConditionPeriodDays.HasValue)
+            {
+                var periodStart = now.AddDays(-promotion.ConditionPeriodDays.Value);
+                ordersQuery = ordersQuery.Where(o => o.DateCreated >= periodStart);
+            }
+
+            var stats = await ordersQuery
+                .GroupBy(o => o.PartnerId!.Value)
+                .Select(g => new
+                {
+                    PartnerId = g.Key,
+                    Count = g.Count(),
+                    Spend = g.Sum(o => o.TotalPrice - o.DiscountAmount),
+                    LastOrderAt = g.Max(o => o.DateCreated)
+                })
+                .ToListAsync(cancellationToken);
+
+            if (stats.Count == 0)
+                return new List<PromotionCustomerProgressDto>();
+
+            var partnerIds = stats.Select(s => s.PartnerId).ToList();
+            var partnerMap = (await _dbContext.Partners.AsNoTracking()
+                    .Where(p => partnerIds.Contains(p.Id))
+                    .Select(p => new { p.Id, p.Name, p.Phone })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(p => p.Id);
+
+            var rewardMap = (await _dbContext.CustomerRewards.AsNoTracking()
+                    .Where(r => r.PromotionId == promotionId)
+                    .GroupBy(r => r.PartnerId)
+                    .Select(g => new { PartnerId = g.Key, Count = g.Count() })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(r => r.PartnerId, r => r.Count);
+
+            var isSpend = promotion.ConditionType == PromotionConditionType.SpendAmount;
+            var target = isSpend ? (promotion.ConditionAmount ?? 1) : (promotion.ConditionCount ?? 1);
+
+            return stats
+                .Select(s => new PromotionCustomerProgressDto
+                {
+                    PartnerId = s.PartnerId,
+                    PartnerName = partnerMap.TryGetValue(s.PartnerId, out var partner) ? partner.Name : string.Empty,
+                    Phone = partnerMap.TryGetValue(s.PartnerId, out var p) ? p.Phone : null,
+                    CurrentValue = isSpend ? s.Spend : s.Count,
+                    TargetValue = target,
+                    RewardIssuedCount = rewardMap.TryGetValue(s.PartnerId, out var count) ? count : 0,
+                    LastAchievedAt = s.LastOrderAt
+                })
+                .OrderByDescending(r => r.CurrentValue)
+                .ToList();
+        }
+
+        private static string DescribeOffer(string rewardType, decimal value, decimal? maxAmount, string? freeServiceName)
+        {
+            switch (rewardType)
+            {
+                case PromotionRewardType.PercentOff:
+                    return maxAmount.HasValue
+                        ? $"Giảm {value:0.##}% (tối đa {maxAmount.Value:N0}đ)"
+                        : $"Giảm {value:0.##}%";
+                case PromotionRewardType.FixedAmountOff:
+                case PromotionRewardType.Voucher:
+                    return $"Giảm {value:N0}đ";
+                case PromotionRewardType.FreeService:
+                    return freeServiceName != null ? $"Miễn phí {freeServiceName}" : "Miễn phí dịch vụ";
+                default:
+                    return rewardType;
+            }
         }
 
         private static PromotionDto ToDto(Domain.Entity.Promotion p) => new()

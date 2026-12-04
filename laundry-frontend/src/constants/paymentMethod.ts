@@ -24,6 +24,16 @@ export const PaymentMethodLabels: Record<PaymentMethodType | string, string> = {
 };
 
 /**
+ * Options cho <select>. Gộp alias cùng nhãn (Bank/BankTransfer) để không hiện trùng dòng.
+ */
+export const paymentMethodOptions = Object.entries(PaymentMethodLabels).reduce<
+	{ value: string; label: string }[]
+>((acc, [value, label]) => {
+	if (!acc.some((o) => o.label === label)) acc.push({ value, label });
+	return acc;
+}, []);
+
+/**
  * Lấy label tiếng Việt cho PaymentMethod
  */
 export const getPaymentMethodLabel = (method: string): string => {

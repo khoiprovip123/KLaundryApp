@@ -144,6 +144,25 @@ export const updateOrderItem = async (orderItemId: string, payload: UpdateOrderI
 	await httpPut(`/orderitems/${orderItemId}`, payload);
 };
 
+/** Ưu đãi (voucher khách + promotion tức thời) có thể áp lên đơn; discountAmount do server tính. */
+export type ApplicableOfferDto = {
+	kind: 'reward' | 'promotion';
+	id: string;
+	name: string;
+	code?: string | null;
+	rewardType: string;
+	rewardValue: number;
+	rewardMaxAmount?: number | null;
+	discountAmount: number;
+	expiresAt?: string | null;
+	description: string;
+};
+
+export const getApplicableOffers = async (orderId: string) => {
+	const { data } = await httpGet<ApplicableOfferDto[]>(`/app/orders/${orderId}/applicable-offers`);
+	return data;
+};
+
 export const getOrderPrint = async (orderId: string, printType: 'Receive' | 'Delivery' = 'Receive') => {
 	const { data } = await httpGet<OrderPrintDto>(`/app/orders/${orderId}/print`, {
 		params: { printType },

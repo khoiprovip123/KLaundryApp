@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
 	Box,
 	Button,
 	Card,
 	CardBody,
+	Checkbox,
 	Flex,
 	Heading,
 	Spinner,
@@ -32,10 +33,11 @@ import {
 	FormLabel,
 	Input,
 	Textarea,
+	SimpleGrid,
 	useDisclosure,
 } from '@chakra-ui/react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { getOrderById, updateOrderStatus, updateOrderItem, type OrderItemDto } from '../../api/orders';
+import { getOrderById, updateOrderStatus, updateOrderItem, getApplicableOffers, type OrderItemDto, type ApplicableOfferDto } from '../../api/orders';
 import type { OrderDto } from '../../api/orders';
 import { getPayments, createPayment, cancelPayment, type PaymentDto, type CreatePaymentRequest } from '../../api/payments';
 import { createRefund, getRefunds, type RefundDto } from '../../api/finance';
@@ -47,10 +49,11 @@ import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
 import EmptyState from '../../components/ui/EmptyState';
 import { FiCheck, FiChevronLeft, FiEdit2, FiPlus, FiTrash2, FiX } from 'react-icons/fi';
 import { getOrderStatusColor, OrderStatus, OrderStatusLabels } from '../../constants/orderStatus';
-import { getPaymentMethodLabel } from '../../constants/paymentMethod';
+import { getPaymentMethodLabel, paymentMethodOptions } from '../../constants/paymentMethod';
 import OrderPrint from '../../components/OrderPrint';
 import { FaPrint } from 'react-icons/fa';
 import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
+import { computePayable, offerKey } from '../../utils/paymentOffers';
 import ConfirmModal from '../../components/ConfirmModal';
 
 const OrderDetail: React.FC = () => {
@@ -91,6 +94,10 @@ const OrderDetail: React.FC = () => {
 		paymentDate: new Date().toISOString().split('T')[0],
 		note: null,
 	  });
+	const [offers, setOffers] = useState<ApplicableOfferDto[]>([]);
+	const [selectedOfferKeys, setSelectedOfferKeys] = useState<string[]>([]);
+	const [loadingOffers, setLoadingOffers] = useState(false);
+	const offersRequestId = useRef(0);
 
 	const loadOrder = async () => {
 		setLoading(true);
@@ -176,27 +183,76 @@ const OrderDetail: React.FC = () => {
 		});
 	};
 
+	const selectedOffers = offers.filter((o) => selectedOfferKeys.includes(offerKey(o)));
+	const payableAfterOffers = order ? computePayable(order.remainingAmount, selectedOffers) : 0;
+	const selectedDiscount =
+		order && selectedOffers.length > 0 ? order.remainingAmount - payableAfterOffers : 0;
+
+	const handleOpenPayment = async () => {
+		if (!order) return;
+		setSelectedOfferKeys([]);
+		setOffers([]);
+		setPaymentForm({
+			amount: order.remainingAmount,
+			partnerId: order.partnerId ?? null,
+			paymentMethod: 'Cash',
+			paymentDate: new Date().toISOString().split('T')[0],
+			note: null,
+		});
+		onOpen();
+		const requestId = ++offersRequestId.current;
+		setLoadingOffers(true);
+		try {
+			const loaded = await getApplicableOffers(order.id);
+			if (offersRequestId.current === requestId) setOffers(loaded);
+		} catch (err: any) {
+			// Toast error đã được xử lý tự động bởi http wrapper
+		} finally {
+			if (offersRequestId.current === requestId) setLoadingOffers(false);
+		}
+	};
+
+	const toggleOffer = (offer: ApplicableOfferDto) => {
+		if (!order) return;
+		const key = offerKey(offer);
+		const nextKeys = selectedOfferKeys.includes(key)
+			? selectedOfferKeys.filter((k) => k !== key)
+			: [...selectedOfferKeys, key];
+		setSelectedOfferKeys(nextKeys);
+		// Đồng bộ ô số tiền theo số còn lại sau ưu đãi (vẫn sửa được sau đó).
+		const nextPayable = computePayable(order.remainingAmount, offers.filter((o) => nextKeys.includes(offerKey(o))));
+		setPaymentForm((prev) => ({ ...prev, amount: nextPayable }));
+	};
+
 	const handleCreatePayment = async () => {
-		const amountValue = paymentForm.amount ? paymentForm.amount : 0;
-		if (!order || !paymentForm.amount || amountValue <= 0) {
-			toast({
-				status: 'error',
-				title: 'Vui lòng nhập số tiền hợp lệ',
-				duration: 2000,
-				isClosable: true,
-			});
+		if (!order) return;
+
+		if (payableAfterOffers <= 0 && selectedOffers.length === 0) {
+			toast({ status: 'error', title: 'Đơn hàng đã được thanh toán đủ', duration: 2500, isClosable: true });
 			return;
 		}
 
-		// const amount = parsePriceInput(paymentForm.amount);
-		if (paymentForm.amount > order.remainingAmount) {
-			toast({
-				status: 'error',
-				title: `Số tiền không được vượt quá số tiền còn lại (${formatCurrency(order.remainingAmount)})`,
-				duration: 3000,
-				isClosable: true,
-			});
-			return;
+		const amountValue = payableAfterOffers <= 0 ? 0 : paymentForm.amount ?? 0;
+
+		if (payableAfterOffers > 0) {
+			if (amountValue <= 0) {
+				toast({
+					status: 'error',
+					title: 'Vui lòng nhập số tiền hợp lệ',
+					duration: 2000,
+					isClosable: true,
+				});
+				return;
+			}
+			if (amountValue > payableAfterOffers) {
+				toast({
+					status: 'error',
+					title: `Số tiền không được vượt quá số còn lại (${formatCurrency(payableAfterOffers)})`,
+					duration: 3000,
+					isClosable: true,
+				});
+				return;
+			}
 		}
 
 		setCreatingPayment(true);
@@ -213,23 +269,28 @@ const OrderDetail: React.FC = () => {
 			const milliseconds = String(now.getMilliseconds()).padStart(3, '0');
 			// Format: YYYY-MM-DDTHH:mm:ss.sss+07:00
 			const paymentDateTime = `${year}-${month}-${day}T${hours}:${minutes}:${seconds}.${milliseconds}+07:00`;
-			await createPayment({
+			const res = await createPayment({
 				orderId: order.id,
-				amount: paymentForm.amount,
+				amount: amountValue,
 				paymentMethod: paymentForm.paymentMethod,
 				paymentDate: paymentDateTime,
 				note: paymentForm.note || null,
 				partnerId: order?.partnerId ?? null,
+				customerRewardIds: selectedOffers.filter((o) => o.kind === 'reward').map((o) => o.id),
+				promotionIds: selectedOffers.filter((o) => o.kind === 'promotion').map((o) => o.id),
 			});
 			toast({
 				status: 'success',
-				title: 'Tạo thanh toán thành công',
+				title: res?.id ? 'Tạo thanh toán thành công' : 'Đã áp dụng ưu đãi',
+				description: res?.id ? undefined : 'Ưu đãi đã phủ hết số tiền phải trả',
 				duration: 2000,
 				isClosable: true,
 			});
 			onClose();
+			setSelectedOfferKeys([]);
+			setOffers([]);
 			setPaymentForm({
-				amount: null,
+				amount: 0,
 				partnerId: order?.partnerId || null,
 				paymentMethod: 'Cash',
 				paymentDate: new Date().toISOString().split('T')[0],
@@ -747,7 +808,7 @@ const OrderDetail: React.FC = () => {
 										leftIcon={<FiPlus />}
 										colorScheme="green"
 										mt={2}
-										onClick={onOpen}
+										onClick={handleOpenPayment}
 										_focus={{ boxShadow: 'none', outline: 'none' }}
 									>
 										Thêm thanh toán
@@ -915,105 +976,232 @@ const OrderDetail: React.FC = () => {
 				</Box>
 			</Flex>
 
-			{/* Create Payment Modal */}
-			<Modal isOpen={isOpen} onClose={onClose} size="md">
-				<ModalOverlay />
-				<ModalContent>
-					<ModalHeader>Thêm thanh toán</ModalHeader>
-					<ModalCloseButton />
-					<ModalBody>
-						<VStack spacing={4}>
-							<FormControl isRequired>
-								<FormLabel>Số tiền</FormLabel>
-								<HStack spacing={2}>
-									<Input
-										type="text"
-										value={paymentForm.amount ? formatPriceInput(paymentForm.amount) : ''}
-										onChange={(e) => {
-											const value = e.target.value;
-											const numValue = parsePriceInput(value);
-											if (value === '' || (!isNaN(numValue) && numValue >= 0)) {
-												// Giới hạn giá trị không vượt quá số tiền còn lại
-												if (order && !isNaN(numValue) && numValue > order.remainingAmount) {
-													setPaymentForm({ ...paymentForm, amount: order.remainingAmount });
-												} else {
-													setPaymentForm({ ...paymentForm, amount: value === '' ? 0 : numValue as number });
-												}
-											}
-										}}
-										placeholder="Nhập số tiền"
-										textAlign="right"
-										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
-										flex="1"
-									/>
-									{order && order.remainingAmount > 0 && (
-										<Button
-											size="sm"
-											variant="outline"
-											onClick={() => {
-												setPaymentForm({ ...paymentForm, amount: order.remainingAmount as number });
-											}}
-											_focus={{ boxShadow: 'none', outline: 'none' }}
-										>
-											Tất cả
-										</Button>
-									)}
-								</HStack>
-								{order && (
-									<>
-										<Text fontSize="xs" color="gray.500" mt={1}>
-											Số tiền cần thanh toán: {formatCurrency(order.remainingAmount)}
-										</Text>
-										{paymentForm.amount && paymentForm.amount > order.remainingAmount && (
-											<Text fontSize="xs" color="red.500" mt={1}>
-												Số tiền không được vượt quá số tiền còn lại
-											</Text>
-										)}
-									</>
-								)}
-							</FormControl>
-							<FormControl isRequired>
-								<FormLabel>Phương thức thanh toán</FormLabel>
-								<Select
-									value={paymentForm.paymentMethod ?? ''}
-									onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
-									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
-								>
-									<option value="Cash">Tiền mặt</option>
-									<option value="BankTransfer">Chuyển khoản</option>
-									<option value="Bank">Chuyển khoản</option>
-									<option value="Card">Thẻ</option>
-									<option value="Other">Khác</option>
-								</Select>
-							</FormControl>
-							<FormControl isRequired>
-								<FormLabel>Ngày thanh toán</FormLabel>
-								<Input
-									type="date"
-									value={paymentForm.paymentDate ?? ''}
-									isDisabled
-									lang="vi-VN"
-									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
-									bg="gray.100"
-									cursor="not-allowed"
-								/>
-								<Text fontSize="xs" color="gray.500" mt={1}>
-									Thời gian thanh toán: {new Date().toLocaleString('vi-VN')}
+			{/* Create Payment Modal — đồng bộ với luồng Thanh toán nhanh */}
+			<Modal isOpen={isOpen} onClose={onClose} size="3xl" isCentered scrollBehavior="inside">
+				<ModalOverlay bg="blackAlpha.400" backdropFilter="blur(4px)" />
+				<ModalContent borderRadius="xl" overflow="hidden">
+					<ModalHeader borderBottomWidth="1px" borderColor="gray.100" bg="gray.50" py={4}>
+						<HStack spacing={3}>
+							<Box
+								w={9}
+								h={9}
+								borderRadius="full"
+								bg="green.100"
+								color="green.600"
+								display="flex"
+								alignItems="center"
+								justifyContent="center"
+							>
+								<FiPlus />
+							</Box>
+							<Box>
+								<Text fontSize="lg" fontWeight={700} color="gray.900">
+									Thêm thanh toán
 								</Text>
-							</FormControl>
-							<FormControl>
-								<FormLabel>Ghi chú</FormLabel>
-								<Textarea
-									value={paymentForm.note ?? ''}
-									onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })}
-									placeholder="Nhập ghi chú (tùy chọn)"
-									rows={3}
-									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
-								/>
-							</FormControl>
+								{order && (
+									<Text fontSize="sm" color="gray.500" fontWeight={400}>
+										Đơn <b>{order.code}</b> · {order.partnerDisplayName || order.partnerName}
+									</Text>
+								)}
+							</Box>
+						</HStack>
+					</ModalHeader>
+					<ModalCloseButton />
+					<ModalBody py={5}>
+						<VStack spacing={5} align="stretch">
+							{/* Tóm tắt công nợ — 4 ô ngang */}
+							<SimpleGrid
+								columns={{ base: 2, md: 4 }}
+								spacing={4}
+								p={4}
+								bg="gray.50"
+								borderRadius="md"
+								border="1px solid"
+								borderColor="gray.200"
+							>
+								<Box>
+									<Text fontSize="xs" color="gray.500" mb={1}>Tổng tiền</Text>
+									<Text fontWeight={700} className="tabular-nums">
+										{formatCurrency(order?.totalAmount ?? 0)}
+									</Text>
+								</Box>
+								<Box>
+									<Text fontSize="xs" color="gray.500" mb={1}>Đã thanh toán</Text>
+									<Text fontWeight={700} color="green.600" className="tabular-nums">
+										{formatCurrency(order?.paidAmount ?? 0)}
+									</Text>
+								</Box>
+								<Box>
+									<Text fontSize="xs" color="gray.500" mb={1}>Ưu đãi áp dụng</Text>
+									<Text fontWeight={700} color={selectedDiscount > 0 ? 'purple.600' : 'gray.400'} className="tabular-nums">
+										{selectedDiscount > 0 ? `-${formatCurrency(selectedDiscount)}` : '—'}
+									</Text>
+								</Box>
+								<Box>
+									<Text fontSize="xs" color="gray.500" mb={1}>Cần thu</Text>
+									<Text fontWeight={700} className="tabular-nums" color={payableAfterOffers > 0 ? 'red.600' : 'green.600'}>
+										{formatCurrency(payableAfterOffers)}
+									</Text>
+								</Box>
+							</SimpleGrid>
+
+							<Flex direction={{ base: 'column', lg: 'row' }} gap={6} align="start">
+							{/* Ưu đãi khách đang đáp ứng được */}
+							<Box flex="1" minW={0}>
+								<Text fontSize="sm" fontWeight={600} color="gray.700" mb={2}>
+									Ưu đãi khả dụng
+								</Text>
+								{loadingOffers ? (
+									<Flex align="center" gap={2} color="gray.500" fontSize="sm">
+										<Spinner size="xs" />
+										<Text>Đang tải ưu đãi…</Text>
+									</Flex>
+								) : offers.length === 0 ? (
+									<Text fontSize="sm" color="gray.500">
+										Khách hàng hiện không đáp ứng ưu đãi nào.
+									</Text>
+								) : (
+									<SimpleGrid columns={1} spacing={2}>
+										{offers.map((offer) => {
+											const key = offerKey(offer);
+											const isSelected = selectedOfferKeys.includes(key);
+											return (
+												<Box
+													key={key}
+													border="1px solid"
+													borderColor={isSelected ? 'blue.400' : 'gray.200'}
+													bg={isSelected ? 'blue.50' : 'white'}
+													borderRadius="md"
+													px={3}
+													py={2}
+												>
+													<Checkbox
+														isChecked={isSelected}
+														onChange={() => toggleOffer(offer)}
+														alignItems="flex-start"
+														w="full"
+													>
+														<Flex justify="space-between" align="center" gap={2} w="full">
+															<Box minW={0}>
+																<Text fontSize="sm" fontWeight={600} color="gray.800" noOfLines={1}>
+																	{offer.kind === 'reward' ? 'Voucher' : 'Khuyến mãi'} · {offer.name}
+																	{offer.code ? ` (${offer.code})` : ''}
+																</Text>
+																<Text fontSize="xs" color="gray.500">
+																	{offer.description}
+																	{offer.expiresAt
+																		? ` · HSD ${new Date(offer.expiresAt).toLocaleDateString('vi-VN')}`
+																		: ''}
+																</Text>
+															</Box>
+															<Text
+																fontSize="sm"
+																fontWeight={700}
+																color="purple.600"
+																className="tabular-nums"
+																whiteSpace="nowrap"
+															>
+																-{formatCurrency(offer.discountAmount)}
+															</Text>
+														</Flex>
+													</Checkbox>
+												</Box>
+											);
+										})}
+									</SimpleGrid>
+								)}
+							</Box>
+
+							{/* Thông tin thanh toán */}
+							<Box w={{ base: '100%', lg: '340px' }} flexShrink={0}>
+								<VStack spacing={4} align="stretch">
+									<SimpleGrid columns={1} spacing={4}>
+								<FormControl isRequired isDisabled={payableAfterOffers <= 0}>
+									<FormLabel>Số tiền thanh toán</FormLabel>
+									<HStack spacing={2}>
+										<Input
+											type="text"
+											value={paymentForm.amount ? formatPriceInput(paymentForm.amount) : ''}
+											onChange={(e) => {
+												const value = e.target.value;
+												const numValue = parsePriceInput(value);
+												if (value === '' || (!isNaN(numValue) && numValue >= 0)) {
+													const clamped = numValue > payableAfterOffers ? payableAfterOffers : numValue;
+													setPaymentForm({ ...paymentForm, amount: value === '' ? 0 : (clamped as number) });
+												}
+											}}
+											placeholder="Nhập số tiền"
+											textAlign="right"
+											className="tabular-nums"
+											_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
+											flex="1"
+										/>
+										{payableAfterOffers > 0 && (
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => setPaymentForm({ ...paymentForm, amount: payableAfterOffers })}
+												_focus={{ boxShadow: 'none', outline: 'none' }}
+											>
+												Tất cả
+											</Button>
+										)}
+									</HStack>
+									<Text fontSize="xs" color="gray.500" mt={1}>
+										{payableAfterOffers > 0
+											? `Tối đa: ${formatCurrency(payableAfterOffers)}`
+											: 'Ưu đãi đã phủ hết số tiền phải trả — không cần thu tiền'}
+									</Text>
+								</FormControl>
+								<FormControl isRequired>
+									<FormLabel>Phương thức thanh toán</FormLabel>
+									<Select
+										value={paymentForm.paymentMethod ?? ''}
+										onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
+										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
+									>
+										{paymentMethodOptions.map((method) => (
+											<option key={method.value} value={method.value}>
+												{method.label}
+											</option>
+										))}
+									</Select>
+								</FormControl>
+								<FormControl isRequired>
+									<FormLabel>Ngày thanh toán</FormLabel>
+									<Input
+										type="date"
+										value={paymentForm.paymentDate ?? ''}
+										isDisabled
+										lang="vi-VN"
+										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
+										bg="gray.100"
+										cursor="not-allowed"
+									/>
+									<Text fontSize="xs" color="gray.500" mt={1}>
+										{new Date().toLocaleString('vi-VN')}
+									</Text>
+								</FormControl>
+								<FormControl>
+									<FormLabel>Ghi chú</FormLabel>
+									<Textarea
+										value={paymentForm.note ?? ''}
+										onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })}
+										placeholder="Nhập ghi chú (tùy chọn)"
+										rows={2}
+										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
+									/>
+								</FormControl>
+							</SimpleGrid>
+								</VStack>
+							</Box>
+							</Flex>
 						</VStack>
 					</ModalBody>
-					<ModalFooter>
+					<ModalFooter borderTopWidth="1px" borderColor="gray.100" bg="gray.50">
+						<Text mr="auto" fontSize="sm" color="gray.600">
+							Cần thu: <b className="tabular-nums">{formatCurrency(payableAfterOffers)}</b>
+						</Text>
 						<Button variant="ghost" mr={3} onClick={onClose} _focus={{ boxShadow: 'none', outline: 'none' }}>
 							Hủy
 						</Button>
@@ -1021,9 +1209,10 @@ const OrderDetail: React.FC = () => {
 							colorScheme="blue"
 							onClick={handleCreatePayment}
 							isLoading={creatingPayment}
+							loadingText="Đang xử lý…"
 							_focus={{ boxShadow: 'none', outline: 'none' }}
 						>
-							Xác nhận
+							{payableAfterOffers <= 0 && selectedOffers.length > 0 ? 'Áp dụng ưu đãi' : 'Xác nhận thanh toán'}
 						</Button>
 					</ModalFooter>
 				</ModalContent>

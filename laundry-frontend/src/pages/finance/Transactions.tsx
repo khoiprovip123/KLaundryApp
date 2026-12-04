@@ -102,7 +102,6 @@ const Transactions: React.FC = () => {
 							{SOURCE_FILTERS.map((f) => (
 								<Button
 									key={f.key}
-									size="sm"
 									variant={sourceType === f.key ? 'solid' : 'outline'}
 									colorScheme={sourceType === f.key ? 'blue' : 'gray'}
 									onClick={() => {

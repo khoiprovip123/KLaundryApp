@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
 	Box,
 	Button,
 	ButtonGroup,
 	Card,
+	Checkbox,
 	Drawer,
 	DrawerBody,
 	DrawerCloseButton,
@@ -19,6 +20,7 @@ import {
 	IconButton,
 	Input,
 	Select,
+	Spinner,
 	Tab,
 	TabList,
 	Tabs,
@@ -30,8 +32,8 @@ import {
 import { FiPlus } from 'react-icons/fi';
 import { FiFileText, FiInbox, FiTrash2 } from 'react-icons/fi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { getOrders, deleteOrder } from '../../api/orders';
-import type { OrderDto } from '../../api/orders';
+import { getOrders, deleteOrder, getApplicableOffers } from '../../api/orders';
+import type { ApplicableOfferDto, OrderDto } from '../../api/orders';
 import {
 	OrderStatus,
 	OrderStatusLabels,
@@ -48,6 +50,8 @@ import DataTable from '../../components/ui/DataTable';
 import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
 import { useToast } from '../../hooks/useToast';
 import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
+import { computePayable, offerKey } from '../../utils/paymentOffers';
+import { paymentMethodOptions } from '../../constants/paymentMethod';
 
 const formatCurrency = (amount: number) =>
 	new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
@@ -97,6 +101,10 @@ const OrdersList: React.FC = () => {
 		paymentDate: new Date().toISOString().split('T')[0],
 		note: '',
 	});
+	const [offers, setOffers] = useState<ApplicableOfferDto[]>([]);
+	const [selectedOfferKeys, setSelectedOfferKeys] = useState<string[]>([]);
+	const [loadingOffers, setLoadingOffers] = useState(false);
+	const offersRequestId = useRef(0);
 	const { isOpen, onOpen, onClose } = useDisclosure();
 	const toast = useToast();
 	const navigate = useNavigate();
@@ -131,8 +139,10 @@ const OrdersList: React.FC = () => {
 		[statusFilter]
 	);
 
-	const handleOpenPaymentDrawer = (order: OrderDto) => {
+	const handleOpenPaymentDrawer = async (order: OrderDto) => {
 		setSelectedOrder(order);
+		setSelectedOfferKeys([]);
+		setOffers([]);
 		setPaymentForm({
 			amount: order.remainingAmount > 0 ? order.remainingAmount.toString() : '',
 			paymentMethod: 'Cash',
@@ -140,28 +150,60 @@ const OrdersList: React.FC = () => {
 			note: '',
 		});
 		onOpen();
+		// Bỏ kết quả của lần tải trước nếu người dùng mở đơn khác trước khi request xong.
+		const requestId = ++offersRequestId.current;
+		setLoadingOffers(true);
+		try {
+			const loaded = await getApplicableOffers(order.id);
+			if (offersRequestId.current === requestId) setOffers(loaded);
+		} catch (err: any) {
+			// Toast error đã được xử lý tự động bởi http wrapper
+		} finally {
+			if (offersRequestId.current === requestId) setLoadingOffers(false);
+		}
+	};
+
+	const selectedOffers = offers.filter((o) => selectedOfferKeys.includes(offerKey(o)));
+	const payableAfterOffers = selectedOrder ? computePayable(selectedOrder.remainingAmount, selectedOffers) : 0;
+	const selectedDiscount =
+		selectedOrder && selectedOffers.length > 0 ? selectedOrder.remainingAmount - payableAfterOffers : 0;
+
+	const toggleOffer = (offer: ApplicableOfferDto) => {
+		if (!selectedOrder) return;
+		const key = offerKey(offer);
+		const nextKeys = selectedOfferKeys.includes(key)
+			? selectedOfferKeys.filter((k) => k !== key)
+			: [...selectedOfferKeys, key];
+		setSelectedOfferKeys(nextKeys);
+		// Đồng bộ ô số tiền theo số còn lại sau ưu đãi (nhân viên vẫn sửa được sau đó).
+		const nextPayable = computePayable(selectedOrder.remainingAmount, offers.filter((o) => nextKeys.includes(offerKey(o))));
+		setPaymentForm((prev) => ({ ...prev, amount: nextPayable > 0 ? nextPayable.toString() : '' }));
 	};
 
 	const handleCreatePayment = async () => {
-		const amountValue = paymentForm.amount ? parsePriceInput(paymentForm.amount) : 0;
-		if (!selectedOrder || !paymentForm.amount || amountValue <= 0) {
-			toast({
-				status: 'error',
-				title: 'Vui lòng nhập số tiền hợp lệ',
-				duration: 2000,
-				isClosable: true,
-			});
+		if (!selectedOrder) return;
+
+		if (payableAfterOffers <= 0 && selectedOffers.length === 0) {
+			toast({ status: 'error', title: 'Đơn hàng đã được thanh toán đủ', duration: 2500, isClosable: true });
 			return;
 		}
 
-		if (amountValue > selectedOrder.remainingAmount) {
-			toast({
-				status: 'error',
-				title: `Số tiền không được vượt quá số tiền còn lại (${formatCurrency(selectedOrder.remainingAmount)})`,
-				duration: 3000,
-				isClosable: true,
-			});
-			return;
+		const amountValue = payableAfterOffers <= 0 ? 0 : paymentForm.amount ? parsePriceInput(paymentForm.amount) : 0;
+
+		if (payableAfterOffers > 0) {
+			if (!paymentForm.amount || amountValue <= 0) {
+				toast({ status: 'error', title: 'Vui lòng nhập số tiền hợp lệ', duration: 2000, isClosable: true });
+				return;
+			}
+			if (amountValue > payableAfterOffers) {
+				toast({
+					status: 'error',
+					title: `Số tiền không được vượt quá số còn lại (${formatCurrency(payableAfterOffers)})`,
+					duration: 3000,
+					isClosable: true,
+				});
+				return;
+			}
 		}
 
 		setCreatingPayment(true);
@@ -172,17 +214,19 @@ const OrdersList: React.FC = () => {
 			const paymentDateTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(
 				now.getHours()
 			)}:${pad(now.getMinutes())}:${pad(now.getSeconds())}.${pad(now.getMilliseconds(), 3)}+07:00`;
-			await createPayment({
+			const res = await createPayment({
 				orderId: selectedOrder.id,
 				amount: amountValue,
 				paymentMethod: paymentForm.paymentMethod,
 				paymentDate: paymentDateTime,
 				note: paymentForm.note || null,
+				customerRewardIds: selectedOffers.filter((o) => o.kind === 'reward').map((o) => o.id),
+				promotionIds: selectedOffers.filter((o) => o.kind === 'promotion').map((o) => o.id),
 			});
 			toast({
 				status: 'success',
-				title: 'Thanh toán thành công',
-				description: 'Đơn hàng đã được cập nhật trạng thái',
+				title: res?.id ? 'Thanh toán thành công' : 'Đã áp dụng ưu đãi',
+				description: res?.id ? 'Đơn hàng đã được cập nhật trạng thái' : 'Ưu đãi đã phủ hết số tiền phải trả',
 				duration: 3000,
 				isClosable: true,
 			});
@@ -193,6 +237,8 @@ const OrdersList: React.FC = () => {
 				paymentDate: new Date().toISOString().split('T')[0],
 				note: '',
 			});
+			setSelectedOfferKeys([]);
+			setOffers([]);
 			setSelectedOrder(null);
 			await load();
 		} catch (err: any) {
@@ -232,14 +278,6 @@ const OrdersList: React.FC = () => {
 			// Toast error đã được xử lý tự động bởi http wrapper
 		}
 	};
-
-	const paymentMethods = [
-		{ value: 'Cash', label: 'Tiền mặt' },
-		{ value: 'BankTransfer', label: 'Chuyển khoản' },
-		{ value: 'Bank', label: 'Chuyển khoản' },
-		{ value: 'Card', label: 'Thẻ' },
-		{ value: 'Other', label: 'Khác' },
-	];
 
 	return (
 		<Box w="100%" display="flex" flexDirection="column">
@@ -340,7 +378,6 @@ const OrdersList: React.FC = () => {
 							}}
 							labelFrom="Từ ngày"
 							labelTo="Đến ngày"
-							size="sm"
 							w="240px"
 						/>
 					</Box>
@@ -591,19 +628,83 @@ const OrdersList: React.FC = () => {
 												{formatCurrency(selectedOrder.paidAmount)}
 											</Text>
 										</Flex>
+										{selectedDiscount > 0 && (
+											<Flex justify="space-between">
+												<Text fontSize="sm" color="gray.500">
+													Ưu đãi áp dụng:
+												</Text>
+												<Text fontSize="sm" fontWeight={600} color="purple.600" className="tabular-nums">
+													-{formatCurrency(selectedDiscount)}
+												</Text>
+											</Flex>
+										)}
 										<Flex justify="space-between" pt={2} borderTop="1px solid" borderColor="gray.300">
 											<Text fontSize="sm" fontWeight={700} color="gray.700">
 												Còn lại:
 											</Text>
-											<Text fontSize="sm" fontWeight={700} color="red.600" className="tabular-nums">
-												{formatCurrency(selectedOrder.remainingAmount)}
+											<Text fontSize="sm" fontWeight={700} color={payableAfterOffers > 0 ? 'red.600' : 'green.600'} className="tabular-nums">
+												{formatCurrency(payableAfterOffers)}
 											</Text>
 										</Flex>
 									</VStack>
 								</Box>
 
+								{/* Ưu đãi khách đang đáp ứng được — tick để áp khi thu tiền */}
+								<Box>
+									<Text fontSize="sm" fontWeight={600} color="gray.700" mb={2}>
+										Ưu đãi khả dụng
+									</Text>
+									{loadingOffers ? (
+										<Flex align="center" gap={2} color="gray.500" fontSize="sm">
+											<Spinner size="xs" />
+											<Text>Đang tải ưu đãi…</Text>
+										</Flex>
+									) : offers.length === 0 ? (
+										<Text fontSize="sm" color="gray.500">
+											Khách hàng hiện không đáp ứng ưu đãi nào.
+										</Text>
+									) : (
+										<VStack align="stretch" spacing={2}>
+											{offers.map((offer) => (
+												<Box
+													key={offerKey(offer)}
+													border="1px solid"
+													borderColor={selectedOfferKeys.includes(offerKey(offer)) ? 'blue.400' : 'gray.200'}
+													bg={selectedOfferKeys.includes(offerKey(offer)) ? 'blue.50' : 'white'}
+													borderRadius="md"
+													px={3}
+													py={2}
+												>
+													<Checkbox
+														isChecked={selectedOfferKeys.includes(offerKey(offer))}
+														onChange={() => toggleOffer(offer)}
+														alignItems="flex-start"
+														w="full"
+													>
+														<Flex justify="space-between" align="center" gap={2} w="full">
+															<Box>
+																<Text fontSize="sm" fontWeight={600} color="gray.800">
+																	{offer.kind === 'reward' ? 'Voucher' : 'Khuyến mãi'} · {offer.name}
+																	{offer.code ? ` (${offer.code})` : ''}
+																</Text>
+																<Text fontSize="xs" color="gray.500">
+																	{offer.description}
+																	{offer.expiresAt ? ` · HSD ${new Date(offer.expiresAt).toLocaleDateString('vi-VN')}` : ''}
+																</Text>
+															</Box>
+															<Text fontSize="sm" fontWeight={700} color="purple.600" className="tabular-nums" whiteSpace="nowrap">
+																-{formatCurrency(offer.discountAmount)}
+															</Text>
+														</Flex>
+													</Checkbox>
+												</Box>
+											))}
+										</VStack>
+									)}
+								</Box>
+
 								<VStack spacing={5} align="stretch">
-									<FormControl isRequired>
+									<FormControl isRequired isDisabled={payableAfterOffers <= 0}>
 										<FormLabel>Số tiền thanh toán</FormLabel>
 										<Input
 											type="text"
@@ -622,7 +723,11 @@ const OrdersList: React.FC = () => {
 											textAlign="right"
 											className="tabular-nums"
 										/>
-										<FormHelperText>Tối đa: {formatCurrency(selectedOrder.remainingAmount)}</FormHelperText>
+										<FormHelperText>
+											{payableAfterOffers > 0
+												? `Tối đa: ${formatCurrency(payableAfterOffers)}`
+												: 'Ưu đãi đã phủ hết số tiền phải trả — không cần thu tiền'}
+										</FormHelperText>
 									</FormControl>
 
 									<FormControl isRequired>
@@ -632,7 +737,7 @@ const OrdersList: React.FC = () => {
 											onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
 											size="lg"
 										>
-											{paymentMethods.map((method) => (
+											{paymentMethodOptions.map((method) => (
 												<option key={method.value} value={method.value}>
 													{method.label}
 												</option>
@@ -673,7 +778,7 @@ const OrdersList: React.FC = () => {
 								loadingText="Đang xử lý…"
 								flex={1}
 							>
-								Xác nhận thanh toán
+								{payableAfterOffers <= 0 && selectedOffers.length > 0 ? 'Áp dụng ưu đãi' : 'Xác nhận thanh toán'}
 							</Button>
 						</ButtonGroup>
 					</DrawerFooter>

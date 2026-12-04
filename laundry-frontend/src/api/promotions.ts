@@ -112,3 +112,20 @@ export const getRedemptions = async (query: { limit?: number; offset?: number; p
 	const { data } = await httpGet<PagedResult<RewardRedemptionDto>>('/promotions/redemptions', { params: query });
 	return data;
 };
+
+/** Tiến độ tích lũy của khách đối với 1 chương trình milestone (tính từ đơn đã hoàn thành). */
+export type PromotionCustomerProgressDto = {
+	partnerId: string;
+	partnerName: string;
+	phone?: string | null;
+	currentValue: number;
+	targetValue: number;
+	rewardIssuedCount: number;
+	lastAchievedAt?: string | null;
+	reached: boolean;
+};
+
+export const getPromotionCustomerProgress = async (promotionId: string) => {
+	const { data } = await httpGet<PromotionCustomerProgressDto[]>(`/promotions/${promotionId}/customers-progress`);
+	return data;
+};

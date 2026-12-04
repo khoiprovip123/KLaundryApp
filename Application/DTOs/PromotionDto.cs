@@ -83,4 +83,40 @@ namespace Application.DTOs
         public decimal TargetValue { get; set; }
         public string? DescriptionText { get; set; }
     }
+
+    /// <summary>Ưu đãi có thể áp lên một đơn cụ thể (voucher của khách hoặc promotion tức thời).</summary>
+    public class ApplicableOfferDto
+    {
+        /// <summary>"reward" (voucher/phần thưởng) hoặc "promotion".</summary>
+        public string Kind { get; set; } = string.Empty;
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? Code { get; set; }
+        public string RewardType { get; set; } = string.Empty;
+        public decimal RewardValue { get; set; }
+        public decimal? RewardMaxAmount { get; set; }
+        /// <summary>Số tiền ưu đãi tính cho đơn này (server tính, client chỉ hiển thị).</summary>
+        public decimal DiscountAmount { get; set; }
+        public DateTime? ExpiresAt { get; set; }
+        /// <summary>Nhãn mô tả ngắn, vd "Giảm 10% (tối đa 50.000đ)".</summary>
+        public string Description { get; set; } = string.Empty;
+    }
+
+    /// <summary>Tiến độ tích lũy của một khách đối với một chương trình milestone.</summary>
+    public class PromotionCustomerProgressDto
+    {
+        public Guid PartnerId { get; set; }
+        public string PartnerName { get; set; } = string.Empty;
+        public string? Phone { get; set; }
+        /// <summary>Số lượt giặt / số lần dùng dịch vụ / tổng chi tiêu hiện có.</summary>
+        public decimal CurrentValue { get; set; }
+        /// <summary>Ngưỡng cần đạt để nhận thưởng.</summary>
+        public decimal TargetValue { get; set; }
+        /// <summary>Số phần thưởng đã cấp cho khách từ chương trình này.</summary>
+        public int RewardIssuedCount { get; set; }
+        /// <summary>Đơn hoàn thành gần nhất (mốc cập nhật tiến độ).</summary>
+        public DateTime? LastAchievedAt { get; set; }
+
+        public bool Reached => CurrentValue >= TargetValue;
+    }
 }

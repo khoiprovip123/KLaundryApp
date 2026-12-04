@@ -81,6 +81,11 @@ namespace LaundryAPI.Controllers
         public async Task<IActionResult> GetCustomerProgress(Guid partnerId)
             => Ok(await Mediator.Send(new GetCustomerProgressQuery { PartnerId = partnerId }));
 
+        [HttpGet("{id}/customers-progress")]
+        [CheckAccess(Actions = Permissions.Promotions_View)]
+        public async Task<IActionResult> GetPromotionCustomerProgress(Guid id)
+            => Ok(await Mediator.Send(new GetPromotionCustomerProgressQuery { PromotionId = id }));
+
         [HttpGet("redemptions")]
         [CheckAccess(Actions = Permissions.Loyalty_View)]
         public async Task<IActionResult> GetRedemptions([FromQuery] GetRedemptionsQuery query)

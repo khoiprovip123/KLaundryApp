@@ -91,6 +91,43 @@ namespace Application.Promotions
             });
         }
 
+        /// <summary>
+        /// Áp một promotion giảm giá tức thời cụ thể lên đơn (nhân viên chọn ở màn thanh toán).
+        /// Validate lại điều kiện + chống áp trùng; discount do backend tính.
+        /// </summary>
+        public async Task ApplyInstantPromotionAsync(Order order, Guid promotionId)
+        {
+            var now = DateTime.UtcNow;
+            var promotion = await _promotionRepository.GetByIdAsync(promotionId)
+                ?? throw new UserFriendlyException("Chương trình khuyến mãi không tồn tại.", "PROMOTION_NOT_FOUND");
+
+            if (!promotion.IsInstant() || !promotion.IsCurrentlyActive(now))
+                throw new UserFriendlyException("Chương trình khuyến mãi không còn hiệu lực.", "PROMOTION_NOT_ACTIVE");
+
+            var alreadyUsed = await _usageRepository.SearchAsync(u =>
+                u.OrderId == order.Id && u.PromotionId == promotionId && u.ReversedAt == null);
+            if (alreadyUsed.Any())
+                throw new UserFriendlyException("Chương trình khuyến mãi đã được áp dụng cho đơn này.", "PROMOTION_ALREADY_APPLIED");
+
+            var totalWeight = order.OrderItems?.Where(i => i.WeightInKg.HasValue).Sum(i => (decimal)i.WeightInKg!.Value) ?? 0;
+            var isNewCustomer = order.PartnerId.HasValue && !await HasAnyDeliveredOrderAsync(order.PartnerId.Value);
+
+            var discount = promotion.EvaluateInstantDiscount(order.TotalPrice, isNewCustomer, totalWeight, now);
+            var amount = Math.Min(discount ?? 0, order.Residual); // không giảm quá phần còn phải trả
+            if (amount <= 0)
+                throw new UserFriendlyException("Đơn hàng không đủ điều kiện áp dụng chương trình này.", "PROMOTION_NOT_APPLICABLE");
+
+            order.ApplyDiscount(amount, promotion.Name);
+            await _usageRepository.InsertAsync(new PromotionUsage
+            {
+                PromotionId = promotion.Id,
+                OrderId = order.Id,
+                PartnerId = order.PartnerId,
+                DiscountAmount = amount,
+                UsedAt = now
+            });
+        }
+
         /// <summary>Dùng một reward/voucher của khách cho đơn. Discount do backend tính, không tin client.</summary>
         public async Task RedeemRewardAsync(Order order, Guid customerRewardId, string? userId)
         {
@@ -235,16 +272,17 @@ namespace Application.Promotions
         public static decimal CalcRewardDiscount(CustomerReward reward, Order order)
         {
             var total = order.TotalPrice;
+            var payable = order.Residual; // còn phải trả sau giảm giá/thanh toán trước đó — không giảm vượt quá
             switch (reward.RewardType)
             {
                 case PromotionRewardType.PercentOff:
                     if (reward.RewardValue <= 0 || reward.RewardValue > 100) return 0;
                     var pct = total * reward.RewardValue / 100m;
                     if (reward.RewardMaxAmount.HasValue) pct = Math.Min(pct, reward.RewardMaxAmount.Value);
-                    return Math.Min(pct, total);
+                    return Math.Min(pct, payable);
                 case PromotionRewardType.FixedAmountOff:
                 case PromotionRewardType.Voucher:
-                    return Math.Min(reward.RewardValue, total);
+                    return Math.Min(reward.RewardValue, payable);
                 case PromotionRewardType.FreeService:
                     var item = order.OrderItems?.FirstOrDefault(i => i.ServiceId == reward.FreeServiceId);
                     if (item == null) return 0;
@@ -253,7 +291,7 @@ namespace Application.Promotions
                         cap = Math.Min(cap, reward.FreeMaxWeight.Value * item.UnitPrice);
                     if (reward.RewardMaxAmount.HasValue)
                         cap = Math.Min(cap, reward.RewardMaxAmount.Value);
-                    return Math.Max(0, cap);
+                    return Math.Max(0, Math.Min(cap, payable));
                 default:
                     return 0;
             }
