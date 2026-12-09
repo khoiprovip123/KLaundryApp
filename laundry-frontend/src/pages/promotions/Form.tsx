@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
 	Alert,
 	AlertIcon,
+	Badge,
 	Box,
 	Button,
 	Checkbox,
@@ -12,6 +13,7 @@ import {
 	FormLabel,
 	Grid,
 	HStack,
+	Icon,
 	IconButton,
 	Input,
 	Link,
@@ -49,8 +51,10 @@ import type { IconType } from 'react-icons';
 import { useToast } from '../../hooks/useToast';
 import { getServices, type ServiceDto } from '../../api/services';
 import { activatePromotion, createPromotion, getPromotionById, updatePromotion } from '../../api/promotions';
+import { STATUS_LABELS } from './List';
 
 const formatVnd = (v: number) => new Intl.NumberFormat('vi-VN').format(v);
+const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '');
 
 type FormState = {
 	name: string;
@@ -182,65 +186,72 @@ const OptionCard: React.FC<{
 	</Box>
 );
 
+/** Banner tiêu đề từng bước (nền xanh nhạt + icon), đồng bộ với modal dịch vụ. */
+const SectionBanner: React.FC<{ icon: IconType; title: string }> = ({ icon: BannerIcon, title }) => (
+	<Flex align="center" gap={2.5} bg="blue.50" borderRadius="md" px={4} py={2.5}>
+		<Flex w={7} h={7} borderRadius="md" bg="blue.100" color="blue.600" align="center" justify="center" flexShrink={0}>
+			<BannerIcon size={15} />
+		</Flex>
+		<Text fontWeight={700} fontSize="sm" color="gray.800">
+			{title}
+		</Text>
+	</Flex>
+);
+
 const Stepper: React.FC<{ step: number; onGo: (s: number) => void }> = ({ step, onGo }) => (
-	<Flex
-		align="center"
-		px={{ base: 4, md: 6 }}
-		py={2.5}
-		bg="gray.50"
-		borderBottom="1px solid"
-		borderColor="gray.200"
-		gap={1}
-	>
+	<Flex px={{ base: 2, md: 6 }} py={{ base: 3, md: 4 }} bg="white" borderBottom="1px solid" borderColor="gray.200">
 		{STEPS.map((label, i) => {
 			const n = i + 1;
 			const done = n < step;
 			const current = n === step;
 			return (
-				<React.Fragment key={label}>
-					{i > 0 && <Flex flex="1" h="1px" bg={done ? 'green.300' : 'gray.200'} minW={{ base: '6px', md: '16px' }} mx={1} />}
+				<Flex key={label} direction="column" align="center" flex="1" position="relative">
+					{i > 0 && <Box position="absolute" top="15px" right="50%" w="100%" h="2px" bg={step >= n ? 'blue.300' : 'gray.200'} />}
+					{i < STEPS.length - 1 && <Box position="absolute" top="15px" left="50%" w="100%" h="2px" bg={step > n ? 'blue.300' : 'gray.200'} />}
 					<Flex
-						align="center"
-						gap={1.5}
-						as={done ? 'button' : undefined}
+						as={done ? 'button' : 'div'}
 						onClick={done ? () => onGo(n) : undefined}
+						zIndex={1}
+						w={8}
+						h={8}
+						borderRadius="full"
+						align="center"
+						justify="center"
+						fontSize="sm"
+						fontWeight={600}
+						bg={done || current ? 'blue.600' : 'white'}
+						color={done || current ? 'white' : 'gray.400'}
+						borderWidth={done || current ? 0 : '1px'}
+						borderColor="gray.300"
 						cursor={done ? 'pointer' : 'default'}
-						flexShrink={0}
-						borderRadius="md"
-						px={done ? 1 : 0}
+						_focus={{ boxShadow: 'none', outline: 'none' }}
 					>
-						<Flex
-							w={6}
-							h={6}
-							borderRadius="full"
-							align="center"
-							justify="center"
-							fontSize="xs"
-							bg={done ? 'green.100' : current ? 'blue.600' : 'white'}
-							color={done ? 'green.800' : current ? 'white' : 'gray.500'}
-							borderWidth={done || current ? 0 : '1px'}
-							borderColor="gray.300"
-						>
-							{done ? <FiCheck size={12} /> : n}
-						</Flex>
-						<Text
-							fontSize="sm"
-							color={current ? 'blue.700' : 'gray.500'}
-							fontWeight={current ? 600 : 500}
-							whiteSpace="nowrap"
-							display={{ base: current ? 'block' : 'none', md: 'block' }}
-						>
-							{label}
-						</Text>
+						{done ? <FiCheck size={14} /> : n}
 					</Flex>
-				</React.Fragment>
+					<Text
+						mt={1.5}
+						fontSize={{ base: '10px', md: 'sm' }}
+						fontWeight={current ? 700 : 500}
+						color={current ? 'blue.600' : done ? 'gray.700' : 'gray.500'}
+						whiteSpace="nowrap"
+					>
+						{label}
+					</Text>
+				</Flex>
 			);
 		})}
 	</Flex>
 );
 
-/** Preview sidebar — dữ liệu thực từ form, có nút thu gọn; không khẳng định phần chưa cấu hình. */
-const PreviewPanel: React.FC<{ condText: string; rewardText: string }> = ({ condText, rewardText }) => {
+/** Preview cột phải — bind dữ liệu thực từ form; mobile hiển thị dạng thu gọn. */
+const PreviewPanel: React.FC<{
+	name: string;
+	description: string;
+	startDate: string;
+	endDate: string;
+	statusLabel: string;
+	statusColor: string;
+}> = ({ name, description, startDate, endDate, statusLabel, statusColor }) => {
 	const { isOpen, onToggle } = useDisclosure({ defaultIsOpen: true });
 	return (
 		<Box
@@ -249,43 +260,67 @@ const PreviewPanel: React.FC<{ condText: string; rewardText: string }> = ({ cond
 			borderColor="gray.200"
 			bg="gray.50"
 		>
-			<Flex align="center" justify="space-between" px={3} py={2}>
-				<Flex align="center" gap={1.5} fontSize="sm" color="gray.500">
-					<FiEye size={14} />
-					<Text as="span" fontWeight={500}>
-						Xem trước
-					</Text>
+			<Flex align="center" justify="space-between" px={4} py={3}>
+				<Flex align="center" gap={1.5} fontSize="sm" fontWeight={700} color="gray.800">
+					<FiEye size={15} />
+					<Text as="span">Xem trước chương trình</Text>
 				</Flex>
-				<Button size="xs" variant="ghost" rightIcon={<FiChevronDown />} onClick={onToggle} aria-label="Ẩn/hiện xem trước">
+				<Button
+					display={{ base: 'flex', lg: 'none' }}
+					size="xs"
+					variant="ghost"
+					rightIcon={<FiChevronDown />}
+					onClick={onToggle}
+					aria-label="Ẩn/hiện xem trước"
+				>
 					{isOpen ? 'Thu gọn' : 'Mở'}
 				</Button>
 			</Flex>
 			<Collapse in={isOpen}>
-				<Box px={3} pb={3}>
-					<Box bg="white" borderWidth="1px" borderColor="gray.200" borderRadius="md" p={3} display="flex" flexDirection="column" gap={3}>
-						<Box>
-							<Text fontSize="xs" fontWeight={600} color="gray.400" letterSpacing="0.05em" mb={1}>
-								DIEU KIEN
+				<Box px={4} pb={4}>
+					<Box bg="white" borderWidth="1px" borderColor="gray.200" borderRadius="lg" p={4}>
+						<Flex align="center" gap={3}>
+							<Flex w={10} h={10} borderRadius="full" bg="blue.50" color="blue.600" align="center" justify="center" flexShrink={0}>
+								<FiGift size={18} />
+							</Flex>
+							<Box minW={0} flex="1">
+								<Text fontWeight={700} fontSize="sm" color="gray.800" noOfLines={1}>
+									{name.trim() || 'Chương trình khuyến mãi'}
+								</Text>
+							</Box>
+							<Badge colorScheme={statusColor} flexShrink={0}>
+								{statusLabel}
+							</Badge>
+						</Flex>
+						<Box mt={4}>
+							<Text fontSize="xs" fontWeight={600} color="gray.400">
+								Mô tả
 							</Text>
-							<Text fontSize="sm" color="gray.800" lineHeight="1.6">
-								{condText}
+							<Text fontSize="sm" color={description ? 'gray.700' : 'gray.400'} mt={0.5} noOfLines={3}>
+								{description || 'Tuỳ chọn'}
 							</Text>
 						</Box>
-						<Box>
-							<Text fontSize="xs" fontWeight={600} color="gray.400" letterSpacing="0.05em" mb={1}>
-								PHAN THUONG
-							</Text>
-							<Text fontSize="sm" color="gray.800" lineHeight="1.6">
-								{rewardText}
-							</Text>
-						</Box>
+						<VStack align="stretch" spacing={2} mt={4} fontSize="sm">
+							<Flex align="center" gap={2}>
+								<Icon as={FiCalendar} boxSize={3.5} color="gray.400" />
+								<Text as="span" fontWeight={500} color="gray.600" minW="34px">
+									Từ:
+								</Text>
+								<Text as="span" color="gray.800">
+									{fmtDate(startDate) || '---'}
+								</Text>
+							</Flex>
+							<Flex align="center" gap={2}>
+								<Icon as={FiCalendar} boxSize={3.5} color="gray.400" />
+								<Text as="span" fontWeight={500} color="gray.600" minW="34px">
+									Đến:
+								</Text>
+								<Text as="span" color="gray.800">
+									{fmtDate(endDate) || '---'}
+								</Text>
+							</Flex>
+						</VStack>
 					</Box>
-					<Flex align="flex-start" gap={1} fontSize="xs" color="gray.500" mt={2}>
-						<Box mt="2px">
-							<FiInfo size={12} />
-						</Box>
-						<Text as="span">Sinh trực tiếp từ form — dùng giải thích cho khách.</Text>
-					</Flex>
 				</Box>
 			</Collapse>
 		</Box>
@@ -300,6 +335,7 @@ const PromotionForm: React.FC = () => {
 	const [services, setServices] = useState<ServiceDto[]>([]);
 	const [servicesLoaded, setServicesLoaded] = useState(false);
 	const [form, setForm] = useState<FormState>(initialState);
+	const [status, setStatus] = useState('draft');
 	const [step, setStep] = useState(1);
 	const [saving, setSaving] = useState(false);
 	// Sửa chương trình: chỉ cho lưu khi đã tải đủ dữ liệu hiện tại (tránh ghi đè bằng form mặc định).
@@ -343,6 +379,7 @@ const PromotionForm: React.FC = () => {
 						rewardValidityDays: p.rewardValidityDays ?? null,
 						repeatCycle: p.repeatCycle,
 					});
+					setStatus(p.status);
 					setLoaded(true);
 				})
 				.catch(() => undefined);
@@ -471,21 +508,34 @@ const PromotionForm: React.FC = () => {
 		</Select>
 	);
 
-	const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '');
-
 	const summaryChips = [
 		`${conditionCard.label}${form.conditionType === 'order_count' && form.conditionCount ? ` (${form.conditionCount})` : ''} → ${rewardCard.label}`,
 		form.startDate || form.endDate ? `${fmtDate(form.startDate) || '…'} → ${fmtDate(form.endDate) || '…'}` : 'Không giới hạn thời gian',
 		form.autoApply ? 'Tự áp dụng' : 'Chọn thủ công',
 		form.stackable ? 'Cộng dồn' : 'Không cộng dồn',
 	];
+	const statusInfo = STATUS_LABELS[status] ?? STATUS_LABELS.draft;
 
 	return (
 		<Box w="100%" display="flex" flexDirection="column" gap={4}>
-			<Box borderWidth="1px" borderColor="gray.200" borderRadius="lg" overflow="hidden" bg="white">
-				{/* Header */}
-				<Flex align="center" justify="space-between" gap={2} px={{ base: 4, md: 6 }} py={3} borderBottom="1px solid" borderColor="gray.200">
-					<Flex align="center" gap={2} minW={0}>
+			<Box borderWidth="1px" borderColor="gray.200" borderRadius="lg" bg="white">
+				{/* Header — sticky để luôn chuyển bước được khi cuộn */}
+				<Flex
+					align="center"
+					justify="space-between"
+					gap={2}
+					px={{ base: 4, md: 6 }}
+					py={3}
+					borderBottom="1px solid"
+					borderColor="gray.200"
+					// top 64px = chiều cao mobile top bar (AppShell) — đổi cả hai nếu top bar đổi
+					position="sticky"
+					top={{ base: '64px', lg: 0 }}
+					zIndex={10}
+					bg="white"
+					borderTopRadius="lg"
+				>
+					<Flex align="center" gap={2} minW={0} flex="1">
 						<IconButton aria-label="Quay lại" icon={<FiArrowLeft />} variant="ghost" size="sm" onClick={() => navigate('/app/promotions')} />
 						<Box minW={0}>
 							<Text fontWeight={600} color="gray.800" noOfLines={1}>
@@ -493,24 +543,59 @@ const PromotionForm: React.FC = () => {
 							</Text>
 						</Box>
 					</Flex>
-					<Button size="sm" variant="outline" onClick={() => navigate('/app/promotions')}>
-						Huỷ
-					</Button>
+					<HStack spacing={2} flexShrink={0}>
+						<Button
+							size="sm"
+							variant="outline"
+							leftIcon={<FiChevronLeft />}
+							isDisabled={step === 1}
+							onClick={() => setStep(step - 1)}
+							aria-label="Bước trước"
+						>
+							<Text as="span" display={{ base: 'none', sm: 'inline' }}>
+								Trước
+							</Text>
+						</Button>
+						{step < 5 ? (
+							<Button size="sm" colorScheme="blue" rightIcon={<FiChevronRight />} onClick={goNext} aria-label="Bước tiếp theo">
+								<Text as="span" display={{ base: 'none', sm: 'inline' }}>
+									Tiếp
+								</Text>
+							</Button>
+						) : (
+							<Button
+								size="sm"
+								colorScheme="blue"
+								isLoading={saving}
+								isDisabled={!loaded}
+								onClick={() => save(true)}
+								leftIcon={<FiCheck />}
+								aria-label="Hoàn tất"
+							>
+								<Text as="span" display={{ base: 'none', sm: 'inline' }}>
+									Hoàn tất
+								</Text>
+							</Button>
+						)}
+						<Button display={{ base: 'none', md: 'inline-flex' }} size="sm" variant="outline" onClick={() => navigate('/app/promotions')}>
+							Huỷ
+						</Button>
+					</HStack>
 				</Flex>
 
 				<Stepper step={step} onGo={setStep} />
 
-				<Grid templateColumns={{ base: '1fr', lg: step >= 2 ? 'minmax(0, 1fr) 300px' : '1fr' }}>
-					{/* Cột form — giới hạn chiều rộng để form không kéo dài full-width */}
+				<Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 340px', xl: 'minmax(0, 1fr) 400px' }}>
+					{/* Cột form — giãn hết bề ngang còn lại để không thừa khoảng trống trên desktop */}
 					<Box
 						p={{ base: 4, md: 6 }}
 						display="flex"
 						flexDirection="column"
 						gap={4}
-						maxW={{ base: 'none', lg: '760px' }}
 					>
 						{step === 1 && (
-							<VStack spacing={4} align="stretch" maxW="560px">
+							<VStack spacing={4} align="stretch">
+								<SectionBanner icon={FiGift} title="Thông tin chương trình" />
 								<FormControl isRequired>
 									<FormLabel fontSize="sm">Tên chương trình</FormLabel>
 									<Input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="vd: Giặt 10 lần tặng 1 lần" />
@@ -753,7 +838,7 @@ const PromotionForm: React.FC = () => {
 						)}
 
 						{step === 4 && (
-							<VStack spacing={5} align="stretch" maxW="560px">
+							<VStack spacing={5} align="stretch">
 								<Box>
 									<Text fontSize="sm" fontWeight={600} mb={3}>
 										Giới hạn áp dụng
@@ -856,7 +941,7 @@ const PromotionForm: React.FC = () => {
 										<Box p={3} fontSize="sm" display="flex" flexDirection="column" gap={1}>
 											<Flex align="center" justify="space-between">
 												<Text fontSize="xs" fontWeight={600} color="gray.500" letterSpacing="0.05em">
-													DIEU KIEN
+													ĐIỀU KIỆN
 												</Text>
 												<Link fontSize="xs" color="blue.600" onClick={() => setStep(2)}>
 													Sửa
@@ -867,7 +952,7 @@ const PromotionForm: React.FC = () => {
 										<Box p={3} fontSize="sm" display="flex" flexDirection="column" gap={1} borderLeftWidth={{ base: 0, md: '1px' }} borderLeftColor="gray.200" borderTopWidth={{ base: '1px', md: 0 }} borderTopColor="gray.200">
 											<Flex align="center" justify="space-between">
 												<Text fontSize="xs" fontWeight={600} color="gray.500" letterSpacing="0.05em">
-													PHAN THUONG
+													PHẦN THƯỞNG
 												</Text>
 												<Link fontSize="xs" color="blue.600" onClick={() => setStep(3)}>
 													Sửa
@@ -878,7 +963,7 @@ const PromotionForm: React.FC = () => {
 										<Box p={3} fontSize="sm" display="flex" flexDirection="column" gap={1} borderLeftWidth={{ base: 0, md: '1px' }} borderLeftColor="gray.200" borderTopWidth={{ base: '1px', md: 0 }} borderTopColor="gray.200">
 											<Flex align="center" justify="space-between">
 												<Text fontSize="xs" fontWeight={600} color="gray.500" letterSpacing="0.05em">
-													QUY TC
+													QUY TẮC
 												</Text>
 												<Link fontSize="xs" color="blue.600" onClick={() => setStep(4)}>
 													Sửa
@@ -908,19 +993,26 @@ const PromotionForm: React.FC = () => {
 						)}
 					</Box>
 
-					{/* Cột preview — hiện từ bước 2, thu gọn được */}
-					{step >= 2 && <PreviewPanel condText={condText} rewardText={rewardText} />}
+					{/* Cột preview — luôn hiển thị; mobile thu gọn được */}
+					<PreviewPanel
+						name={form.name}
+						description={form.description}
+						startDate={form.startDate}
+						endDate={form.endDate}
+						statusLabel={statusInfo.label}
+						statusColor={statusInfo.color}
+					/>
 				</Grid>
 
-				{/* Footer điều hướng — luôn ở đáy khung wizard, không che nội dung */}
+				{/* Dòng trạng thái bước ở đáy khung */}
 				<Flex
 					align="center"
-					justify="space-between"
 					px={{ base: 4, md: 6 }}
-					py={3}
+					py={2.5}
 					borderTop="1px solid"
 					borderColor="gray.200"
 					bg="gray.50"
+					borderBottomRadius="lg"
 				>
 					<Text fontSize="sm" color="gray.500" display={{ base: 'none', md: 'block' }}>
 						Bước {step}/5 — {STEPS[step - 1]}
@@ -928,21 +1020,6 @@ const PromotionForm: React.FC = () => {
 					<Text fontSize="sm" color="gray.500" display={{ base: 'block', md: 'none' }}>
 						Bước {step}/5
 					</Text>
-					<HStack spacing={2}>
-						<Button size="sm" variant="outline" leftIcon={<FiChevronLeft />} isDisabled={step === 1} onClick={() => setStep(step - 1)}>
-							Trước
-						</Button>
-						{step < 5 ? (
-							<Button size="sm" colorScheme="blue" rightIcon={<FiChevronRight />} onClick={goNext}>
-								Tiếp
-							</Button>
-						) : (
-							<Button size="sm" colorScheme="blue" isLoading={saving} isDisabled={!loaded} onClick={() => save(true)}>
-								<FiCheck />
-								Hoàn tất
-							</Button>
-						)}
-					</HStack>
 				</Flex>
 			</Box>
 		</Box>

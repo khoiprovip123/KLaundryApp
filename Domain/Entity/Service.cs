@@ -20,6 +20,9 @@ namespace Domain.Entity
         public string Description{ get; set; }
         public string DefaultCode { get; set; }
 
+        /// <summary>Ảnh preset của app (tên file trong assets/image-service). Null = dùng icon mặc định.</summary>
+        public string? ImageName { get; set; }
+
         /// <summary>Loại dịch vụ (người dùng tự CRUD trong cửa hàng). Null = chưa phân loại.</summary>
         public Guid? CategoryId { get; set; }
         public ServiceCategory? Category { get; set; }
@@ -35,7 +38,8 @@ namespace Domain.Entity
             decimal? minimumWeight,
             decimal? minimumPrice,
             string? description,
-            Guid? categoryId = null)
+            Guid? categoryId = null,
+            string? imageName = null)
         {
             Name = name;
             UnitPrice = unitPrice;
@@ -45,6 +49,7 @@ namespace Domain.Entity
             MinimumPrice = minimumPrice;
             Description = description ?? string.Empty;
             CategoryId = categoryId;
+            ImageName = imageName;
         }
 
         public void SetActive(bool active) => Active = active;

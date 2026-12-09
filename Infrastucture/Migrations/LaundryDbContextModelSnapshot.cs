@@ -1764,6 +1764,9 @@ namespace Infrastucture.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ImageName")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsWeightBased")
                         .HasColumnType("boolean");
 

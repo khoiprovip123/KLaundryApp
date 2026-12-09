@@ -24,11 +24,10 @@ import {
 	Heading,
 } from '@chakra-ui/react';
 import { FiDollarSign, FiInfo, FiSave, FiSettings } from 'react-icons/fi';
-// @ts-ignore
-import { FaTshirt } from 'react-icons/fa';
 import { useToast } from '../hooks/useToast';
 import { createService } from '../api/services';
 import ServiceCategorySelect from './ServiceCategorySelect';
+import ServiceImagePicker from './ServiceImagePicker';
 import type { CreateServiceRequest } from '../api/services';
 import { formatPriceInput, parsePriceInput } from '../utils/currencyFormat';
 
@@ -78,6 +77,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 		minimumPrice: null,
 		description: '',
 		categoryId: null,
+		imageName: null,
 		active: true,
 	});
 	const [unitPriceDisplay, setUnitPriceDisplay] = useState<string>('');
@@ -116,6 +116,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 				minimumPrice: form.isWeightBased ? form.minimumPrice : null,
 				description: form.description,
 				categoryId: form.categoryId,
+				imageName: form.imageName,
 				active: form.active,
 			};
 			await createService(payload);
@@ -131,6 +132,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 				minimumPrice: null,
 				description: '',
 				categoryId: null,
+				imageName: null,
 				active: true,
 			});
 			setUnitPriceDisplay('');
@@ -150,9 +152,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 				<Box as="form" onSubmit={handleSubmit}>
 					{/* Header: icon + tiêu đề + subtitle */}
 					<Flex align="center" gap={3} px={6} pt={6} pb={2}>
-						<Flex w={12} h={12} borderRadius="xl" bg="blue.50" align="center" justify="center" flexShrink={0}>
-							<Icon as={FaTshirt} color="blue.500" boxSize={6} />
-						</Flex>
+						<ServiceImagePicker value={form.imageName ?? null} onChange={(v) => update('imageName', v)} />
 						<Box flex="1" minW={0}>
 							<Heading size="md" color="gray.900" letterSpacing="-0.01em">
 								Thêm dịch vụ mới

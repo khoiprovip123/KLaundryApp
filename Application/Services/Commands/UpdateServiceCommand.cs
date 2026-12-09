@@ -15,6 +15,7 @@ namespace Application.Services.Commands
 		public decimal? MinimumPrice { get; set; }
 		public string? Description { get; set; }
 		public Guid? CategoryId { get; set; }
+		public string? ImageName { get; set; }
 		public bool Active { get; set; } = true;
 	}
 
@@ -40,7 +41,8 @@ namespace Application.Services.Commands
 				request.MinimumWeight,
 				request.MinimumPrice,
 				request.Description,
-				request.CategoryId);
+				request.CategoryId,
+				request.ImageName);
 
 			service.SetActive(request.Active);
 

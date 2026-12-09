@@ -42,6 +42,7 @@ namespace Application.Services.Queries
 		public decimal? MinimumPrice { get; set; }
 		public string Description { get; set; }
 		public string DefaultCode { get; set; }
+		public string? ImageName { get; set; }
 		public Guid? CategoryId { get; set; }
 		public string? CategoryName { get; set; }
 		public bool Active { get; set; }

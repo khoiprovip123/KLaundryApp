@@ -10,6 +10,7 @@ export type ServiceDto = {
 	minimumPrice?: number | null;
 	description: string;
 	defaultCode: string;
+	imageName?: string | null;
 	categoryId?: string | null;
 	categoryName?: string | null;
 	active: boolean;
@@ -41,6 +42,7 @@ export type CreateServiceRequest = {
 	minimumPrice?: number | null;
 	description: string;
 	defaultCode?: string; // Optional, sẽ tự sinh ở backend
+	imageName?: string | null;
 	categoryId?: string | null;
 	active: boolean;
 };
@@ -59,6 +61,7 @@ export type UpdateServiceRequest = {
 	minimumPrice?: number | null;
 	description: string;
 	defaultCode?: string; // Optional, không được sửa
+	imageName?: string | null;
 	categoryId?: string | null;
 	active: boolean;
 };

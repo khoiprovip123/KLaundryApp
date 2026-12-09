@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>seed</title>
+<script>
+	(async () => {
+		const res = await fetch('/api/app/auth/login', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ email: 'owner@klaundry.local', password: 'Owner@12345' }),
+		});
+		const d = await res.json();
+		const u = d.user;
+		localStorage.setItem(
+			'auth-storage',
+			JSON.stringify({
+				version: 0,
+				state: {
+					token: d.token,
+					refreshToken: d.refreshToken,
+					tokenType: d.tokenType,
+					user: {
+						userId: u.userId,
+						userName: u.userName,
+						email: u.email,
+						companyId: u.companyId,
+						companyName: u.companyName,
+						isSuperAdmin: u.isSuperAdmin ?? false,
+					},
+					role: u.role,
+					permissions: u.permissions || [],
+				},
+			})
+		);
+		location.replace(new URLSearchParams(location.search).get('to') || '/app/promotions/new');
+	})();
+</script>

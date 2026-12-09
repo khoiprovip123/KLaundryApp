@@ -18,6 +18,7 @@ namespace Application.Services.Commands
 		public decimal? MinimumPrice { get; set; }
 		public string? Description { get; set; }
 		public Guid? CategoryId { get; set; }
+		public string? ImageName { get; set; }
 		public bool Active { get; set; } = true;
 	}
 
@@ -47,6 +48,7 @@ namespace Application.Services.Commands
 				MinimumPrice = request.MinimumPrice,
 				Description = request.Description ?? string.Empty,
 				CategoryId = request.CategoryId,
+				ImageName = request.ImageName,
 				DefaultCode = serviceCode,
 				Active = request.Active
 				// CompanyId do write guard (TenantIsolationInterceptor) tự gán từ ITenantContext.

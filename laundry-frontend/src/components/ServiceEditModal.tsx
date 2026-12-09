@@ -24,11 +24,10 @@ import {
 	Divider,
 } from '@chakra-ui/react';
 import { FiDollarSign, FiInfo, FiSave, FiSettings } from 'react-icons/fi';
-// @ts-ignore
-import { FaTshirt } from 'react-icons/fa';
 import { useToast } from '../hooks/useToast';
 import { getServiceById, updateService } from '../api/services';
 import ServiceCategorySelect from './ServiceCategorySelect';
+import ServiceImagePicker from './ServiceImagePicker';
 import type { UpdateServiceRequest } from '../api/services';
 import { formatPriceInput, parsePriceInput } from '../utils/currencyFormat';
 
@@ -81,6 +80,7 @@ const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSucce
 		description: '',
 		defaultCode: '',
 		categoryId: null,
+		imageName: null,
 		active: true,
 	});
 	const [unitPriceDisplay, setUnitPriceDisplay] = useState<string>('');
@@ -104,6 +104,7 @@ const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSucce
 						description: data.description,
 						defaultCode: data.defaultCode,
 						categoryId: data.categoryId ?? null,
+						imageName: data.imageName ?? null,
 						active: data.active,
 					});
 					setUnitPriceDisplay(formatPriceInput(data.unitPrice));
@@ -151,6 +152,7 @@ const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSucce
 				description: form.description,
 				defaultCode: form.defaultCode,
 				categoryId: form.categoryId,
+				imageName: form.imageName,
 				active: form.active,
 			};
 			await updateService(serviceId, payload);
@@ -171,9 +173,7 @@ const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSucce
 				<Box as="form" onSubmit={handleSubmit}>
 					{/* Header: icon + tiêu đề + subtitle */}
 					<Flex align="center" gap={3} px={6} pt={6} pb={2}>
-						<Flex w={12} h={12} borderRadius="xl" bg="blue.50" align="center" justify="center" flexShrink={0}>
-							<Icon as={FaTshirt} color="blue.500" boxSize={6} />
-						</Flex>
+						<ServiceImagePicker value={form.imageName ?? null} onChange={(v) => update('imageName', v)} />
 						<Box flex="1" minW={0}>
 							<Heading size="md" color="gray.900" letterSpacing="-0.01em">
 								Sửa dịch vụ
