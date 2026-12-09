@@ -55,9 +55,18 @@ neon_conn() {
         | jq -r --arg n "$NEON_PROJECT" '[.projects[]? | select(.name==$n) | .id][0] // empty')
   if [ -z "$pid" ]; then
     echo "→ Tạo Neon project '$NEON_PROJECT' ($NEON_REGION)..." >&2
-    resp=$(curl -sS --max-time 120 -X POST "https://console.neon.tech/api/v2/projects" \
-      -H "Authorization: Bearer $NEON_API_KEY" -H "Content-Type: application/json" \
-      -d "$(jq -n --arg n "$NEON_PROJECT" --arg r "$NEON_REGION" '{project:{name:$n,region_id:$r,pg_version:16}}')")
+
+   : "${NEON_ORG_ID:?Thiếu NEON_ORG_ID}"
+
+resp=$(curl -sS --max-time 120 -X POST "https://console.neon.tech/api/v2/projects" \
+  -H "Authorization: Bearer $NEON_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "$(jq -n \
+    --arg n "$NEON_PROJECT" \
+    --arg r "$NEON_REGION" \
+    --arg org "$NEON_ORG_ID" \
+    '{project:{name:$n,region_id:$r,pg_version:16,org_id:$org}}')")
+
     local u
     u=$(jq -r '.connection_uris[0].connection_uri // empty' <<<"$resp")
     [ -n "$u" ] || { echo "Tạo Neon thất bại: $resp" >&2; exit 1; }
@@ -125,7 +134,8 @@ if [ -z "$SERVICE_ID" ]; then
         {key:"Jwt__Admin__Key", value:$jwta},
         {key:"Jwt__App__Key", value:$jwtp},
         {key:"Seed__SuperAdmin__Email", value:$mail},
-        {key:"Seed__SuperAdmin__Password", value:$pass}
+        {key:"Seed__SuperAdmin__Password", value:$pass},
+        {key:"Seed__SampleData", value:"true"}
       ]
     }')
   RESP=$(curl -sS --max-time 60 -w $'\n%{http_code}' -X POST "https://api.render.com/v1/services" \
@@ -141,6 +151,9 @@ if [ -z "$SERVICE_ID" ]; then
   DEPLOY_ID=$(jq -r '.deployId // empty' <<<"$JSON")
 else
   echo "→ Service đã có ($SERVICE_ID) — trigger deploy mới..."
+  # Đảm bảo service cũ cũng có Seed__SampleData (chỉ thêm mới, đã có thì bỏ qua lỗi)
+  rapi -X PATCH "https://api.render.com/v1/services/$SERVICE_ID/env-vars" \
+    -d '[{"key":"Seed__SampleData","value":"true"}]' >/dev/null || true
   JSON=$(rapi -X POST "https://api.render.com/v1/services/$SERVICE_ID/deploys" -d '{"clearCache":"do_not_clear"}')
   DEPLOY_ID=$(jq -r '.id // empty' <<<"$JSON")
 fi

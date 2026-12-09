@@ -247,7 +247,8 @@ try
     // Migration + seed role + bootstrap SuperAdmin — logic đặt ở Infrastructure (StartupInitializer).
     using (var scope = app.Services.CreateScope())
     {
-        await StartupInitializer.InitializeDatabaseAsync(scope.ServiceProvider, configuration, environment.IsDevelopment());
+        await StartupInitializer.InitializeDatabaseAsync(scope.ServiceProvider, configuration,
+            environment.IsDevelopment() || configuration.GetValue<bool>("Seed:SampleData"));
     }
 
     // Pipeline
