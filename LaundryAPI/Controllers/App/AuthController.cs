@@ -1,4 +1,5 @@
 using Application.Auth.Commands;
+using Application.Auth.Queries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,6 +22,19 @@ public class AuthController : BaseApiController
             return BadRequest(new { message = result.ErrorMessage });
 
         return Ok(result.Response);
+    }
+
+    /// <summary>
+    /// Thông tin phiên đăng nhập (user + quyền) — FE gọi lúc F5/reload để menu
+    /// phản ánh quyền mới mà không cần đăng nhập lại.
+    /// </summary>
+    [HttpGet("session-info")]
+    [Authorize(AuthenticationSchemes = "AppScheme")]
+    [DisableRateLimiting]
+    public async Task<IActionResult> SessionInfo()
+    {
+        var session = await Mediator.Send(new GetSessionInfoQuery());
+        return Ok(session);
     }
 
     [HttpPost("refresh")]

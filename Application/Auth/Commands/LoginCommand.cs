@@ -16,8 +16,8 @@ namespace Application.Auth.Commands;
 
 public class LoginCommand : IRequest<AppAuthResult>
 {
+    /// <summary>Email hoặc số điện thoại của người dùng cửa hàng.</summary>
     [Required]
-    [EmailAddress]
     public string Email { get; set; } = string.Empty;
 
     [Required]
@@ -57,7 +57,13 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AppAuthResult>
 
     public async Task<AppAuthResult> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userManager.FindByEmailAsync(request.Email);
+        var identifier = request.Email.Trim();
+        // Đăng nhập bằng email hoặc số điện thoại (thử email trước, fallback phone).
+        // ponytail: exact match trên PhoneNumber — nếu sau này cần chuẩn hoá SĐT (lược khoảng cách/dấu) thì thêm ở đây.
+        var user = await _userManager.FindByEmailAsync(identifier);
+        if (user == null && !identifier.Contains('@'))
+            // ponytail: sync query vì Application không tham chiếu EF; nếu cần async thì đưa lookup qua I*Service ở Domain.Service.
+            user = _userManager.Users.FirstOrDefault(u => u.PhoneNumber == identifier);
         if (user == null)
             return Fail("Invalid credentials");
 
@@ -189,8 +195,9 @@ internal static class AppLoginSupport
         };
     }
 
-    // Khớp semantics của PermissionGroupService.HasAccess: UserRoot/SuperAdmin có toàn quyền
-    private static async Task<List<string>> ResolvePermissionsAsync(
+    // Khớp semantics của PermissionGroupService.HasAccess: UserRoot/SuperAdmin có toàn quyền.
+    // internal để GetMyPermissionsQuery (sync menu theo quyền mới) dùng chung.
+    internal static async Task<List<string>> ResolvePermissionsAsync(
         IPermissionGroupService permissionGroupService, ApplicationUser user)
     {
         if (user.IsSuperAdmin || user.IsUserRoot)

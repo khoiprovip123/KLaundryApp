@@ -55,6 +55,8 @@ namespace Infrastucture.Queries
                     MinimumPrice = s.MinimumPrice,
                     Description = s.Description,
                     DefaultCode = s.DefaultCode,
+                    CategoryId = s.CategoryId,
+                    CategoryName = s.Category != null ? s.Category.Name : null,
                     Active = s.Active,
                 })
                 .ToListAsync(cancellationToken);
@@ -84,6 +86,8 @@ namespace Infrastucture.Queries
                     MinimumPrice = s.MinimumPrice,
                     Description = s.Description,
                     DefaultCode = s.DefaultCode,
+                    CategoryId = s.CategoryId,
+                    CategoryName = s.Category != null ? s.Category.Name : null,
                     Active = s.Active,
                 })
                 .FirstOrDefaultAsync(cancellationToken);

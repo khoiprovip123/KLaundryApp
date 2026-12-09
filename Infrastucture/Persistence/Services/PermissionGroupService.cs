@@ -141,9 +141,13 @@ namespace Infrastucture.Persistence.Services
             // Query từ PermissionGroup thông qua EmployeePermissionGroup để lấy tất cả permissions.
             // Bỏ tenant filter vì được gọi lúc login (chưa có claim) — phạm vi đã bị giới hạn
             // bởi EmployeeId == userId (user chỉ thuộc company của mình).
+            // AsNoTracking bắt buộc: hàm chỉ đọc và chạy lúc login (chưa có tenant context) —
+            // nếu track entity company-owned thì SaveChanges kế tiếp (vd. cấp refresh token)
+            // bị TenantIsolationInterceptor từ chối vì thiếu tenant context.
             var permissionGroups = await _permissionGroupRepository
                 .SearchQuery(pg => pg.Active && pg.EmployeePermissionGroups.Any(epg => epg.EmployeeId == userId))
                 .IgnoreQueryFilters()
+                .AsNoTracking()
                 .ToListAsync();
 
             if (permissionGroups == null || !permissionGroups.Any())

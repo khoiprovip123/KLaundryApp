@@ -20,6 +20,10 @@ namespace Infrastucture.EntityConfigurations
 
             builder.HasIndex(x => new { x.CompanyId, x.Active });
 
+            builder.HasOne(x => x.Category)
+                   .WithMany()
+                   .HasForeignKey(x => x.CategoryId);
+
             builder.ConfigureBaseEntity();
         }
     }

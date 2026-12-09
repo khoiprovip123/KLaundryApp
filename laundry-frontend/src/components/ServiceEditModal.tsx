@@ -3,23 +3,32 @@ import {
 	Modal,
 	ModalOverlay,
 	ModalContent,
-	ModalHeader,
 	ModalFooter,
 	ModalBody,
 	ModalCloseButton,
 	Button,
+	Flex,
 	FormControl,
 	FormLabel,
+	Heading,
+	Icon,
 	Input,
+	InputGroup,
+	InputLeftElement,
+	InputRightElement,
 	Stack,
 	Switch,
+	Text,
 	Textarea,
 	Box,
 	Divider,
-	Heading,
 } from '@chakra-ui/react';
+import { FiDollarSign, FiInfo, FiSave, FiSettings } from 'react-icons/fi';
+// @ts-ignore
+import { FaTshirt } from 'react-icons/fa';
 import { useToast } from '../hooks/useToast';
 import { getServiceById, updateService } from '../api/services';
+import ServiceCategorySelect from './ServiceCategorySelect';
 import type { UpdateServiceRequest } from '../api/services';
 import { formatPriceInput, parsePriceInput } from '../utils/currencyFormat';
 
@@ -29,6 +38,36 @@ type Props = {
 	serviceId: string;
 	onSuccess?: () => void;
 };
+
+/** Banner tiêu đề section (nền xanh nhạt + icon). */
+const SectionBanner: React.FC<{ icon: any; title: string }> = ({ icon, title }) => (
+	<Flex bg="blue.50" borderRadius="md" px={4} py={2.5} align="center" gap={2}>
+		<Icon as={icon} color="blue.600" boxSize={4} />
+		<Text fontWeight={700} fontSize="sm" color="blue.900">
+			{title}
+		</Text>
+	</Flex>
+);
+
+/** Hàng toggle: switch + label đậm + mô tả nhỏ bên dưới. */
+const ToggleRow: React.FC<{
+	isChecked: boolean;
+	onChange: (checked: boolean) => void;
+	label: string;
+	description: string;
+}> = ({ isChecked, onChange, label, description }) => (
+	<Flex align="flex-start" gap={3}>
+		<Switch isChecked={isChecked} onChange={(e) => onChange(e.target.checked)} mt={1} />
+		<Box>
+			<Text fontSize="sm" fontWeight={600} color="gray.800">
+				{label}
+			</Text>
+			<Text fontSize="xs" color="gray.500" mt={0.5}>
+				{description}
+			</Text>
+		</Box>
+	</Flex>
+);
 
 const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSuccess }) => {
 	const [form, setForm] = useState<UpdateServiceRequest>({
@@ -41,6 +80,7 @@ const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSucce
 		minimumPrice: null,
 		description: '',
 		defaultCode: '',
+		categoryId: null,
 		active: true,
 	});
 	const [unitPriceDisplay, setUnitPriceDisplay] = useState<string>('');
@@ -63,6 +103,7 @@ const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSucce
 						minimumPrice: data.minimumPrice ?? null,
 						description: data.description,
 						defaultCode: data.defaultCode,
+						categoryId: data.categoryId ?? null,
 						active: data.active,
 					});
 					setUnitPriceDisplay(formatPriceInput(data.unitPrice));
@@ -109,6 +150,7 @@ const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSucce
 				minimumPrice: form.isWeightBased ? form.minimumPrice : null,
 				description: form.description,
 				defaultCode: form.defaultCode,
+				categoryId: form.categoryId,
 				active: form.active,
 			};
 			await updateService(serviceId, payload);
@@ -127,106 +169,136 @@ const ServiceEditModal: React.FC<Props> = ({ isOpen, onClose, serviceId, onSucce
 			<ModalOverlay />
 			<ModalContent>
 				<Box as="form" onSubmit={handleSubmit}>
-					<ModalHeader>Sửa dịch vụ</ModalHeader>
-					<ModalCloseButton />
-					<ModalBody>
+					{/* Header: icon + tiêu đề + subtitle */}
+					<Flex align="center" gap={3} px={6} pt={6} pb={2}>
+						<Flex w={12} h={12} borderRadius="xl" bg="blue.50" align="center" justify="center" flexShrink={0}>
+							<Icon as={FaTshirt} color="blue.500" boxSize={6} />
+						</Flex>
+						<Box flex="1" minW={0}>
+							<Heading size="md" color="gray.900" letterSpacing="-0.01em">
+								Sửa dịch vụ
+							</Heading>
+							<Text fontSize="sm" color="gray.500" mt={0.5}>
+								Cập nhật thông tin dịch vụ trong hệ thống
+							</Text>
+						</Box>
+					</Flex>
+					<ModalCloseButton top={5} right={5} />
+
+					<ModalBody px={6} pt={4}>
 						<Stack spacing={4}>
+							{/* ── Thông tin dịch vụ ── */}
+							<SectionBanner icon={FiInfo} title="Thông tin dịch vụ" />
+
 							<FormControl isRequired>
 								<FormLabel>Tên dịch vụ</FormLabel>
-								<Input value={form.name} onChange={(e) => update('name', e.target.value)} />
+								<Input value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="Ví dụ: Giặt áo sơ mi" />
 							</FormControl>
 							<FormControl>
 								<FormLabel>Mã dịch vụ</FormLabel>
 								<Input value={form.defaultCode} isReadOnly bg="gray.50" cursor="not-allowed" />
 							</FormControl>
+							<ServiceCategorySelect value={form.categoryId ?? null} onChange={(v) => update('categoryId', v)} />
 							<FormControl>
 								<FormLabel>Mô tả</FormLabel>
-								<Textarea value={form.description} onChange={(e) => update('description', e.target.value)} rows={4} />
+								<Textarea
+									value={form.description}
+									onChange={(e) => update('description', e.target.value)}
+									placeholder="Nhập mô tả dịch vụ (nếu có)..."
+									rows={4}
+								/>
 							</FormControl>
 
 							<Divider />
 
-							<Box>
-								<Heading size="sm" mb={4} color="gray.700">
-									🔧 Cấu hình nâng cao cho dịch vụ
-								</Heading>
-								<Stack spacing={4}>
-									<FormControl isRequired>
-										<FormLabel>Giá theo đơn vị (VND)</FormLabel>
+							{/* ── Cấu hình giá ── */}
+							<SectionBanner icon={FiSettings} title="Cấu hình giá" />
+
+							<FormControl isRequired>
+								<FormLabel>Giá theo đơn vị (VND)</FormLabel>
+								<InputGroup>
+									<InputLeftElement pointerEvents="none" h="full">
+										<Icon as={FiDollarSign} color="gray.400" />
+									</InputLeftElement>
+									<Input
+										value={unitPriceDisplay}
+										onChange={(e) => handleUnitPriceChange(e.target.value)}
+										placeholder="1.000.000"
+										type="text"
+										inputMode="numeric"
+										pl={9}
+									/>
+									<InputRightElement h="full" width="14" pointerEvents="none">
+										<Text fontSize="sm" fontWeight={600} color="gray.500">
+											VND
+										</Text>
+									</InputRightElement>
+								</InputGroup>
+							</FormControl>
+
+							<ToggleRow
+								isChecked={form.isWeightBased}
+								onChange={(checked) => {
+									update('isWeightBased', checked);
+									if (checked) {
+										update('unitOfMeasure', 'kg');
+									} else {
+										update('unitOfMeasure', 'chiếc');
+										update('minimumWeight', null);
+										update('minimumPrice', null);
+										setMinimumPriceDisplay('');
+									}
+								}}
+								label="Tính trên kg"
+								description="Áp dụng giá theo trọng lượng (kg) thay vì theo lần dịch vụ"
+							/>
+
+							{form.isWeightBased && (
+								<Stack spacing={4} pl={8}>
+									<FormControl>
+										<FormLabel>Số kg tối thiểu</FormLabel>
 										<Input
-											value={unitPriceDisplay}
-											onChange={(e) => handleUnitPriceChange(e.target.value)}
-											placeholder="VD: 1.000.000"
+											type="number"
+											value={form.minimumWeight ?? ''}
+											onChange={(e) => update('minimumWeight', e.target.value ? parseFloat(e.target.value) : null)}
+											placeholder="VD: 2.5"
+											step="0.1"
+											min="0"
+										/>
+									</FormControl>
+									<FormControl>
+										<FormLabel>Số tiền tối thiểu (VNĐ)</FormLabel>
+										<Input
+											value={minimumPriceDisplay}
+											onChange={(e) => handleMinimumPriceChange(e.target.value)}
+											placeholder="VD: 50.000"
 											type="text"
 											inputMode="numeric"
 										/>
+										<Box mt={1} fontSize="xs" color="gray.500">
+											Tự động điền trên FE, có thể tùy chỉnh khi tạo đơn hàng
+										</Box>
 									</FormControl>
-									<FormControl display="flex" alignItems="center">
-										<FormLabel mb="0">Tính trên kg</FormLabel>
-										<Switch 
-											isChecked={form.isWeightBased}
-											onChange={(e) => {
-												const checked = e.target.checked;
-												update('isWeightBased', checked);
-												if (checked) {
-													update('unitOfMeasure', 'kg');
-												} else {
-													update('unitOfMeasure', 'chiếc');
-													update('minimumWeight', null);
-													update('minimumPrice', null);
-													setMinimumPriceDisplay('');
-												}
-											}}
-										/>
-									</FormControl>
-									{form.isWeightBased && (
-										<>
-											<FormControl>
-												<FormLabel>Số kg tối thiểu</FormLabel>
-												<Input
-													type="number"
-													value={form.minimumWeight ?? ''}
-													onChange={(e) => update('minimumWeight', e.target.value ? parseFloat(e.target.value) : null)}
-													placeholder="VD: 2.5"
-													step="0.1"
-													min="0"
-												/>
-											</FormControl>
-											<FormControl>
-												<FormLabel>Số tiền tối thiểu (VNĐ)</FormLabel>
-												<Input
-													value={minimumPriceDisplay}
-													onChange={(e) => handleMinimumPriceChange(e.target.value)}
-													placeholder="VD: 50.000"
-													type="text"
-													inputMode="numeric"
-												/>
-												<Box mt={1} fontSize="xs" color="gray.500">
-													Tự động điền trên FE, có thể tùy chỉnh khi tạo đơn hàng
-												</Box>
-											</FormControl>
-										</>
-									)}
 								</Stack>
-							</Box>
+							)}
 
-							<FormControl display="flex" alignItems="center">
-								<FormLabel mb="0">Hoạt động</FormLabel>
-								<Switch isChecked={form.active} onChange={(e) => update('active', e.target.checked)} />
-							</FormControl>
+							<ToggleRow
+								isChecked={form.active}
+								onChange={(checked) => update('active', checked)}
+								label="Hoạt động"
+								description="Dịch vụ này sẽ được hiển thị và sử dụng trong hệ thống"
+							/>
 						</Stack>
 					</ModalBody>
-					<ModalFooter>
-						<Button 
-							mr={3} 
-							onClick={onClose}
-							_focus={{ boxShadow: 'none', outline: 'none' }}
-						>
+
+					<ModalFooter px={6} py={4} justifyContent="flex-end" gap={3}>
+						<Button variant="outline" onClick={onClose} _focus={{ boxShadow: 'none', outline: 'none' }}>
 							Hủy
 						</Button>
-						<Button 
-							type="submit" 
-							colorScheme="blue" 
+						<Button
+							type="submit"
+							colorScheme="blue"
+							leftIcon={<FiSave />}
 							isLoading={loading}
 							_focus={{ boxShadow: 'none', outline: 'none' }}
 						>

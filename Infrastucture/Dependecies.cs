@@ -65,6 +65,8 @@ namespace Infrastucture
             services.AddScoped<IPaymentReadService, PaymentReadService>();
             services.AddScoped<IPartnerReadService, PartnerReadService>();
             services.AddScoped<IServiceReadService, ServiceReadService>();
+            services.AddScoped<Application.ServiceCategories.Abstractions.IServiceCategoryReadService, Queries.ServiceCategoryReadService>();
+            services.AddScoped<Domain.Service.IServiceCategoryService, Persistence.Services.ServiceCategoryService>();
             services.AddScoped<IEmployeeReadService, EmployeeReadService>();
             services.AddScoped<IPermissionGroupReadService, PermissionGroupReadService>();
             services.AddScoped<ICompanyReadService, CompanyReadService>();

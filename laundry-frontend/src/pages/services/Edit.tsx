@@ -3,6 +3,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import { Box, Button, FormControl, FormLabel, Heading, HStack, Input, Stack, Switch, Textarea, Divider } from '@chakra-ui/react';
 import { useToast } from '../../hooks/useToast';
 import { getServiceById, updateService } from '../../api/services';
+import ServiceCategorySelect from '../../components/ServiceCategorySelect';
 import type { UpdateServiceRequest } from '../../api/services';
 import { useNavigate, useParams } from 'react-router-dom';
 import Breadcrumb from '../../components/Breadcrumb';
@@ -21,6 +22,7 @@ const ServiceEdit: React.FC = () => {
 		minimumPrice: null,
 		description: '',
 		defaultCode: '',
+		categoryId: null,
 		active: true,
 	});
 	const [unitPriceDisplay, setUnitPriceDisplay] = useState<string>('');
@@ -43,6 +45,7 @@ const ServiceEdit: React.FC = () => {
 					minimumPrice: data.minimumPrice ?? null,
 					description: data.description,
 					defaultCode: data.defaultCode,
+					categoryId: data.categoryId ?? null,
 					active: data.active,
 				});
 				// Format giá trị ban đầu để hiển thị
@@ -95,6 +98,7 @@ const ServiceEdit: React.FC = () => {
 				minimumPrice: form.isWeightBased ? form.minimumPrice : null,
 				description: form.description,
 				defaultCode: form.defaultCode,
+				categoryId: form.categoryId,
 				active: form.active,
 			};
 			await updateService(id, payload);
@@ -126,6 +130,7 @@ const ServiceEdit: React.FC = () => {
 								<FormLabel>Mã dịch vụ</FormLabel>
 								<Input value={form.defaultCode} onChange={(e) => update('defaultCode', e.target.value)} />
 							</FormControl>
+							<ServiceCategorySelect value={form.categoryId ?? null} onChange={(v) => update('categoryId', v)} />
 							<FormControl>
 								<FormLabel>Mô tả</FormLabel>
 								<Textarea value={form.description} onChange={(e) => update('description', e.target.value)} rows={4} />

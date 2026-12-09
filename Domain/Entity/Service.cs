@@ -20,6 +20,10 @@ namespace Domain.Entity
         public string Description{ get; set; }
         public string DefaultCode { get; set; }
 
+        /// <summary>Loại dịch vụ (người dùng tự CRUD trong cửa hàng). Null = chưa phân loại.</summary>
+        public Guid? CategoryId { get; set; }
+        public ServiceCategory? Category { get; set; }
+
         /// <summary>
         /// Cập nhật thông tin dịch vụ (không đổi DefaultCode).
         /// </summary>
@@ -30,7 +34,8 @@ namespace Domain.Entity
             bool isWeightBased,
             decimal? minimumWeight,
             decimal? minimumPrice,
-            string? description)
+            string? description,
+            Guid? categoryId = null)
         {
             Name = name;
             UnitPrice = unitPrice;
@@ -39,6 +44,7 @@ namespace Domain.Entity
             MinimumWeight = minimumWeight;
             MinimumPrice = minimumPrice;
             Description = description ?? string.Empty;
+            CategoryId = categoryId;
         }
 
         public void SetActive(bool active) => Active = active;

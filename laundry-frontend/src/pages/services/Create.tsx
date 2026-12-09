@@ -3,6 +3,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import { Box, Button, FormControl, FormLabel, Heading, HStack, Input, Stack, Switch, Textarea, Divider } from '@chakra-ui/react';
 import { useToast } from '../../hooks/useToast';
 import { createService } from '../../api/services';
+import ServiceCategorySelect from '../../components/ServiceCategorySelect';
 import type { CreateServiceRequest } from '../../api/services';
 import { useNavigate } from 'react-router-dom';
 import Breadcrumb from '../../components/Breadcrumb';
@@ -19,6 +20,7 @@ const ServiceCreate: React.FC = () => {
 		minimumPrice: null,
 		description: '',
 		defaultCode: '',
+		categoryId: null,
 		active: true,
 	});
 	const [unitPriceDisplay, setUnitPriceDisplay] = useState<string>('');
@@ -69,6 +71,7 @@ const ServiceCreate: React.FC = () => {
 				minimumPrice: form.isWeightBased ? form.minimumPrice : null,
 				description: form.description,
 				defaultCode: form.defaultCode,
+				categoryId: form.categoryId,
 				active: form.active,
 			};
 			await createService(payload);
@@ -106,6 +109,7 @@ const ServiceCreate: React.FC = () => {
 								<FormLabel>Mã dịch vụ</FormLabel>
 								<Input value={form.defaultCode} onChange={(e) => update('defaultCode', e.target.value)} />
 							</FormControl>
+							<ServiceCategorySelect value={form.categoryId ?? null} onChange={(v) => update('categoryId', v)} />
 							<FormControl>
 								<FormLabel>Mô tả</FormLabel>
 								<Textarea value={form.description} onChange={(e) => update('description', e.target.value)} rows={4} />

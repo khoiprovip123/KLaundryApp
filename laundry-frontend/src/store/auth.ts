@@ -27,6 +27,7 @@ interface AuthState {
   login: (email: string, password: string, area: 'admin' | 'app') => Promise<void>;
   logout: () => void;
   refreshSession: () => Promise<void>;
+  syncSession: () => Promise<void>;
   isAuthenticated: () => boolean;
   hasPermission: (permission: Permission) => boolean;
   isAdmin: () => boolean;
@@ -100,6 +101,35 @@ export const useAuthStore = create<AuthState>()(
           token: response.data.token,
           refreshToken: response.data.refreshToken ?? refreshToken,
         });
+      },
+
+      // Gọi lúc F5/reload trang: lấy lại user + quyền mới nhất từ backend (session-info),
+      // để menu/permission phản ánh thay đổi nhóm quyền mà không cần đăng nhập lại.
+      syncSession: async () => {
+        const { tokenType, token } = get();
+        if (tokenType !== 'app' || !token) return; // admin = SuperAdmin, quyền luôn full
+        try {
+          // client KHÔNG có interceptor gắn token (tránh circular import với http.ts) → tự gắn header
+          const response = await client.get('/app/auth/session-info', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const u = response.data?.user;
+          if (!u) return;
+          set({
+            user: {
+              userId: u.userId,
+              userName: u.userName,
+              email: u.email,
+              companyId: u.companyId,
+              companyName: u.companyName,
+              isSuperAdmin: u.isSuperAdmin ?? false,
+            },
+            role: u.role,
+            permissions: response.data.permissions || u.permissions || [],
+          });
+        } catch {
+          // Im lặng: giữ session hiện tại (401 do interceptor lo, lỗi tạm thời không phiền user)
+        }
       },
 
       isAuthenticated: () => {

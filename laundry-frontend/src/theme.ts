@@ -86,6 +86,18 @@ const theme = extendTheme({
 					_focusVisible: { borderColor: 'blue.500', boxShadow: focusRing },
 				},
 			},
+			// Longhand sau shorthand `border: 1px solid` của variant outline gốc —
+			// không thì màu viền bị reset về currentColor (viền đen). Select/Textarea kế thừa Input.
+			variants: {
+				outline: {
+					field: {
+						borderTopColor: 'gray.300',
+						borderRightColor: 'gray.300',
+						borderBottomColor: 'gray.300',
+						borderLeftColor: 'gray.300',
+					},
+				},
+			},
 		},
 		Select: {
 			defaultProps: { focusBorderColor: 'blue.500', errorBorderColor: 'red.400' },
@@ -98,6 +110,17 @@ const theme = extendTheme({
 					_focusVisible: { borderColor: 'blue.500', boxShadow: focusRing },
 				},
 			},
+			// Như Input — Select dùng trực tiếp variants của Input gốc (không nhận override Input).
+			variants: {
+				outline: {
+					field: {
+						borderTopColor: 'gray.300',
+						borderRightColor: 'gray.300',
+						borderBottomColor: 'gray.300',
+						borderLeftColor: 'gray.300',
+					},
+				},
+			},
 		},
 		Textarea: {
 			defaultProps: { focusBorderColor: 'blue.500', errorBorderColor: 'red.400' },
@@ -107,6 +130,15 @@ const theme = extendTheme({
 				bg: 'white',
 				_hover: { borderColor: 'gray.400' },
 				_focusVisible: { borderColor: 'blue.500', boxShadow: focusRing },
+			},
+			// Textarea gom variant outline từ Input gốc lúc load module → phải override riêng (không có .field).
+			variants: {
+				outline: {
+					borderTopColor: 'gray.300',
+					borderRightColor: 'gray.300',
+					borderBottomColor: 'gray.300',
+					borderLeftColor: 'gray.300',
+				},
 			},
 		},
 		FormLabel: {
@@ -165,8 +197,10 @@ const theme = extendTheme({
 						letterSpacing: '0.06em',
 						textTransform: 'uppercase',
 						borderColor: 'gray.200',
+						// Longhand sau shorthand `borderBottom` của variant gốc — không thì màu bị reset về currentColor (viền đen)
+						borderBottomColor: 'gray.200',
 					},
-					td: { borderColor: 'gray.100' },
+					td: { borderColor: 'gray.100', borderBottomColor: 'gray.100' },
 				},
 			},
 		},

@@ -107,6 +107,7 @@ namespace Infrastucture.Data
             builder.Entity<OrderItem>().HasQueryFilter(TenantFilter<OrderItem>());
             builder.Entity<Partner>().HasQueryFilter(TenantFilter<Partner>());
             builder.Entity<Service>().HasQueryFilter(TenantFilter<Service>());
+            builder.Entity<ServiceCategory>().HasQueryFilter(TenantFilter<ServiceCategory>());
             builder.Entity<Payment>().HasQueryFilter(TenantFilter<Payment>());
             builder.Entity<PaymentOrder>().HasQueryFilter(TenantFilter<PaymentOrder>());
             builder.Entity<Refund>().HasQueryFilter(TenantFilter<Refund>());

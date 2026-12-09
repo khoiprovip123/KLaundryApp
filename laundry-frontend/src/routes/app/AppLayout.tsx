@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell';
 import { appNavConfig } from './navConfig';
@@ -15,7 +15,7 @@ export const AppLayout = () => {
 	const navigate = useNavigate();
 	const { user, role, permissions, logout } = useAuthStore();
 
-	// Navigation is derived, not stored: permission changes take effect on the next render.
+	// Navigation derived từ store: refreshPermissions cập nhật store → nav tự render lại.
 	const nav = useMemo(
 		() =>
 			appNavConfig
@@ -24,6 +24,12 @@ export const AppLayout = () => {
 				.map(({ label, path, icon, children }) => ({ label, path, icon, children })),
 		[role, permissions]
 	);
+
+	// Sync session lúc load trang (F5/reload): GET session-info → cập nhật user + quyền → menu đổi theo quyền mới.
+	// Không polling: chỉ chạy 1 lần khi AppLayout mount.
+	useEffect(() => {
+		void useAuthStore.getState().syncSession();
+	}, []);
 
 	const handleLogout = () => {
 		logout();

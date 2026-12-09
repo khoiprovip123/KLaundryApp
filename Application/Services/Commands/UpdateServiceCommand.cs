@@ -14,6 +14,7 @@ namespace Application.Services.Commands
 		public decimal? MinimumWeight { get; set; }
 		public decimal? MinimumPrice { get; set; }
 		public string? Description { get; set; }
+		public Guid? CategoryId { get; set; }
 		public bool Active { get; set; } = true;
 	}
 
@@ -38,7 +39,8 @@ namespace Application.Services.Commands
 				request.IsWeightBased,
 				request.MinimumWeight,
 				request.MinimumPrice,
-				request.Description);
+				request.Description,
+				request.CategoryId);
 
 			service.SetActive(request.Active);
 

@@ -72,6 +72,9 @@ public static class SampleDataSeeder
 
         var owner = NewUser(hasher, OwnerEmail, OwnerPassword, companyId, isUserRoot: true);
         var employee = NewUser(hasher, EmployeeEmail, EmployeePassword, companyId);
+        // SĐT để đăng nhập bằng số điện thoại thay vì email
+        owner.PhoneNumber = "0901234567";
+        employee.PhoneNumber = "0903456789";
         var customerUser = NewUser(hasher, CustomerEmail, CustomerPassword, companyId);
         db.Users.AddRange(owner, employee, customerUser);
         db.UserRoles.AddRange(
@@ -140,8 +143,15 @@ public static class SampleDataSeeder
 
     private static async Task<Service[]> SeedServicesAsync(LaundryDbContext db, Guid companyId, CancellationToken ct)
     {
+        // Seed loại dịch vụ mặc định (người dùng CRUD thêm sau).
+        var categories = ServiceDefaults.DefaultCategories.ToDictionary(
+            name => name,
+            name => new ServiceCategory { Name = name, CompanyId = companyId, Active = true });
+        db.Set<ServiceCategory>().AddRange(categories.Values);
+        await db.SaveChangesAsync(ct);
+
         Service New(string name, string code, decimal price, string unit, bool byWeight, string desc,
-            decimal? minWeight = null, decimal? minPrice = null) => new()
+            decimal? minWeight = null, decimal? minPrice = null, string? categoryName = null) => new()
         {
             Name = name,
             DefaultCode = code,
@@ -152,16 +162,17 @@ public static class SampleDataSeeder
             MinimumPrice = minPrice,
             Description = desc,
             Active = true,
-            CompanyId = companyId
+            CompanyId = companyId,
+            CategoryId = categoryName != null ? categories[categoryName].Id : null
         };
 
         var services = new[]
         {
-            New("Giặt sấy thường", "GS", 25000, "kg", true, "Giặt và sấy khô, tính theo kg", 1, 25000),
-            New("Giặt chăn mền", "CM", 60000, "cái", false, "Giặt chăn, mền, gối độn"),
-            New("Hấp ủi", "HU", 20000, "cái", false, "Hấp ủi quần áo dày"),
-            New("Giặt giày", "GG", 50000, "đôi", false, "Giặt sneaker, giày da"),
-            New("Giặt khô vest", "VK", 80000, "bộ", false, "Giặt khô đồ vest, comple")
+            New("Giặt sấy thường", "GS", 25000, "kg", true, "Giặt và sấy khô, tính theo kg", 1, 25000, "Giặt"),
+            New("Giặt chăn mền", "CM", 60000, "cái", false, "Giặt chăn, mền, gối độn", categoryName: "Giặt"),
+            New("Hấp ủi", "HU", 20000, "cái", false, "Hấp ủi quần áo dày", categoryName: "Hấp ủi"),
+            New("Giặt giày", "GG", 50000, "đôi", false, "Giặt sneaker, giày da", categoryName: "Giặt"),
+            New("Giặt khô vest", "VK", 80000, "bộ", false, "Giặt khô đồ vest, comple", categoryName: "Giặt")
         };
         db.Set<Service>().AddRange(services);
         await db.SaveChangesAsync(ct);

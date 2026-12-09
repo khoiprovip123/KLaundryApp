@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
 import {
-	Alert,
-	AlertDescription,
-	AlertIcon,
 	Box,
 	Button,
 	Flex,
@@ -18,9 +15,10 @@ import {
 	Text,
 	VStack,
 } from '@chakra-ui/react';
-import { FiCheckCircle, FiDroplet, FiEye, FiEyeOff, FiLock, FiMail } from 'react-icons/fi';
+import { FiCheckCircle, FiDroplet, FiEye, FiEyeOff, FiLock, FiPhone } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth';
+import { useToast } from '../../hooks/useToast';
 
 type Area = 'app' | 'admin';
 
@@ -66,33 +64,34 @@ const COPY: Record<
 const LoginScreen: React.FC<{ area: Area }> = ({ area }) => {
 	const navigate = useNavigate();
 	const login = useAuthStore((state) => state.login);
+	const toast = useToast();
 	const copy = COPY[area];
 
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [showPassword, setShowPassword] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		setError(null);
 		setIsLoading(true);
 
 		try {
 			await login(email.trim(), password, area);
 			navigate(area === 'admin' ? '/admin/companies' : '/app/dashboard', { replace: true });
 		} catch (err: unknown) {
-			const status = (err as { response?: { status?: number; data?: { message?: string } } })?.response?.status;
+			const status = (err as { response?: { status?: number } })?.response?.status;
 			const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
 
-			if (status === 403) {
-				setError(copy.forbidden);
-			} else if (status === 401) {
-				setError('Email hoặc mật khẩu không đúng.');
-			} else {
-				setError(message || 'Không thể đăng nhập. Vui lòng kiểm tra kết nối và thử lại.');
-			}
+			const description =
+				status === 403
+					? copy.forbidden
+					: status === 401
+						? 'Email/SĐT hoặc mật khẩu không đúng.'
+						: message || 'Không thể đăng nhập. Vui lòng kiểm tra kết nối và thử lại.';
+
+			// Báo lỗi bằng toast (đồng bộ pattern global), không inline
+			toast({ status: 'error', title: 'Đăng nhập thất bại', description });
 		} finally {
 			setIsLoading(false);
 		}
@@ -173,29 +172,21 @@ const LoginScreen: React.FC<{ area: Area }> = ({ area }) => {
 					</Text>
 
 					<form onSubmit={handleSubmit} noValidate>
-						{error && (
-							<Alert status="error" borderRadius="md" mb={4} fontSize="sm" alignItems="flex-start">
-								<AlertIcon mt="2px" />
-								<AlertDescription>{error}</AlertDescription>
-							</Alert>
-						)}
-
 						<FormControl isRequired mb={4}>
-							<FormLabel>Email</FormLabel>
+							<FormLabel>Email hoặc số điện thoại</FormLabel>
 							<InputGroup>
 								<Input
-									type="email"
+									type="text"
 									value={email}
 									onChange={(e) => setEmail(e.target.value)}
-									placeholder="ten@cuahang.vn"
+									placeholder="ten@cuahang.vn hoặc 0901234567"
 									autoComplete="username"
 									autoFocus
 									pl={10}
 									size="lg"
-									isInvalid={!!error}
 								/>
 								<Box position="absolute" left={3} top="50%" transform="translateY(-50%)" color="gray.400">
-									<Icon as={FiMail} />
+									<Icon as={FiPhone} />
 								</Box>
 							</InputGroup>
 						</FormControl>
@@ -212,7 +203,6 @@ const LoginScreen: React.FC<{ area: Area }> = ({ area }) => {
 									pl={10}
 									pr={10}
 									size="lg"
-									isInvalid={!!error}
 								/>
 								<Box position="absolute" left={3} top="50%" transform="translateY(-50%)" color="gray.400">
 									<Icon as={FiLock} />

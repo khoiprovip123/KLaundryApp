@@ -48,6 +48,12 @@ namespace Infrastucture.Persistence
                 if (entry.Entity is not ICompanyOwnedEntity owned)
                     continue;
 
+                // Chỉ guard write đang chờ (DetectChanges đã chạy trước interceptor nên state là cuối).
+                // Unchanged/Detached = chỉ đọc, không phải write — bỏ qua để luồng chỉ đọc
+                // vô tình track entity (vd. query không AsNoTracking) không bị fail-closed nhầm.
+                if (entry.State is EntityState.Unchanged or EntityState.Detached)
+                    continue;
+
                 if (!currentCompanyId.HasValue)
                     throw new UnauthorizedAccessException(
                         "Không có tenant context; từ chối ghi dữ liệu company-owned. " +

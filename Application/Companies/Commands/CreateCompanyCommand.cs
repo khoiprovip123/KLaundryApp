@@ -34,7 +34,8 @@ namespace Application.Companies.Commands
 		private readonly IIRSequenceService _sequenceService;
 		private readonly ITenantScope _tenantScope;
 		private readonly IAsyncRepository<Domain.Entity.FinanceCategory> _financeCategoryRepository;
-		public CreateCompanyCommandHandler(UserManager<ApplicationUser> userManager, ICompanyService companyService, IPartnerService partnerService, IIRSequenceService sequenceService, ITenantScope tenantScope, IAsyncRepository<Domain.Entity.FinanceCategory> financeCategoryRepository)
+		private readonly IAsyncRepository<Domain.Entity.ServiceCategory> _serviceCategoryRepository;
+		public CreateCompanyCommandHandler(UserManager<ApplicationUser> userManager, ICompanyService companyService, IPartnerService partnerService, IIRSequenceService sequenceService, ITenantScope tenantScope, IAsyncRepository<Domain.Entity.FinanceCategory> financeCategoryRepository, IAsyncRepository<Domain.Entity.ServiceCategory> serviceCategoryRepository)
 		{
 			_userManager = userManager;
 			_companyService = companyService;
@@ -42,6 +43,7 @@ namespace Application.Companies.Commands
 			_sequenceService = sequenceService;
 			_tenantScope = tenantScope;
 			_financeCategoryRepository = financeCategoryRepository;
+			_serviceCategoryRepository = serviceCategoryRepository;
 		}
 
 		public async Task<Unit> Handle(CreateCompanyCommand request, CancellationToken cancellationToken)
@@ -67,6 +69,10 @@ namespace Application.Companies.Commands
 				foreach (var name in FinanceDefaults.DefaultIncomeCategories)
 					await _financeCategoryRepository.InsertAsync(new Domain.Entity.FinanceCategory { Kind = "income", Name = name });
 
+				// Seed loại dịch vụ mặc định (người dùng có thể CRUD thêm sau).
+				foreach (var name in ServiceDefaults.DefaultCategories)
+					await _serviceCategoryRepository.InsertAsync(new Domain.Entity.ServiceCategory { Name = name });
+
 				// Tạo partner đại diện cửa hàng (IsCompany = true)
 				var partnerRef = await _sequenceService.GetNextRefAsync("Company", company.Id, cancellationToken);
 						// Tạo user gốc cho cửa hàng (IsUserRoot = true nghĩa là UserRoot)
@@ -75,6 +81,7 @@ namespace Application.Companies.Commands
 					UserName = request.UserName,
 					// App login dùng FindByEmailAsync → phải set Email để chủ cửa hàng đăng nhập được.
 					Email = request.UserName,
+					PhoneNumber = request.Phone,
 					CompanyId = company.Id,
 					IsUserRoot = true, // Đánh dấu là chủ cửa hàng (UserRoot)
 					Active = true,
