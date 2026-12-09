@@ -260,6 +260,10 @@ try
     // app.UseHttpsRedirection();
     app.UseCors("DefaultCorsPolicy");
 
+    // Serve frontend build (Vite → wwwroot) trên cùng origin với API
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
     // Resolve tenant trước khi authenticate (để AppCatalogDbContext dùng đúng connection string)
     app.UseMiddleware<TenantMiddleware>();
 
@@ -269,6 +273,10 @@ try
 
     app.MapControllers();
     app.MapHealthChecks("/health");
+
+    // SPA fallback: route FE → index.html; /api/* không tồn tại vẫn trả 404 thay vì HTML
+    app.MapFallback("/api/{**rest}", () => Results.NotFound());
+    app.MapFallbackToFile("index.html");
 
     app.Lifetime.ApplicationStarted.Register(() =>
     {

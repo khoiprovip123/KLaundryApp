@@ -27,8 +27,18 @@ FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish "./LaundryAPI.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
+# Frontend (Vite) — build rồi nhúng vào wwwroot của API → 1 service duy nhất, cùng origin, không CORS
+FROM node:20-alpine AS frontend
+WORKDIR /fe
+COPY laundry-frontend/package*.json ./
+RUN npm ci
+COPY laundry-frontend/ ./
+RUN npm run build
+
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "LaundryAPI.dll"]
+COPY --from=frontend /fe/dist ./wwwroot
+# PORT do platform inject (Render: 10000), local compose không có → mặc định 8080
+ENTRYPOINT ["/bin/sh", "-c", "export ASPNETCORE_URLS=http://+:${PORT:-8080}; exec dotnet LaundryAPI.dll"]
