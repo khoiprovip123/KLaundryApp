@@ -84,6 +84,15 @@ namespace Infrastucture
             services.AddScoped<IOrderPrintRenderer, Rendering.OrderPrintRenderer>();
             // Printing module (template/version/paper/assignment + Scriban renderer)
             services.AddMemoryCache();
+
+            // IDistributedCache backend: Redis khi có Redis:ConnectionString (multi-pod),
+            // không thì in-memory (1 pod). Code phía trên không đổi khi scale.
+            var redisConn = configuration?["Redis:ConnectionString"];
+            if (!string.IsNullOrWhiteSpace(redisConn))
+                services.AddStackExchangeRedisCache(o => o.Configuration = redisConn);
+            else
+                services.AddDistributedMemoryCache();
+
             services.AddScoped<LaundryInvoiceDataProvider>();
             services.AddScoped<IPrintDocumentDefinition, LaundryInvoiceDefinition>();
             services.AddScoped<IPrintDocumentRegistry, PrintDocumentRegistry>();

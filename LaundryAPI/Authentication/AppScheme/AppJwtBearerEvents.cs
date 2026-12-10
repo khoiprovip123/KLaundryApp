@@ -1,5 +1,7 @@
 using Domain.Service;
+using Infrastucture.Caching;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using System.Net;
@@ -39,14 +41,25 @@ public class AppJwtBearerEvents : JwtBearerEvents
 
             // Cửa hàng bị tắt hoạt động hoặc hết hạn → chặn ngay cả access token còn hạn.
             // Đây là điểm huỷ session phía server: admin chỉ cần đổi trạng thái, request kế tiếp bị 401.
-            var companyService = context.HttpContext.RequestServices.GetRequiredService<ICompanyService>();
-            var company = await companyService.GetByIdAsync(companyGuid);
-            if (company == null || !company.Active)
+            // Cache qua IDistributedCache (memory 1-pod / Redis multi-pod) — CompanyService.UpdateAsync tự invalidate;
+            // TTL 30s chặn cả race request đang chờ commit.
+            var services = context.HttpContext.RequestServices;
+            var cache = services.GetRequiredService<IDistributedCache>();
+            var companyService = services.GetRequiredService<ICompanyService>();
+            var state = await cache.GetOrSetAsync(
+                CacheKeys.CompanyActive(companyGuid),
+                async () =>
+                {
+                    var c = await companyService.GetByIdAsync(companyGuid);
+                    return c == null ? null : new CompanyActiveState(c.Active, c.PeriodLockDate);
+                },
+                TimeSpan.FromSeconds(30));
+            if (state == null || !state.Active)
             {
                 context.Fail("Access denied: Company is inactive");
                 return;
             }
-            if (company.PeriodLockDate.HasValue && company.PeriodLockDate.Value < DateTime.UtcNow)
+            if (state.PeriodLockDate.HasValue && state.PeriodLockDate.Value < DateTime.UtcNow)
             {
                 context.Fail("Access denied: Subscription expired");
                 return;
