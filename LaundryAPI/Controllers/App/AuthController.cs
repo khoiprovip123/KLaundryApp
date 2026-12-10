@@ -10,10 +10,13 @@ namespace LaundryAPI.Controllers.App;
 
 [Route("api/app/auth")]
 [ApiController]
-[AllowAnonymous]
+// Class-level Authorize; login/refresh ghi đè bằng AllowAnonymous (AllowAnonymous luôn thắng,
+// ngược lại action-level Authorize sẽ bị class-level AllowAnonymous đè — cảnh báo ASP0026).
+[Authorize(AuthenticationSchemes = "AppScheme")]
 [EnableRateLimiting("auth")]
 public class AuthController : BaseApiController
 {
+    [AllowAnonymous]
     [Uow]
     [HttpPost("login")]
     public async Task<IActionResult> AppLogin([FromBody] LoginCommand command)
@@ -32,7 +35,6 @@ public class AuthController : BaseApiController
     /// phản ánh quyền mới mà không cần đăng nhập lại.
     /// </summary>
     [HttpGet("session-info")]
-    [Authorize(AuthenticationSchemes = "AppScheme")]
     [DisableRateLimiting]
     public async Task<IActionResult> SessionInfo()
     {
@@ -40,6 +42,18 @@ public class AuthController : BaseApiController
         return Ok(session);
     }
 
+    /// <summary>
+    /// Đổi mật khẩu của user đang đăng nhập (AppScheme).
+    /// </summary>
+    [Uow]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordCommand command)
+    {
+        await Mediator.Send(command);
+        return Ok(new { message = "Đổi mật khẩu thành công." });
+    }
+
+    [AllowAnonymous]
     [Uow]
     [HttpPost("refresh")]
     public async Task<IActionResult> AppRefresh([FromBody] RefreshTokenCommand command)

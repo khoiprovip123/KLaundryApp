@@ -25,7 +25,7 @@ public class CompanyIsolationTests
         var options = new DbContextOptionsBuilder<LaundryDbContext>()
             // Timeout=1: các test "guard cho phép" sẽ chạm DB (không có) — không chờ lâu.
             .UseNpgsql("Host=localhost;Port=5432;Database=unused;Username=unused;Password=unused;Timeout=1")
-            .AddInterceptors(new TenantIsolationInterceptor(tenantContext))
+            .AddInterceptors(new TenantIsolationInterceptor(tenantContext, new FakeCurrentUser(null)))
             .Options;
 
         return new(options, tenantContext);

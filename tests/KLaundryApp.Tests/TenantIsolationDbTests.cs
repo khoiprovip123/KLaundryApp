@@ -131,7 +131,7 @@ public class TenantIsolationDbTests
     {
         var builder = new DbContextOptionsBuilder<LaundryDbContext>().UseNpgsql(connectionString);
         if (intercept && tenantContext is not null)
-            builder.AddInterceptors(new TenantIsolationInterceptor(tenantContext));
+            builder.AddInterceptors(new TenantIsolationInterceptor(tenantContext, new FakeCurrentUser(null)));
 
         return new LaundryDbContext(builder.Options, tenantContext);
     }

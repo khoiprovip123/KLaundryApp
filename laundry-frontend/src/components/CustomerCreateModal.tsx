@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
 	Modal,
 	ModalOverlay,
@@ -11,6 +11,7 @@ import {
 	FormControl,
 	FormLabel,
 	Input,
+	Flex,
 	Stack,
 	Box,
 } from '@chakra-ui/react';
@@ -23,9 +24,11 @@ type Props = {
 	isOpen: boolean;
 	onClose: () => void;
 	onSuccess?: () => void;
+	/** Điền sẵn từ từ khóa đang tìm (VD empty-state "tạo nhanh" trên trang danh sách). */
+	prefill?: { name?: string; phoneLastThreeDigits?: string };
 };
 
-const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
+const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, prefill }) => {
 	const [form, setForm] = useState<CreateCustomerRequest>({
 		name: '',
 		phone: '',
@@ -34,6 +37,17 @@ const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) =>
 	});
 	const [loading, setLoading] = useState(false);
 	const toast = useToast();
+
+	useEffect(() => {
+		if (isOpen && prefill) {
+			setForm((s) => ({
+				...s,
+				name: prefill.name || s.name,
+				phoneLastThreeDigits: prefill.phoneLastThreeDigits || s.phoneLastThreeDigits,
+			}));
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isOpen]);
 
 	const handleAddressSelect = (address: AddressSuggestion) => {
 		// Có thể lưu thêm thông tin địa chỉ chi tiết nếu cần
@@ -45,6 +59,18 @@ const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) =>
 
 	const update = <K extends keyof CreateCustomerRequest>(k: K, v: CreateCustomerRequest[K]) =>
 		setForm((s) => ({ ...s, [k]: v }));
+
+	const handlePhoneChange = (value: string) => {
+		setForm((s) => {
+			const updated = { ...s, phone: value };
+			// Tự động điền 3 số cuối nếu chưa có
+			if (!updated.phoneLastThreeDigits) {
+				const digits = value.replace(/[^\d]/g, '');
+				if (digits.length >= 3) updated.phoneLastThreeDigits = digits.slice(-3);
+			}
+			return updated;
+		});
+	};
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -77,26 +103,29 @@ const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) =>
 					<ModalCloseButton />
 					<ModalBody>
 						<Stack spacing={4}>
-							<FormControl isRequired>
-								<FormLabel>Tên khách hàng</FormLabel>
-								<Input value={form.name} onChange={(e) => update('name', e.target.value)} />
-							</FormControl>
-							<FormControl isRequired>
-								<FormLabel>SĐT</FormLabel>
-								<Input value={form.phone} onChange={(e) => update('phone', e.target.value)} />
-							</FormControl>
+							{/* Tên + 3 số cuối đặt ngang một hàng */}
+							<Flex gap={3} align="flex-end">
+								<FormControl isRequired flex={1}>
+									<FormLabel>Tên khách hàng</FormLabel>
+									<Input value={form.name} onChange={(e) => update('name', e.target.value)} />
+								</FormControl>
+								<FormControl isRequired w="110px" flexShrink={0}>
+									<FormLabel>3 số cuối SĐT</FormLabel>
+									<Input
+										value={form.phoneLastThreeDigits ?? ''}
+										onChange={(e) => {
+											// Chỉ cho phép nhập số và tối đa 3 ký tự
+											const value = e.target.value.replace(/[^\d]/g, '').slice(0, 3);
+											update('phoneLastThreeDigits', value);
+										}}
+										maxLength={3}
+										placeholder="678"
+									/>
+								</FormControl>
+							</Flex>
 							<FormControl>
-								<FormLabel>3 số cuối SĐT (để tìm kiếm nhanh)</FormLabel>
-								<Input 
-									value={form.phoneLastThreeDigits ?? ''} 
-									onChange={(e) => {
-										// Chỉ cho phép nhập số và tối đa 3 ký tự
-										const value = e.target.value.replace(/[^\d]/g, '').slice(0, 3);
-										update('phoneLastThreeDigits', value);
-									}}
-									maxLength={3}
-									placeholder="VD: 678"
-								/>
+								<FormLabel>SĐT (tùy chọn)</FormLabel>
+								<Input value={form.phone} onChange={(e) => handlePhoneChange(e.target.value)} />
 							</FormControl>
 							<FormControl>
 								<FormLabel>Địa chỉ</FormLabel>

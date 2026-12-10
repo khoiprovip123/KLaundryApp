@@ -19,6 +19,7 @@ import {
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { FiChevronDown, FiDroplet, FiLogOut, FiMenu } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
+import ProfileModal from '../ProfileModal';
 
 export type NavItem = {
 	label: string;
@@ -109,22 +110,36 @@ const Brand: React.FC<{ subtitle?: string }> = ({ subtitle }) => (
 	</HStack>
 );
 
-const UserBlock: React.FC<{ userName?: string; userRoleLabel?: string; onLogout: () => void }> = ({
-	userName,
-	userRoleLabel,
-	onLogout,
-}) => (
+const UserBlock: React.FC<{
+	userName?: string;
+	userRoleLabel?: string;
+	onLogout: () => void;
+	onProfile?: () => void;
+}> = ({ userName, userRoleLabel, onLogout, onProfile }) => (
 	<HStack spacing={3} px={2} py={2} borderRadius="md" _hover={{ bg: 'gray.100' }}>
-		<Avatar size="sm" name={userName} bg="blue.100" color="blue.700" fontWeight={600} />
-		<Box minW={0} flex={1}>
-			<Text fontSize="sm" fontWeight={600} color="gray.800" noOfLines={1}>
-				{userName || 'Người dùng'}
-			</Text>
-			{userRoleLabel && (
-				<Text fontSize="xs" color="gray.500" noOfLines={1}>
-					{userRoleLabel}
+		<Box
+			as="button"
+			display="flex"
+			alignItems="center"
+			gap={3}
+			minW={0}
+			flex={1}
+			textAlign="left"
+			cursor="pointer"
+			onClick={onProfile}
+			title="Xem hồ sơ & đổi mật khẩu"
+		>
+			<Avatar size="sm" name={userName} bg="blue.100" color="blue.700" fontWeight={600} flexShrink={0} />
+			<Box minW={0}>
+				<Text fontSize="sm" fontWeight={600} color="gray.800" noOfLines={1}>
+					{userName || 'Người dùng'}
 				</Text>
-			)}
+				{userRoleLabel && (
+					<Text fontSize="xs" color="gray.500" noOfLines={1}>
+						{userRoleLabel}
+					</Text>
+				)}
+			</Box>
 		</Box>
 		<IconButton
 			aria-label="Đăng xuất"
@@ -253,6 +268,7 @@ const AppShell: React.FC<AppShellProps> = ({
 	onLogout,
 }) => {
 	const { isOpen, onOpen, onClose } = useDisclosure();
+	const profile = useDisclosure();
 
 	return (
 		<Flex minH="100vh" bg="gray.50" align="flex-start">
@@ -284,7 +300,7 @@ const AppShell: React.FC<AppShellProps> = ({
 					<NavList nav={nav} />
 				</Box>
 				<Box borderTop="1px solid" borderColor="gray.200" pt={2} mt={2}>
-					<UserBlock userName={userName} userRoleLabel={userRoleLabel} onLogout={onLogout} />
+					<UserBlock userName={userName} userRoleLabel={userRoleLabel} onLogout={onLogout} onProfile={profile.onOpen} />
 				</Box>
 			</Box>
 
@@ -311,7 +327,9 @@ const AppShell: React.FC<AppShellProps> = ({
 						onClick={onOpen}
 					/>
 					<Brand subtitle={brandSubtitle} />
-					<Avatar size="sm" name={userName} bg="blue.100" color="blue.700" fontWeight={600} />
+					<Box as="button" cursor="pointer" onClick={profile.onOpen} title="Xem hồ sơ & đổi mật khẩu">
+						<Avatar size="sm" name={userName} bg="blue.100" color="blue.700" fontWeight={600} />
+					</Box>
 				</Flex>
 
 				<Box
@@ -353,11 +371,17 @@ const AppShell: React.FC<AppShellProps> = ({
 									onClose();
 									onLogout();
 								}}
+								onProfile={() => {
+									onClose();
+									profile.onOpen();
+								}}
 							/>
 						</Box>
 					</DrawerBody>
 				</DrawerContent>
 			</Drawer>
+
+			<ProfileModal isOpen={profile.isOpen} onClose={profile.onClose} userRoleLabel={userRoleLabel} />
 		</Flex>
 	);
 };

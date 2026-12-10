@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+	Badge,
 	Box,
 	Button,
 	ButtonGroup,
@@ -13,7 +13,6 @@ import {
 	DrawerHeader,
 	DrawerOverlay,
 	Flex,
-	Badge,
 	FormControl,
 	FormHelperText,
 	FormLabel,
@@ -29,29 +28,29 @@ import {
 	useDisclosure,
 	VStack,
 } from '@chakra-ui/react';
-import { FiPlus } from 'react-icons/fi';
-import { FiFileText, FiInbox, FiTrash2 } from 'react-icons/fi';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FiFileText, FiInbox, FiPlus, FiTrash2 } from 'react-icons/fi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { getOrders, deleteOrder, getApplicableOffers } from '../../api/orders';
+import { exportOrdersToExcel } from '../../api/export';
 import type { ApplicableOfferDto, OrderDto } from '../../api/orders';
+import { deleteOrder, getApplicableOffers, getOrders } from '../../api/orders';
+import { createPayment } from '../../api/payments';
+import DateRangePicker from '../../components/DateRangePicker';
+import SearchInput from '../../components/SearchInput';
+import DataTable from '../../components/ui/DataTable';
+import EmptyState from '../../components/ui/EmptyState';
+import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
+import PageHeader from '../../components/ui/PageHeader';
+import Pagination from '../../components/ui/Pagination';
 import {
 	OrderStatus,
 	OrderStatusLabels,
 	type OrderStatusType,
 } from '../../constants/orderStatus';
-import { createPayment } from '../../api/payments';
-import { exportOrdersToExcel } from '../../api/export';
-import SearchInput from '../../components/SearchInput';
-import DateRangePicker from '../../components/DateRangePicker';
-import PageHeader from '../../components/ui/PageHeader';
-import Pagination from '../../components/ui/Pagination';
-import EmptyState from '../../components/ui/EmptyState';
-import DataTable from '../../components/ui/DataTable';
-import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
+import { paymentMethodOptions } from '../../constants/paymentMethod';
 import { useToast } from '../../hooks/useToast';
 import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
 import { computePayable, offerKey } from '../../utils/paymentOffers';
-import { paymentMethodOptions } from '../../constants/paymentMethod';
 
 const formatCurrency = (amount: number) =>
 	new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
@@ -378,7 +377,7 @@ const OrdersList: React.FC = () => {
 							}}
 							labelFrom="Từ ngày"
 							labelTo="Đến ngày"
-							w="240px"
+							w="270px"
 						/>
 					</Box>
 				</Box>

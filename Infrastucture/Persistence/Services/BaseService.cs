@@ -31,21 +31,14 @@ namespace Infrastucture.Persistence.Services
         protected System.Threading.Tasks.Task<int> SaveChangesAsync()
             => _dbContextProvider.GetDbContext().SaveChangesAsync();
 
-        protected string UserId => _workContext.IsAuthenticated ? _workContext.UserId : null;
-
-
         public TEntity Create(TEntity entity)
         {
-            entity.CreatedById = UserId;
-            entity.UpdateById = UserId;
             _repository.Insert(entity);
             return entity;
         }
 
         public virtual async Task<TEntity> CreateAsync(TEntity entity)
         {
-            entity.CreatedById = UserId;
-            entity.UpdateById = UserId;
             await CreateAsync(new List<TEntity>() { entity });
             return entity;
         }
@@ -54,15 +47,6 @@ namespace Infrastucture.Persistence.Services
         {
             if (!entities.Any())
                 return entities;
-
-            if (!string.IsNullOrEmpty(UserId))
-            {
-                foreach (var entity in entities)
-                {
-                    entity.CreatedById = UserId;
-                    entity.UpdateById = UserId;
-                }
-            }
 
             await _repository.InsertAsync(entities, autoSave: false);
 
@@ -123,15 +107,6 @@ namespace Infrastucture.Persistence.Services
         {
             if (!entities.Any())
                 return;
-
-            if (!string.IsNullOrEmpty(UserId))
-            {
-                foreach (var entity in entities)
-                {
-                    entity.UpdateById = UserId;
-                    entity.LastUpdated = DateTime.UtcNow;
-                }
-            }
 
             await _repository.UpdateAsync(entities, autoSave: false);
 

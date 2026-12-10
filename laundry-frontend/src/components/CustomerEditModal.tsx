@@ -13,7 +13,6 @@ import {
 	FormLabel,
 	Input,
 	Stack,
-	Switch,
 } from '@chakra-ui/react';
 import { useToast } from '../hooks/useToast';
 import { getCustomerById, updateCustomer } from '../api/customers';
@@ -110,10 +109,6 @@ const CustomerEditModal: React.FC<Props> = ({ isOpen, onClose, customerId, onSuc
 							<FormControl>
 								<FormLabel>Địa chỉ</FormLabel>
 								<Input value={form.address ?? ''} onChange={(e) => update('address', e.target.value)} />
-							</FormControl>
-							<FormControl display="flex" alignItems="center">
-								<FormLabel mb="0">Hoạt động</FormLabel>
-								<Switch isChecked={form.active} onChange={(e) => update('active', e.target.checked)} />
 							</FormControl>
 						</Stack>
 					</ModalBody>

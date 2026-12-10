@@ -1,13 +1,13 @@
 import {
-    Box,
-    Button,
-    FormControl,
-    FormLabel,
-    HStack,
-    Input,
-    Stack,
-    Switch,
-    useToast,
+	Box,
+	Button,
+	FormControl,
+	FormLabel,
+	HStack,
+	Input,
+	Stack,
+	Switch,
+	useToast,
 } from '@chakra-ui/react';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -108,7 +108,7 @@ const CompanyCreate: React.FC = () => {
 							</HStack>
 							<HStack>
 								<FormControl isRequired>
-									<FormLabel>UserName (tạo user gốc)</FormLabel>
+									<FormLabel>UserName </FormLabel>
 									<Input value={form.userName} onChange={(e: React.ChangeEvent<HTMLInputElement>) => update('userName', e.target.value)} />
 								</FormControl>
 								<FormControl isRequired>

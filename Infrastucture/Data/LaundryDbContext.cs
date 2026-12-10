@@ -164,7 +164,7 @@ namespace Infrastucture.Data
         {
             var connectionString =
                 Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-                ?? "Host=localhost;Port=5432;Database=LaundrySharedDB;Username=postgres;Password=123123";
+                ?? "Host=localhost;Port=5432;Database=LaundryDB;Username=postgres;Password=123123";
 
             var optionsBuilder = new DbContextOptionsBuilder<LaundryDbContext>()
                 .UseNpgsql(connectionString);

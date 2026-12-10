@@ -1,4 +1,3 @@
-import React, { useCallback, useEffect, useState } from 'react';
 import {
 	Box,
 	Button,
@@ -17,6 +16,7 @@ import {
 	Tr,
 	VStack,
 } from '@chakra-ui/react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FiBarChart2, FiDollarSign, FiFileText, FiRefreshCw } from 'react-icons/fi';
 import {
 	Bar,
@@ -28,14 +28,14 @@ import {
 	XAxis,
 	YAxis,
 } from 'recharts';
-import { getCashflowReport, getRevenueReport, type DailyCashflowDto, type RevenueReportDto } from '../../api/reports';
-import { palette } from '../../constants/colors';
 import { exportRevenueToExcel } from '../../api/export';
+import { getCashflowReport, getRevenueReport, type DailyCashflowDto, type RevenueReportDto } from '../../api/reports';
 import DateRangePicker from '../../components/DateRangePicker';
+import EmptyState from '../../components/ui/EmptyState';
 import PageHeader from '../../components/ui/PageHeader';
 import PageLoader from '../../components/ui/PageLoader';
 import StatCard from '../../components/ui/StatCard';
-import EmptyState from '../../components/ui/EmptyState';
+import { palette } from '../../constants/colors';
 import { useToast } from '../../hooks/useToast';
 
 const formatCurrency = (amount: number) =>
@@ -143,7 +143,7 @@ const Reports: React.FC = () => {
 							labelFrom="Từ ngày"
 							labelTo="Đến ngày"
 							size="md"
-							w="280px"
+							w="270px"
 						/>
 						<HStack spacing={2} flexWrap="wrap">
 							<Button colorScheme="blue" onClick={() => void loadReport()} isLoading={loading} leftIcon={<FiRefreshCw />}>

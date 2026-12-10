@@ -76,19 +76,23 @@ namespace Infrastucture.Queries
             {
                 var kw = search.Trim().ToLower();
 
-                bool isThreeDigit = kw.Length <= 3 && kw.All(char.IsDigit);
+                // Tách token 3 chữ số đứng riêng: "nguyễn 678" → tên "nguyễn" + 3 số cuối "678";
+                // chỉ "678" → chỉ lọc 3 số cuối; không có token số → chỉ lọc tên/SĐT/mã.
+                var digitsMatch = Regex.Match(kw, @"(?:^|\s)(\d{3})(?=\s|$)");
+                var lastThree = digitsMatch.Success ? digitsMatch.Groups[1].Value : null;
+                var nameKw = digitsMatch.Success
+                    ? Regex.Replace(kw, @"\s*(?:^|\s)\d{3}(?=\s|$)", " ").Trim()
+                    : kw;
 
-                if (isThreeDigit)
-                {
-                    partners = partners.Where(p => p.PhoneLastThreeDigits == kw);
-                }
-                else
-                {
+                if (lastThree != null)
+                    partners = partners.Where(p => p.PhoneLastThreeDigits == lastThree);
+
+                if (!string.IsNullOrEmpty(nameKw))
                     partners = partners.Where(p =>
-                        (p.Name != null && p.Name.ToLower().Contains(kw)) ||
-                        (p.Ref != null && p.Ref.ToLower().Contains(kw)) ||
-                        (p.NameNoSign != null && p.NameNoSign.ToLower().Contains(kw)));
-                }
+                        (p.Name != null && p.Name.ToLower().Contains(nameKw)) ||
+                        (p.Ref != null && p.Ref.ToLower().Contains(nameKw)) ||
+                        (p.NameNoSign != null && p.NameNoSign.ToLower().Contains(nameKw)) ||
+                        (p.Phone != null && p.Phone.Contains(nameKw)));
             }
 
             var totalItems = await partners.CountAsync(cancellationToken);

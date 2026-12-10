@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Badge, Box, Button, Card, Flex, IconButton, Text } from '@chakra-ui/react';
-import { FiEdit2, FiInbox, FiPlus, FiTrash2, FiUserPlus } from 'react-icons/fi';
+import { FiEdit2, FiInbox, FiPlayCircle, FiPlus, FiTrash2, FiUserPlus } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
-import { deleteCustomer, getCustomers } from '../../api/customers';
+import { deleteCustomer, getCustomers, updateCustomer } from '../../api/customers';
 import type { CustomerDto } from '../../api/customers';
 import CustomerEditModal from '../../components/CustomerEditModal';
+import ConfirmModal from '../../components/ConfirmModal';
 import CustomerCreateModal from '../../components/CustomerCreateModal';
 import SearchInput from '../../components/SearchInput';
 import PageHeader from '../../components/ui/PageHeader';
@@ -17,6 +18,19 @@ const ActiveBadge: React.FC<{ active: boolean }> = ({ active }) => (
 	<Badge colorScheme={active ? 'green' : 'gray'}>{active ? 'Hoạt động' : 'Ngưng'}</Badge>
 );
 
+// Tách từ khóa tìm kiếm thành prefill cho tạo nhanh: token 3 chữ số đứng riêng → 3 số cuối,
+// phần còn lại → tên (match cách BE parse search).
+const parseSearchPrefill = (search: string): { name?: string; phoneLastThreeDigits?: string } => {
+	const kw = search.trim();
+	if (!kw) return {};
+	const m = kw.match(/(?:^|\s)(\d{3})(?=\s|$)/);
+	if (!m) return { name: kw };
+	return {
+		name: kw.replace(/\s*\d{3}(?=\s|$)/g, ' ').trim() || undefined,
+		phoneLastThreeDigits: m[1],
+	};
+};
+
 const CustomersList: React.FC = () => {
 	const [items, setItems] = useState<CustomerDto[]>([]);
 	const [totalItems, setTotalItems] = useState(0);
@@ -26,6 +40,8 @@ const CustomersList: React.FC = () => {
 	const [loading, setLoading] = useState(false);
 	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 	const [editingId, setEditingId] = useState<string | null>(null);
+	const [deletingCustomer, setDeletingCustomer] = useState<CustomerDto | null>(null);
+	const [deleting, setDeleting] = useState(false);
 	const toast = useToast();
 	const navigate = useNavigate();
 
@@ -51,10 +67,43 @@ const CustomersList: React.FC = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [offset, pageSize, search]);
 
-	const handleDelete = async (customer: CustomerDto) => {
+	// DELETE backend là soft-delete (active=false) → nút xoá chính là ngưng hoạt động
+	const confirmDelete = async () => {
+		if (!deletingCustomer) return;
+		setDeleting(true);
 		try {
-			await deleteCustomer(customer.id);
-			toast({ status: 'success', title: 'Đã xóa khách hàng' });
+			await deleteCustomer(deletingCustomer.id);
+			toast({ status: 'success', title: 'Đã ngưng hoạt động khách hàng' });
+			setDeletingCustomer(null);
+			void load();
+		} catch (err: any) {
+			// Toast error đã được xử lý tự động bởi http wrapper
+		} finally {
+			setDeleting(false);
+		}
+	};
+
+	const handleToggleActive = async (customer: CustomerDto) => {
+		try {
+			await updateCustomer(customer.id, {
+				id: customer.id,
+				name: customer.name,
+				phone: customer.phone ?? '',
+				phoneLastThreeDigits: customer.phoneLastThreeDigits ?? null,
+				address: customer.address ?? null,
+				dateOfBirth: customer.dateOfBirth ?? null,
+				cityCode: customer.cityCode ?? null,
+				cityName: customer.cityName ?? null,
+				districtCode: customer.districtCode ?? null,
+				districtName: customer.districtName ?? null,
+				wardCode: customer.wardCode ?? null,
+				wardName: customer.wardName ?? null,
+				active: !customer.active,
+			});
+			toast({
+				status: 'success',
+				title: customer.active ? 'Đã ngưng hoạt động khách hàng' : 'Đã kích hoạt lại khách hàng',
+			});
 			void load();
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
@@ -160,15 +209,27 @@ const CustomersList: React.FC = () => {
 										colorScheme="blue"
 										onClick={() => setEditingId(c.id)}
 									/>
-									<IconButton
-										aria-label="Xóa khách hàng"
-										title="Xóa"
-										icon={<FiTrash2 />}
-										size="sm"
-										variant="ghost"
-										colorScheme="red"
-										onClick={() => handleDelete(c)}
-									/>
+									{c.active ? (
+										<IconButton
+											aria-label="Ngưng hoạt động khách hàng"
+											title="Ngưng hoạt động"
+											icon={<FiTrash2 />}
+											size="sm"
+											variant="ghost"
+											colorScheme="red"
+											onClick={() => setDeletingCustomer(c)}
+										/>
+									) : (
+										<IconButton
+											aria-label="Kích hoạt lại khách hàng"
+											title="Kích hoạt lại"
+											icon={<FiPlayCircle />}
+											size="sm"
+											variant="ghost"
+											colorScheme="green"
+											onClick={() => handleToggleActive(c)}
+										/>
+									)}
 								</Flex>
 							),
 						},
@@ -194,14 +255,25 @@ const CustomersList: React.FC = () => {
 								<Button size="sm" variant="outline" flex={1} leftIcon={<FiEdit2 />} onClick={() => setEditingId(c.id)}>
 									Sửa
 								</Button>
-								<IconButton
-									aria-label="Xóa khách hàng"
-									icon={<FiTrash2 />}
-									size="sm"
-									variant="outline"
-									colorScheme="red"
-									onClick={() => handleDelete(c)}
-								/>
+								{c.active ? (
+									<IconButton
+										aria-label="Ngưng hoạt động khách hàng"
+										icon={<FiTrash2 />}
+										size="sm"
+										variant="outline"
+										colorScheme="red"
+										onClick={() => setDeletingCustomer(c)}
+									/>
+								) : (
+									<IconButton
+										aria-label="Kích hoạt lại khách hàng"
+										icon={<FiPlayCircle />}
+										size="sm"
+										variant="outline"
+										colorScheme="green"
+										onClick={() => handleToggleActive(c)}
+									/>
+								)}
 							</Flex>
 						</>
 					)}
@@ -209,10 +281,15 @@ const CustomersList: React.FC = () => {
 						<EmptyState
 							icon={<FiInbox />}
 							title={search ? 'Không tìm thấy khách hàng' : 'Chưa có khách hàng nào'}
-							description={search ? 'Thử tìm với từ khóa khác.' : 'Thêm khách hàng đầu tiên để bắt đầu tạo đơn.'}
+							description={search ? 'Thử tìm với từ khóa khác, hoặc tạo nhanh khách hàng từ từ khóa này.' : 'Thêm khách hàng đầu tiên để bắt đầu tạo đơn.'}
 							action={
-								<Button leftIcon={<FiUserPlus />} colorScheme="blue" size="sm" onClick={() => setIsCreateModalOpen(true)}>
-									Thêm khách hàng
+								<Button
+									leftIcon={<FiUserPlus />}
+									colorScheme="blue"
+									size="sm"
+									onClick={() => setIsCreateModalOpen(true)}
+								>
+									{search ? `Tạo nhanh: "${search.trim()}"` : 'Thêm khách hàng'}
 								</Button>
 							}
 						/>
@@ -237,6 +314,7 @@ const CustomersList: React.FC = () => {
 				<CustomerCreateModal
 					isOpen={isCreateModalOpen}
 					onClose={() => setIsCreateModalOpen(false)}
+					prefill={parseSearchPrefill(search)}
 					onSuccess={() => {
 						setIsCreateModalOpen(false);
 						void load();
@@ -255,6 +333,18 @@ const CustomersList: React.FC = () => {
 					}}
 				/>
 			)}
+
+			<ConfirmModal
+				isOpen={!!deletingCustomer}
+				onClose={() => setDeletingCustomer(null)}
+				onConfirm={confirmDelete}
+				type="delete"
+				title="Ngưng hoạt động khách hàng?"
+				bodyText={`Khách hàng "${deletingCustomer?.name ?? ''}" sẽ bị ngưng hoạt động và không thể chọn khi tạo đơn.`}
+				confirmText="Ngưng hoạt động"
+				cancelText="Hủy"
+				isLoading={deleting}
+			/>
 		</Box>
 	);
 };

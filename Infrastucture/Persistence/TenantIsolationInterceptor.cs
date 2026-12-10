@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Domain.Entity;
 using Domain.Interfaces;
+using LHK.Share.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -14,18 +15,27 @@ namespace Infrastucture.Persistence
     /// - Không tenant scope: fail-closed, từ chối MỌI ghi vào entity company-owned.
     /// DbContext không biết gì về authorization: cross-tenant hợp lệ phải mở
     /// <see cref="ITenantScope.Begin"/> sau khi đã authorize ở Application.
+    /// Cũng là điểm gán audit (CreatedById/UpdateById/LastUpdated) duy nhất — mọi đường ghi
+    /// (BaseService lẫn handler InsertAsync trực tiếp) đều đi qua SaveChanges.
     /// </summary>
     public sealed class TenantIsolationInterceptor : SaveChangesInterceptor
     {
         private readonly ITenantContext _tenantContext;
+        private readonly ICurrentUser _currentUser;
 
-        public TenantIsolationInterceptor(ITenantContext tenantContext)
-            => _tenantContext = tenantContext ?? throw new ArgumentNullException(nameof(tenantContext));
+        public TenantIsolationInterceptor(ITenantContext tenantContext, ICurrentUser currentUser)
+        {
+            _tenantContext = tenantContext ?? throw new ArgumentNullException(nameof(tenantContext));
+            _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        }
 
         public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
         {
             if (eventData.Context is not null)
+            {
+                StampAudit(eventData.Context);
                 EnforceCompanyIsolation(eventData.Context);
+            }
 
             return base.SavingChanges(eventData, result);
         }
@@ -34,9 +44,38 @@ namespace Infrastucture.Persistence
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (eventData.Context is not null)
+            {
+                StampAudit(eventData.Context);
                 EnforceCompanyIsolation(eventData.Context);
+            }
 
             return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+
+        private void StampAudit(DbContext context)
+        {
+            var userId = _currentUser.IsAuthenticated ? _currentUser.Id : null;
+
+            foreach (var entry in context.ChangeTracker.Entries<BaseEntity>())
+            {
+                switch (entry.State)
+                {
+                    case EntityState.Added:
+                        if (entry.Property(nameof(BaseEntity.CreatedById)).CurrentValue is null)
+                            entry.Property(nameof(BaseEntity.CreatedById)).CurrentValue = userId;
+                        if (userId != null)
+                            entry.Property(nameof(BaseEntity.UpdateById)).CurrentValue = userId;
+                        break;
+
+                    case EntityState.Modified:
+                        if (userId != null)
+                        {
+                            entry.Property(nameof(BaseEntity.UpdateById)).CurrentValue = userId;
+                            entry.Property(nameof(BaseEntity.LastUpdated)).CurrentValue = DateTime.UtcNow;
+                        }
+                        break;
+                }
+            }
         }
 
         private void EnforceCompanyIsolation(DbContext context)

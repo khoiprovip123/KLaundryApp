@@ -28,7 +28,6 @@ import {
 	FormLabel,
 	Select,
 	Stack,
-	Switch,
 	useDisclosure,
 } from '@chakra-ui/react';
 import { FiCheck, FiEdit3, FiGrid, FiMoreHorizontal, FiPlus, FiShoppingCart, FiTag, FiTrash2, FiX } from 'react-icons/fi';
@@ -144,7 +143,6 @@ const OrderCreate: React.FC = () => {
 		address: '',
 		isCompany: false,
 	});
-	const [newCustomerActive, setNewCustomerActive] = useState(true);
 	const [creatingCustomer, setCreatingCustomer] = useState(false);
 
 	// Lấy tab hiện tại
@@ -478,13 +476,29 @@ const OrderCreate: React.FC = () => {
 		});
 	};
 
+	// Tạo nhanh từ từ khóa đang tìm: tách token 3 chữ số đứng riêng làm 3 số cuối,
+	// phần còn lại làm tên (match cách BE ParseSearchTerm).
+	const openQuickCreateFromSearch = () => {
+		const kw = activeTab.customerSearch.trim();
+		const m = kw.match(/(?:^|\s)(\d{3})(?=\s|$)/);
+		setNewCustomerForm({
+			name: m ? kw.replace(/\s*\d{3}(?=\s|$)/g, ' ').trim() : kw,
+			phone: '',
+			phoneLastThreeDigits: m?.[1] ?? '',
+			address: '',
+			isCompany: false,
+		});
+		setShowCustomerDropdown(false);
+		onCreateCustomerOpen();
+	};
+
 	// Tạo khách hàng mới
 	const handleCreateCustomer = async () => {
-		if (!newCustomerForm.name || !newCustomerForm.phone) {
+		if (!newCustomerForm.name || !newCustomerForm.phoneLastThreeDigits) {
 			toast({
 				status: 'error',
 				title: 'Vui lòng nhập đầy đủ thông tin',
-				description: 'Tên khách hàng và SĐT là bắt buộc',
+				description: 'Tên khách hàng và 3 số cuối SĐT là bắt buộc',
 				duration: 3000,
 				isClosable: true,
 			});
@@ -497,16 +511,20 @@ const OrderCreate: React.FC = () => {
 				...newCustomerForm,
 				isCompany: false,
 			});
-			
-			// Load lại danh sách khách hàng với số điện thoại để tìm khách hàng vừa tạo
-			const refreshedCustomers = await getCustomers({ 
-				limit: 10, 
-				offset: 0, 
-				search: newCustomerForm.phone 
+
+			// Tìm lại khách vừa tạo bằng search kết hợp tên + 3 số cuối (match BE GetPartnersAsync)
+			const refreshedCustomers = await getCustomers({
+				limit: 10,
+				offset: 0,
+				search: `${newCustomerForm.name} ${newCustomerForm.phoneLastThreeDigits}`,
 			});
-			
+
 			// Tìm khách hàng vừa tạo trong danh sách
-			let foundCustomer = refreshedCustomers.items.find(c => c.phone === newCustomerForm.phone);
+			let foundCustomer = refreshedCustomers.items.find(
+				(c) =>
+					c.name.toLowerCase() === newCustomerForm.name.toLowerCase() &&
+					(c.phoneLastThreeDigits ?? '') === newCustomerForm.phoneLastThreeDigits
+			);
 			
 			if (foundCustomer) {
 				// Tự động chọn khách hàng vừa tạo
@@ -544,7 +562,6 @@ const OrderCreate: React.FC = () => {
 				address: '',
 				isCompany: false,
 			});
-			setNewCustomerActive(true);
 			onCreateCustomerClose();
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
@@ -1158,6 +1175,36 @@ const OrderCreate: React.FC = () => {
 											))}
 										</Box>
 									)}
+									{showCustomerDropdown && !loadingCustomers && customers.length === 0 && activeTab.customerSearch.trim().length > 0 && (
+										<Box
+											position="absolute"
+											top="100%"
+											left={0}
+											right={0}
+											mt={1}
+											p={3}
+											bg="white"
+											border="1px solid"
+											borderColor="gray.200"
+											borderRadius="md"
+											boxShadow="lg"
+											zIndex={1000}
+										>
+											<Text fontSize="sm" color="gray.500" mb={2}>
+												Không tìm thấy khách hàng phù hợp.
+											</Text>
+											<Button
+												size="sm"
+												colorScheme="blue"
+												leftIcon={<FiPlus />}
+												onClick={openQuickCreateFromSearch}
+												w="100%"
+												_focus={{ boxShadow: 'none', outline: 'none' }}
+											>
+												Tạo nhanh: "{activeTab.customerSearch.trim()}"
+											</Button>
+										</Box>
+									)}
 									{showCustomerDropdown && loadingCustomers && (
 										<Box position="absolute" top="100%" left={0} right={0} mt={1} p={2} bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" boxShadow="lg" zIndex={1000}>
 											<Flex justify="center" align="center" p={2}>
@@ -1390,34 +1437,36 @@ const OrderCreate: React.FC = () => {
 					<ModalCloseButton />
 					<ModalBody>
 						<Stack spacing={4}>
-							<FormControl isRequired>
-								<FormLabel>Tên khách hàng</FormLabel>
-								<Input
-									value={newCustomerForm.name}
-									onChange={(e) => setNewCustomerForm({ ...newCustomerForm, name: e.target.value })}
-									placeholder="Nhập tên khách hàng"
-									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
-								/>
-							</FormControl>
-							<FormControl isRequired>
-								<FormLabel>SĐT</FormLabel>
+							<Flex gap={3} align="flex-end">
+								<FormControl isRequired flex={1}>
+									<FormLabel>Tên khách hàng</FormLabel>
+									<Input
+										value={newCustomerForm.name}
+										onChange={(e) => setNewCustomerForm({ ...newCustomerForm, name: e.target.value })}
+										placeholder="Nhập tên khách hàng"
+										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
+									/>
+								</FormControl>
+								<FormControl isRequired w="110px" flexShrink={0}>
+									<FormLabel>3 số cuối SĐT</FormLabel>
+									<Input
+										value={newCustomerForm.phoneLastThreeDigits ?? ''}
+										onChange={(e) => {
+											const value = e.target.value.replace(/[^\d]/g, '').slice(0, 3);
+											setNewCustomerForm({ ...newCustomerForm, phoneLastThreeDigits: value });
+										}}
+										maxLength={3}
+										placeholder="678"
+										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
+									/>
+								</FormControl>
+							</Flex>
+							<FormControl>
+								<FormLabel>SĐT (tùy chọn)</FormLabel>
 								<Input
 									value={newCustomerForm.phone}
 									onChange={(e) => handleNewCustomerPhoneChange(e.target.value)}
 									placeholder="VD: 0123456789"
-									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
-								/>
-							</FormControl>
-							<FormControl>
-								<FormLabel>3 số cuối SĐT (để tìm kiếm nhanh)</FormLabel>
-								<Input
-									value={newCustomerForm.phoneLastThreeDigits ?? ''}
-									onChange={(e) => {
-										const value = e.target.value.replace(/[^\d]/g, '').slice(0, 3);
-										setNewCustomerForm({ ...newCustomerForm, phoneLastThreeDigits: value });
-									}}
-									maxLength={3}
-									placeholder="Tự động điền từ SĐT"
 									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
 								/>
 							</FormControl>
@@ -1428,13 +1477,6 @@ const OrderCreate: React.FC = () => {
 									onChange={(e) => setNewCustomerForm({ ...newCustomerForm, address: e.target.value })}
 									placeholder="Nhập địa chỉ (tùy chọn)"
 									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
-								/>
-							</FormControl>
-							<FormControl display="flex" alignItems="center">
-								<FormLabel mb="0">Hoạt động</FormLabel>
-								<Switch
-									isChecked={newCustomerActive}
-									onChange={(e) => setNewCustomerActive(e.target.checked)}
 								/>
 							</FormControl>
 						</Stack>
