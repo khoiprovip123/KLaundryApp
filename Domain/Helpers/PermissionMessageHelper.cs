@@ -41,7 +41,7 @@ namespace Domain.Helpers
         /// Lấy tên hiển thị của permission từ permission code
         /// </summary>
         /// <param name="permissionCode">Permission code (ví dụ: "Companies.View")</param>
-        /// <returns>Tên hiển thị dễ đọc (ví dụ: "Xem công ty")</returns>
+        /// <returns>Tên hiển thị dễ đọc (ví dụ: "Xem cửa hàng")</returns>
         private static string GetPermissionDisplayName(string permissionCode)
         {
             if (string.IsNullOrWhiteSpace(permissionCode))
@@ -52,10 +52,10 @@ namespace Domain.Helpers
             var permissionDisplayNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 // Company Permissions
-                { "Companies.View", "Xem công ty" },
-                { "Companies.Create", "Tạo công ty" },
-                { "Companies.Update", "Cập nhật công ty" },
-                { "Companies.Delete", "Xóa công ty" },
+                { "Companies.View", "Xem cửa hàng" },
+                { "Companies.Create", "Tạo cửa hàng" },
+                { "Companies.Update", "Cập nhật cửa hàng" },
+                { "Companies.Delete", "Xóa cửa hàng" },
 
                 // Partner Permissions
                 { "Partners.View", "Xem đối tác" },

@@ -1,4 +1,6 @@
 using Application.Auth.Commands;
+using LaundryAPI.Attributes;
+using LHK.Share.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -11,26 +13,28 @@ namespace LaundryAPI.Controllers.Admin;
 [EnableRateLimiting("auth")]
 public class AuthController : BaseApiController
 {
+    [Uow]
     [HttpPost("login")]
     public async Task<IActionResult> AdminLogin([FromBody] AdminLoginCommand command)
     {
         var result = await Mediator.Send(command);
 
-        // Login failure: 400 như behavior cũ.
+        // Login failure: throw → 400 qua GlobalExceptionFilter.
         if (result.Response == null)
-            return BadRequest(new { message = result.ErrorMessage });
+            throw new UserFriendlyException(result.ErrorMessage ?? "Đăng nhập thất bại.");
 
         return Ok(result.Response);
     }
 
+    [Uow]
     [HttpPost("refresh")]
     public async Task<IActionResult> AdminRefresh([FromBody] AdminRefreshTokenCommand command)
     {
         var result = await Mediator.Send(command);
 
-        // Refresh failure: 401 như behavior cũ.
+        // Refresh failure: throw → 401 qua GlobalExceptionFilter.
         if (result.Response == null)
-            return Unauthorized(new { message = result.ErrorMessage });
+            throw new UnauthorizedAccessException(result.ErrorMessage ?? "Phiên đăng nhập không hợp lệ.");
 
         return Ok(result.Response);
     }

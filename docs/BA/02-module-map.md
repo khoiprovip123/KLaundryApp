@@ -9,11 +9,11 @@ Toàn bộ chức năng hệ thống, chia theo 2 khu vực sử dụng. "Quyề
 | Module | Chức năng | API |
 |---|---|---|
 | **1. Đăng nhập Admin** | Đăng nhập SuperAdmin, nhận token + refresh token | `POST /api/admin/auth/login`, `POST /api/admin/auth/refresh` |
-| **2. Quản lý Công ty (Cửa hàng)** | | |
-| 2.1 · Xem danh sách công ty | Phân trang, tìm kiếm | `GET /api/admin/companies` |
-| 2.2 · Xem chi tiết công ty | Thông tin chủ, ngày bắt đầu, khoá kỳ, trạng thái | `GET /api/admin/companies/{id}` |
-| 2.3 · Tạo công ty mới | Tạo Company + tài khoản chủ cửa hàng (UserRoot) + Partner đại diện + chuỗi mã — **trong 1 thao tác** | `POST /api/admin/companies` |
-| 2.4 · Cập nhật công ty | Tên, chủ, SĐT, ngày bắt đầu, khoá kỳ | `PUT /api/admin/companies/{id}` |
+| **2. Quản lý Cửa hàng (Cửa hàng)** | | |
+| 2.1 · Xem danh sách cửa hàng | Phân trang, tìm kiếm | `GET /api/admin/companies` |
+| 2.2 · Xem chi tiết cửa hàng | Thông tin chủ, ngày bắt đầu, khoá kỳ, trạng thái | `GET /api/admin/companies/{id}` |
+| 2.3 · Tạo cửa hàng mới | Tạo Company + tài khoản chủ cửa hàng (UserRoot) + Partner đại diện + chuỗi mã — **trong 1 thao tác** | `POST /api/admin/companies` |
+| 2.4 · Cập nhật cửa hàng | Tên, chủ, SĐT, ngày bắt đầu, khoá kỳ | `PUT /api/admin/companies/{id}` |
 | 2.5 · Ngừng hoạt động (soft delete) | `Active=false`, giữ dữ liệu + tài khoản; chủ cửa hàng không đăng nhập được nữa | `DELETE /api/admin/companies/{id}` |
 | 2.6 · Xoá vĩnh viễn dữ liệu | Xoá cứng toàn bộ dữ liệu nghiệp vụ của cửa hàng (không xoá Company + user). ⚠️ Không hoàn tác | `DELETE /api/admin/companies/{id}/data` |
 | **3. Cấp phát tenant riêng (tùy chọn)** | Chế độ tenant-per-database (mặc định TẮT trong triển khai hiện tại) | `POST /api/admin/tenants` |
@@ -119,7 +119,7 @@ Toàn bộ chức năng hệ thống, chia theo 2 khu vực sử dụng. "Quyề
 
 | Module | SuperAdmin | UserRoot | Manager | Employee |
 |---|:-:|:-:|:-:|:-:|
-| Quản lý Công ty (Admin portal) | ✅ | — | — | — |
+| Quản lý Cửa hàng (Admin portal) | ✅ | — | — | — |
 | Đơn hàng | — (không login app) | ✅ | ✅ (không xoá) | ✅ (xem/tạo, không đổi trạng thái theo vai trò mặc định*) |
 | Thanh toán | — | ✅ | ✅ (không xoá) | ✅ (chỉ xem theo vai trò mặc định*) |
 | Khách hàng | — | ✅ | ✅ | ✅ (chỉ xem*) |

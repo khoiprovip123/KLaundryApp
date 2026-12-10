@@ -17,12 +17,12 @@ namespace Domain.Entity
         public string Description { get; set; }
 
         /// <summary>
-        /// ID công ty (null nếu là nhóm quyền hệ thống)
+        /// ID cửa hàng (null nếu là nhóm quyền hệ thống)
         /// </summary>
         public Guid? CompanyId { get; set; }
 
         /// <summary>
-        /// Công ty sở hữu nhóm quyền
+        /// Cửa hàng sở hữu nhóm quyền
         /// </summary>
         public Company Company { get; set; }
 

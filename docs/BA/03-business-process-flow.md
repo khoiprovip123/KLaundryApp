@@ -26,7 +26,7 @@ Tài liệu quan trọng nhất khi chuyển giao BA: mô tả luồng nghiệp 
 
 ```mermaid
 flowchart TD
-    A[SuperAdmin mở Danh sách công ty] --> B[Thêm công ty mới]
+    A[SuperAdmin mở Danh sách cửa hàng] --> B[Thêm cửa hàng mới]
     B --> C{Dữ liệu hợp lệ?<br/>userName phải là email<br/>password ≥ 8 ký tự, có số}
     C -- Không --> C1[Hiện lỗi, yêu cầu nhập lại]
     C -- Có --> D[Hệ thống tạo trong 1 giao dịch:<br/>1. Company<br/>2. User chủ cửa hàng IsUserRoot + role UserRoot<br/>3. Partner đại diện + chuỗi mã mặc định]

@@ -24,12 +24,12 @@ namespace Domain.Service
         Task RemoveEmployeesFromPermissionGroupAsync(Guid permissionGroupId, List<string> employeeIds);
 
         /// <summary>
-        /// Kiểm tra tên nhóm quyền đã tồn tại trong công ty chưa
+        /// Kiểm tra tên nhóm quyền đã tồn tại trong cửa hàng chưa
         /// </summary>
         Task<bool> IsNameExistsAsync(string name, Guid? companyId, Guid? excludeId = null);
 
         /// <summary>
-        /// Kiểm tra các nhân viên có thuộc cùng công ty không
+        /// Kiểm tra các nhân viên có thuộc cùng cửa hàng không
         /// </summary>
         Task<List<ApplicationUser>> ValidateEmployeesBelongToCompanyAsync(List<string> employeeIds, Guid companyId);
 

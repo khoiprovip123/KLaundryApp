@@ -2,6 +2,7 @@
 using Domain.Entity;
 using Domain.Interfaces;
 using Domain.Service;
+using LHK.Share.Exceptions;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using System;
@@ -102,13 +103,18 @@ namespace Application.Companies.Commands
 				};
 
 				var createResult = await _userManager.CreateAsync(user, request.Password);
+				if (!createResult.Succeeded)
+				{
+					// Không tạo được user (mật khẩu yếu, UserName/Email trùng...) → báo lỗi ngay,
+					// vẫn insert Partner sẽ vi phạm FK và rơi vào DATABASE_ERROR chung chung.
+					throw new UserFriendlyException(string.Join("; ", createResult.Errors.Select(e => e.Description)));
+				}
+
+				partner.UserId = user.Id;
 				await _partnerService.CreateAsync(partner);
 
-				if (createResult.Succeeded)
-				{
-					// Gán role "UserRoot" cho chủ cửa hàng (IsUserRoot = true) - có toàn quyền
-					await _userManager.AddToRoleAsync(user, Domain.Constants.Roles.UserRoot);
-				}
+				// Gán role "UserRoot" cho chủ cửa hàng (IsUserRoot = true) - có toàn quyền
+				await _userManager.AddToRoleAsync(user, Domain.Constants.Roles.UserRoot);
 			}
 
 			return Unit.Value;

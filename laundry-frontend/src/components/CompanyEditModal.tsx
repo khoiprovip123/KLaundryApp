@@ -1,24 +1,24 @@
-import React, { useEffect, useState } from 'react';
 import {
-	Box,
-	Modal,
-	ModalOverlay,
-	ModalContent,
-	ModalHeader,
-	ModalFooter,
-	ModalBody,
-	ModalCloseButton,
-	Button,
-	FormControl,
-	FormLabel,
-	Input,
-	Stack,
-	HStack,
-	Switch,
+    Box,
+    Button,
+    FormControl,
+    FormLabel,
+    HStack,
+    Input,
+    Modal,
+    ModalBody,
+    ModalCloseButton,
+    ModalContent,
+    ModalFooter,
+    ModalHeader,
+    ModalOverlay,
+    Stack,
+    Switch,
 } from '@chakra-ui/react';
-import { useToast } from '../hooks/useToast';
-import { getCompanyById, updateCompany } from '../api/companies';
+import React, { useEffect, useState } from 'react';
 import type { UpdateCompanyRequest } from '../api/companies';
+import { getCompanyById, updateCompany } from '../api/companies';
+import { useToast } from '../hooks/useToast';
 
 type Props = {
 	isOpen: boolean;
@@ -89,12 +89,12 @@ const CompanyEditModal: React.FC<Props> = ({ isOpen, onClose, companyId, onSucce
 			<ModalOverlay />
 			<ModalContent>
 				<Box as="form" onSubmit={handleSubmit}>
-					<ModalHeader>Sửa công ty</ModalHeader>
+					<ModalHeader>Sửa cửa hàng</ModalHeader>
 					<ModalCloseButton />
 					<ModalBody>
 						<Stack spacing={4}>
 							<FormControl isRequired>
-								<FormLabel>Tên công ty</FormLabel>
+								<FormLabel>Tên cửa hàng</FormLabel>
 								<Input value={form.companyName} onChange={(e: React.ChangeEvent<HTMLInputElement>) => update('companyName', e.target.value)} />
 							</FormControl>
 							<FormControl isRequired>

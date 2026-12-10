@@ -57,9 +57,9 @@ namespace Infrastucture.Persistence.Services
 				var nextNumber = seq.NumberNext;
 				var refStr = $"{seq.Prefix}{nextNumber.ToString().PadLeft(seq.Padding, '0')}";
 
-				// Tăng số cho lần tiếp theo (không autosave để UoW commit)
+				// Tăng số cho lần tiếp theo (save ngay để số advance cả khi request không có [Uow])
 				seq.NumberNext = nextNumber + (seq.NumberIncrement <= 0 ? 1 : seq.NumberIncrement);
-				await _sequenceRepository.UpdateAsync(new[] { seq }, autoSave: false);
+				await _sequenceRepository.UpdateAsync(new[] { seq });
 
 				return refStr;
 			}

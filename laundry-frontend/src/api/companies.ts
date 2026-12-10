@@ -1,4 +1,4 @@
-import { http } from './http';
+import { httpGet, httpPost, httpPut, httpDelete } from './http';
 
 export type CompanyDto = {
 	id: string;
@@ -44,29 +44,29 @@ export type UpdateCompanyRequest = {
 };
 
 export const getCompanies = async (query: GetCompaniesQuery) => {
-	const { data } = await http.get<PagedResult<CompanyDto>>('/admin/companies', {
+	const { data } = await httpGet<PagedResult<CompanyDto>>('/admin/companies', {
 		params: query,
 	});
 	return data;
 };
 
 export const getCompanyById = async (id: string) => {
-	const { data } = await http.get<CompanyDto>(`/admin/companies/${id}`);
+	const { data } = await httpGet<CompanyDto>(`/admin/companies/${id}`);
 	return data;
 };
 
 export const createCompany = async (payload: CreateCompanyRequest) => {
-	await http.post('/admin/companies', payload);
+	await httpPost('/admin/companies', payload);
 };
 
 export const updateCompany = async (id: string, payload: UpdateCompanyRequest) => {
-	await http.put(`/admin/companies/${id}`, payload);
+	await httpPut(`/admin/companies/${id}`, payload);
 };
 
 export const deleteCompany = async (id: string) => {
-	await http.delete(`/admin/companies/${id}`);
+	await httpDelete(`/admin/companies/${id}`);
 };
 
 export const deleteCompanyData = async (companyId: string): Promise<void> => {
-	await http.delete(`/admin/companies/${companyId}/data`);
+	await httpDelete(`/admin/companies/${companyId}/data`);
 };

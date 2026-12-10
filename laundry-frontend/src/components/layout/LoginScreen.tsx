@@ -81,7 +81,8 @@ const LoginScreen: React.FC<{ area: Area }> = ({ area }) => {
 			navigate(area === 'admin' ? '/admin/companies' : '/app/dashboard', { replace: true });
 		} catch (err: unknown) {
 			const status = (err as { response?: { status?: number } })?.response?.status;
-			const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+			const data = (err as { response?: { data?: { message?: string; error?: { message?: string } } } })?.response?.data;
+			const message = data?.error?.message || data?.message;
 
 			const description =
 				status === 403

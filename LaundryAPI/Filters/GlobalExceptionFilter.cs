@@ -104,13 +104,21 @@ namespace LaundryAPI.Filters
                     break;
 
                 // Security Exceptions
-                case UnauthorizedAccessException:
+                case UnauthorizedAccessException uaEx:
+                    errorResponse.Error = new ErrorInfo
+                    {
+                        Code = "UNAUTHORIZED",
+                        Message = string.IsNullOrWhiteSpace(uaEx.Message) ? "Bạn không có quyền truy cập tài nguyên này" : uaEx.Message
+                    };
+                    errorResponse.UnauthorizedRequest = true;
+                    context.HttpContext.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+                    break;
+
                 case SecurityTokenException:
                     errorResponse.Error = new ErrorInfo
                     {
                         Code = "UNAUTHORIZED",
-                        Message = "Bạn không có quyền truy cập tài nguyên này",
-                        //Details = _environment.IsDevelopment() ? exception.Message : null
+                        Message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
                     };
                     errorResponse.UnauthorizedRequest = true;
                     context.HttpContext.Response.StatusCode = (int)HttpStatusCode.Unauthorized;

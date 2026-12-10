@@ -43,4 +43,12 @@ public static class ClaimsPrincipalExtensions
         }
         return null;
     }
+
+    /// <summary>
+    /// CompanyId bắt buộc cho endpoint ghi — thiếu claim thì throw để GlobalExceptionFilter trả 400,
+    /// không dùng BadRequest() trong controller (quy ước: lỗi trả về qua exception, không qua result).
+    /// </summary>
+    public static Guid GetCompanyIdAsGuidOrThrow(this ClaimsPrincipal principal)
+        => GetCompanyIdAsGuid(principal)
+           ?? throw new LHK.Share.Exceptions.UserFriendlyException("Invalid token: missing companyId", "COMPANY_NOT_FOUND");
 }

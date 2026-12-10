@@ -151,9 +151,24 @@ if [ -z "$SERVICE_ID" ]; then
   DEPLOY_ID=$(jq -r '.deployId // empty' <<<"$JSON")
 else
   echo "→ Service đã có ($SERVICE_ID) — trigger deploy mới..."
-  # Đảm bảo service cũ cũng có Seed__SampleData (chỉ thêm mới, đã có thì bỏ qua lỗi)
-  rapi -X PATCH "https://api.render.com/v1/services/$SERVICE_ID/env-vars" \
-    -d '[{"key":"Seed__SampleData","value":"true"}]' >/dev/null || true
+  # Đảm bảo service cũ cũng có Seed__SampleData: PATCH tạo mới, 409/422 (đã có) thì PUT update.
+  Resp=$(curl -sS --max-time 60 -w $'\n%{http_code}' -X PATCH "https://api.render.com/v1/services/$SERVICE_ID/env-vars" \
+    -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
+    -d '[{"key":"Seed__SampleData","value":"true"}]')
+  EV_CODE=${Resp##*$'\n'}
+  if [ "$EV_CODE" = "201" ] || [ "$EV_CODE" = "200" ]; then
+    echo "→ Đã thêm Seed__SampleData=true"
+  else
+    Resp=$(curl -sS --max-time 60 -w $'\n%{http_code}' -X PUT "https://api.render.com/v1/services/$SERVICE_ID/env-vars/Seed__SampleData" \
+      -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
+      -d '{"value":"true"}')
+    EV_CODE=${Resp##*$'\n'}
+    if [ "$EV_CODE" = "201" ] || [ "$EV_CODE" = "200" ]; then
+      echo "→ Đã update Seed__SampleData=true"
+    else
+      echo "⚠ Không set được Seed__SampleData (HTTP $EV_CODE): ${Resp%$'\n'*}"
+    fi
+  fi
   JSON=$(rapi -X POST "https://api.render.com/v1/services/$SERVICE_ID/deploys" -d '{"clearCache":"do_not_clear"}')
   DEPLOY_ID=$(jq -r '.id // empty' <<<"$JSON")
 fi
@@ -173,6 +188,25 @@ if [ -n "$DEPLOY_ID" ]; then
     sleep 15
   done
 fi
+
+# ─── Kiểm chứng data mẫu thật sự có trong DB ────────────────────────────────
+BASE_URL=${SERVICE_URL:-https://${RENDER_SERVICE_NAME}.onrender.com}
+echo "→ Kiểm tra Seed__SampleData trên service..."
+curl -sS --max-time 60 -H "Authorization: Bearer $RENDER_API_KEY" \
+  "https://api.render.com/v1/services/$SERVICE_ID/env-vars" \
+  | jq -e --arg k "Seed__SampleData" '(.envVars // .)[]? | select(.key==$k)' >/dev/null \
+  && echo "  ✓ env var có mặt" \
+  || echo "  ✗ env var THIẾU — sửa trong dashboard.render.com → Environment"
+
+echo "→ Thử login bằng tài khoản data mẫu (chờ app ngủ dậy ~60s nếu cần)..."
+for _ in $(seq 1 4); do
+  LOGIN=$(curl -sS --max-time 90 -X POST "$BASE_URL/api/app/auth/login" \
+    -H "Content-Type: application/json" \
+    -d '{"email":"owner@klaundry.local","password":"Owner@12345"}')
+  [[ "$LOGIN" == *"accessToken"* ]] && { echo "  ✓ Data mẫu OK — login được"; break; }
+  echo "  ... chưa được ($LOGIN)"
+  sleep 15
+done
 
 cat <<EOF
 

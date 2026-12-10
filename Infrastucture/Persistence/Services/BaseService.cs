@@ -135,9 +135,7 @@ namespace Infrastucture.Persistence.Services
 
             await _repository.UpdateAsync(entities, autoSave: false);
 
-
             await SaveChangesAsync();
-
         }
     }
 }

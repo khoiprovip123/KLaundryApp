@@ -1,8 +1,9 @@
-using Application.Partners.Queries;
+﻿using Application.Partners.Queries;
 using Application.Partners.Commands;
 using Domain.Constants;
 using LaundryAPI.Attributes;
 using LaundryAPI.Extensions;
+using LHK.Share.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,11 +19,7 @@ public class CustomersController : BaseApiController
     public async Task<IActionResult> GetCustomers([FromQuery] GetPagePartnerQuery query)
     {
         // CRITICAL: Get CompanyId from JWT
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Note: The GetPagePartnerQueryHandler uses WorkContext.CompanyId for filtering,
         // which is automatically populated from JWT claims via CurrentUser
@@ -35,11 +32,7 @@ public class CustomersController : BaseApiController
     [CheckAccess(Actions = Permissions.Partners_View)]
     public async Task<IActionResult> GetCustomerById(Guid id)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         var res = await Mediator.Send(new GetPartnerByIdQuery { Id = id });
 
@@ -54,11 +47,7 @@ public class CustomersController : BaseApiController
     [CheckAccess(Actions = Permissions.Partners_Create)]
     public async Task<IActionResult> CreateCustomer([FromBody] CreatePartnerCommand command)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Note: CreatePartnerCommandHandler uses WorkContext.CompanyId to set CompanyId
         // which is automatically populated from JWT claims via CurrentUser
@@ -72,13 +61,9 @@ public class CustomersController : BaseApiController
     [CheckAccess(Actions = Permissions.Partners_Update)]
     public async Task<IActionResult> UpdateCustomer(Guid id, [FromBody] UpdatePartnerCommand command)
     {
-        if (id != command.Id) return BadRequest("Id không khớp");
+        if (id != command.Id) throw new UserFriendlyException("Id không khớp", "ID_MISMATCH");
 
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Tenant an toàn bởi UpdatePartnerCommandHandler (WorkContext) + write guard.
         var res = await Mediator.Send(command);
@@ -90,11 +75,7 @@ public class CustomersController : BaseApiController
     [CheckAccess(Actions = Permissions.Partners_Delete)]
     public async Task<IActionResult> DeleteCustomer(Guid id)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Tenant an toàn bởi DeletePartnerCommandHandler (WorkContext) + write guard.
         var res = await Mediator.Send(new DeletePartnerCommand { Id = id });

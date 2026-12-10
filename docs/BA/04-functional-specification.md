@@ -58,29 +58,29 @@ Quy ước chung áp dụng cho mọi tính năng:
 
 ---
 
-## F-03 · Quản lý Công ty (SuperAdmin)
+## F-03 · Quản lý Cửa hàng (SuperAdmin)
 
 | | |
 |---|---|
 | **Mục đích** | Vòng đời cửa hàng (tenant): tạo, sửa, tạm ngưng, xoá dữ liệu |
 | **Actor** | SuperAdmin |
-| **Input (tạo)** | Tên công ty, tên chủ, SĐT, ngày bắt đầu, khoá kỳ, Active, username-chủ (email), mật khẩu-chủ |
+| **Input (tạo)** | Tên cửa hàng, tên chủ, SĐT, ngày bắt đầu, khoá kỳ, Active, username-chủ (email), mật khẩu-chủ |
 | **Output** | Company + tài khoản UserRoot + Partner đại diện + chuỗi mã mặc định |
 
 **Business Rules**
-1. Tạo công ty = **1 giao dịch** tạo 3 đối tượng: Company, User chủ cửa hàng (`IsUserRoot=true`, role `UserRoot`), Partner đại diện + IRSequence mặc định.
+1. Tạo cửa hàng = **1 giao dịch** tạo 3 đối tượng: Company, User chủ cửa hàng (`IsUserRoot=true`, role `UserRoot`), Partner đại diện + IRSequence mặc định.
 2. Username chủ cửa hàng **phải là email** (vừa là email đăng nhập).
 3. Mật khẩu theo Identity: ≥ 8 ký tự, có chữ số.
-4. "Xóa" công ty = soft delete (`Active=false`); chủ cửa hàng không login được, dữ liệu giữ nguyên.
+4. "Xóa" cửa hàng = soft delete (`Active=false`); chủ cửa hàng không login được, dữ liệu giữ nguyên.
 5. "Xóa dữ liệu" = xoá cứng toàn bộ dữ liệu nghiệp vụ (đơn, thanh toán, khách, dịch vụ, template, nhóm quyền…) — **không** xoá Company + user, không hoàn tác.
 6. Cập nhật được `PeriodLockDate` — dùng để gia hạn gói dịch vụ.
 
-**Validation**: id trong body phải khớp id trên URL; tên công ty bắt buộc.
+**Validation**: id trong body phải khớp id trên URL; tên cửa hàng bắt buộc.
 
 **Error cases**: tạo trùng username → lỗi Identity trùng user; xoá dữ liệu cần quyền SuperAdmin (cross-tenant scope).
 
 **AC**
-- AC1: Tạo công ty xong → chủ cửa hàng đăng nhập được ngay tại `/app`, thấy cửa hàng trống.
+- AC1: Tạo cửa hàng xong → chủ cửa hàng đăng nhập được ngay tại `/app`, thấy cửa hàng trống.
 - AC2: Đặt `Active=false` → chủ cửa hàng không đăng nhập được, dữ liệu không mất.
 - AC3: Xóa dữ liệu xong → cửa hàng đăng nhập được nhưng mọi danh sách rỗng.
 

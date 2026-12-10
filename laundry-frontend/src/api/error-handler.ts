@@ -11,7 +11,7 @@ export const handleApiError = (error: AxiosError): ApiError => {
   if (error.response) {
     const data = error.response.data as any;
     return {
-      message: data?.message || 'An error occurred',
+      message: data?.error?.message || data?.message || 'An error occurred',
       statusCode: error.response.status,
       details: data,
     };

@@ -30,9 +30,9 @@ Tổng hợp mọi quy tắc dùng chung: tính toán, điều kiện bắt bu�
 | BR-17 | Hủy phiếu: chưa hủy trước đó (chưa có dòng âm) | `PAYMENT_ALREADY_CANCELLED` |
 | BR-18 | Hủy phiếu: phải có ít nhất 1 phân bổ dương | `NO_PAYMENT_TO_CANCEL` |
 | BR-19 | Mật khẩu Identity: ≥ 8 ký tự, có chữ số | Lỗi Identity |
-| BR-20 | Username chủ cửa hàng khi tạo công ty phải là email | Validation |
+| BR-20 | Username chủ cửa hàng khi tạo cửa hàng phải là email | Validation |
 | BR-21 | Đăng nhập app: user Active, có CompanyId, Company Active, `PeriodLockDate >= now` | "Subscription expired" khi hết hạn gói |
-| BR-22 | Đổi `id` trong body phải khớp id trên URL (cập nhật công ty) | Validation |
+| BR-22 | Đổi `id` trong body phải khớp id trên URL (cập nhật cửa hàng) | Validation |
 
 ## C. Quy tắc dữ liệu & multi-tenant
 

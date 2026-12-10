@@ -91,7 +91,7 @@ erDiagram
 | `NameNoSign` | string | ✅ | Tên không dấu (tìm kiếm bỏ dấu) |
 | `Phone` | string | — | SĐT; đổi SĐT → DisplayName cập nhật |
 | `PhoneLastThreeDigits` | string? | — | 3 số cuối SĐT — **tự trích** nếu không nhập; dùng tìm nhanh |
-| `IsCustomer` / `IsCompany` | bool | — | Phân loại: khách hàng / công ty (module Khách chỉ hiện IsCustomer) |
+| `IsCustomer` / `IsCompany` | bool | — | Phân loại: khách hàng / cửa hàng (module Khách chỉ hiện IsCustomer) |
 | `Address`, `CityCode/Name`, `DistrictCode/Name`, `WardCode/Name` | string? | — | Địa chỉ 3 cấp |
 | `SequencePrefix` / `SequenceNumber` | string / int? | — | Tách từ Ref để sort |
 | `Active` | bool | ✅ | Mặc định true |

@@ -1,20 +1,20 @@
-import React, { useState } from 'react';
-import PageHeader from '../../components/ui/PageHeader';
 import {
-	Box,
-	Button,
-	FormControl,
-	FormLabel,
-	HStack,
-	Input,
-	Stack,
-	Switch,
-	useToast,
+    Box,
+    Button,
+    FormControl,
+    FormLabel,
+    HStack,
+    Input,
+    Stack,
+    Switch,
+    useToast,
 } from '@chakra-ui/react';
-import { createCompany } from '../../api/companies';
-import type { CreateCompanyRequest } from '../../api/companies';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import type { CreateCompanyRequest } from '../../api/companies';
+import { createCompany } from '../../api/companies';
 import Breadcrumb from '../../components/Breadcrumb';
+import PageHeader from '../../components/ui/PageHeader';
 
 const CompanyCreate: React.FC = () => {
 	const [form, setForm] = useState<CreateCompanyRequest>({
@@ -44,7 +44,7 @@ const CompanyCreate: React.FC = () => {
 				subscriptionStartDate: new Date(form.subscriptionStartDate).toISOString(),
 				periodLockDate: form.periodLockDate ? new Date(form.periodLockDate).toISOString() : null,
 			});
-			toast({ status: 'success', title: 'Tạo công ty thành công' });
+			toast({ status: 'success', title: 'Tạo cửa hàng thành công' });
 			navigate('/companies');
 		} catch (err: any) {
 			// Toast error đã được xử lý tự động bởi http wrapper
@@ -56,8 +56,8 @@ const CompanyCreate: React.FC = () => {
 	return (
 		<Box className="flex flex-col h-full w-full">
 			<PageHeader
-				title="Thêm công ty"
-				breadcrumb={<Breadcrumb items={[{ label: 'Công ty', to: '/admin/companies' }, { label: 'Thêm' }]} />}
+				title="Thêm cửa hàng"
+				breadcrumb={<Breadcrumb items={[{ label: 'Cửa hàng', to: '/admin/companies' }, { label: 'Thêm' }]} />}
 			/>
 
 			<div className="flex-1 w-full overflow-auto">
@@ -65,7 +65,7 @@ const CompanyCreate: React.FC = () => {
 					<Box as="form" onSubmit={handleSubmit} className="h-full flex flex-col">
 						<Stack spacing={4} className="flex-1">
 							<FormControl isRequired>
-								<FormLabel>Tên công ty</FormLabel>
+								<FormLabel>Tên cửa hàng</FormLabel>
 								<Input value={form.companyName} onChange={(e: React.ChangeEvent<HTMLInputElement>) => update('companyName', e.target.value)} />
 							</FormControl>
 							<FormControl isRequired>

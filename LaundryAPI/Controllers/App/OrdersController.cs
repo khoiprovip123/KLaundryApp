@@ -1,10 +1,11 @@
-using Application.Orders.Commands;
+﻿using Application.Orders.Commands;
 using Application.Orders.Queries;
 using Application.Promotions.Queries;
 using Domain.Constants;
 using LaundryAPI.Attributes;
 using LaundryAPI.DTOs;
 using LaundryAPI.Extensions;
+using LHK.Share.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,14 +21,10 @@ public class OrdersController : BaseApiController
     public async Task<IActionResult> GetOrders([FromQuery] GetOrdersQuery query)
     {
         // CRITICAL: Get CompanyId from JWT
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Enforce CompanyId filter
-        query.CompanyId = companyId.Value;
+        query.CompanyId = companyId;
 
         var res = await Mediator.Send(query);
         return Ok(res);
@@ -37,11 +34,7 @@ public class OrdersController : BaseApiController
     [CheckAccess(Actions = Permissions.Orders_View)]
     public async Task<IActionResult> GetOrderById(Guid id)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         var res = await Mediator.Send(new GetOrderByIdQuery { Id = id });
 
@@ -49,12 +42,7 @@ public class OrdersController : BaseApiController
         // của company khác nên query trả null cho cả hai, không lộ đơn hàng có tồn tại.
         // Lỗi hệ thống (DB...) vẫn exception → 500 qua GlobalExceptionFilter.
         if (res == null)
-        {
-            return NotFound(new ErrorResponse
-            {
-                Error = new ErrorInfo { Code = "ORDER_NOT_FOUND", Message = "Đơn hàng không tồn tại." }
-            });
-        }
+            throw new KeyNotFoundException("Đơn hàng không tồn tại.");
 
         return Ok(res);
     }
@@ -79,7 +67,7 @@ public class OrdersController : BaseApiController
     public async Task<IActionResult> UpdateOrderStatus(Guid id, [FromBody] UpdateOrderStatusCommand command)
     {
         if (id != command.OrderId)
-            return BadRequest("Id không khớp");
+            throw new UserFriendlyException("Id không khớp", "ID_MISMATCH");
 
         // Cách ly tenant do global query filter + write guard, không cần kiểm tra company ở đây.
         await Mediator.Send(command);
@@ -91,14 +79,10 @@ public class OrdersController : BaseApiController
     [CheckAccess(Actions = Permissions.Orders_Delete)]
     public async Task<IActionResult> DeleteOrder(Guid id)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Verify order belongs to user's company before deleting
-        var command = new DeleteOrderCommand { Id = id, CompanyId = companyId.Value };
+        var command = new DeleteOrderCommand { Id = id, CompanyId = companyId };
         await Mediator.Send(command);
         return Ok(new { message = "Xóa đơn hàng thành công." });
     }
@@ -107,11 +91,7 @@ public class OrdersController : BaseApiController
     [CheckAccess(Actions = Permissions.Orders_View)]
     public async Task<IActionResult> GetOrderPrint(Guid id, [FromQuery] string printType = "Receive", [FromQuery] Guid? templateId = null)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         if (templateId.HasValue)
         {
@@ -120,7 +100,7 @@ public class OrdersController : BaseApiController
                 OrderId = id,
                 PrintType = printType,
                 TemplateId = templateId,
-                CompanyId = companyId.Value
+                CompanyId = companyId
             });
             return Ok(res);
         }
@@ -129,7 +109,7 @@ public class OrdersController : BaseApiController
         {
             OrderId = id,
             PrintType = printType,
-            CompanyId = companyId.Value
+            CompanyId = companyId
         });
         return Ok(res2);
     }

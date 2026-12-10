@@ -46,10 +46,10 @@ namespace Application.PermissionGroups.Commands
             // (SuperAdmin không có claim company → cần scope để query + ghi company-owned).
             using (_tenantScope.Begin(companyId.Value))
             {
-                // Kiểm tra tên nhóm quyền đã tồn tại chưa trong cùng công ty
+                // Kiểm tra tên nhóm quyền đã tồn tại chưa trong cùng cửa hàng
                 var isExists = await _permissionGroupService.IsNameExistsAsync(request.Name, companyId);
                 if (isExists)
-                    throw new UserFriendlyException("Tên nhóm quyền đã tồn tại trong công ty này");
+                    throw new UserFriendlyException("Tên nhóm quyền đã tồn tại trong cửa hàng này");
 
                 // Tạo nhóm quyền mới
                 var permissionGroup = new PermissionGroup

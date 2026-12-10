@@ -1,7 +1,8 @@
-using Application.Companies.Commands;
+﻿using Application.Companies.Commands;
 using Application.Companies.Queries;
 using Domain.Constants;
 using LaundryAPI.Attributes;
+using LHK.Share.Exceptions;
 using LaundryAPI.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -49,7 +50,7 @@ public class CompaniesController : BaseApiController
     [CheckAccess(Actions = Permissions.Companies_Update)]
     public async Task<IActionResult> UpdateCompany(Guid id, [FromBody] UpdateCompanyCommand command)
     {
-        if (id != command.Id) return BadRequest("Id không khớp");
+        if (id != command.Id) throw new UserFriendlyException("Id không khớp", "ID_MISMATCH");
         var res = await Mediator.Send(command);
         return Ok(res);
     }

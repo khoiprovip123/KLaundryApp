@@ -6,7 +6,7 @@ Tài liệu màn hình & thao tác. Quy ước: quyền che nút chỉ là lớp
 
 | Khu vực | URL | Ai dùng | Giao diện chung |
 |---|---|---|---|
-| **Admin portal** | `/admin/*` | SuperAdmin | Sidebar "Quản trị hệ thống", menu 1 mục: Công ty |
+| **Admin portal** | `/admin/*` | SuperAdmin | Sidebar "Quản trị hệ thống", menu 1 mục: Cửa hàng |
 | **App portal** | `/app/*` | Chủ cửa hàng, nhân viên | Sidebar với tiêu đề = tên cửa hàng, menu 7 mục lọc theo quyền; hỗ trợ mobile (sidebar thu thành drawer, bảng chuyển card) |
 
 Menu App portal (hiện theo quyền của user):
@@ -32,16 +32,16 @@ Menu App portal (hiện theo quyền của user):
 
 ## 2. Admin Portal
 
-### 2.1. Danh sách Công ty — `/admin/companies`
+### 2.1. Danh sách Cửa hàng — `/admin/companies`
 | Thành phần | Chi tiết |
 |---|---|
-| Bảng | Tên công ty, Chủ sở hữu, Điện thoại, Hoạt động (badge), Ngày bắt đầu, Khóa kỳ, Hành động |
+| Bảng | Tên cửa hàng, Chủ sở hữu, Điện thoại, Hoạt động (badge), Ngày bắt đầu, Khóa kỳ, Hành động |
 | Nút | "Thêm mới" (che nếu không có quyền Companies.Create) |
 | Hành động từng dòng | Sửa (modal CompanyEditModal), Xóa (AlertDialog xác nhận) — gate theo Companies.Update/Delete |
 | Phân trang | Số trang + chọn page-size |
 
-### 2.2. Tạo / Sửa Công ty — `/admin/companies/new`, modal sửa
-- Trường: Tên công ty, Chủ sở hữu, SĐT, Ngày bắt đầu, Khóa kỳ, switches Active (cửa hàng) và Active (partner).
+### 2.2. Tạo / Sửa Cửa hàng — `/admin/companies/new`, modal sửa
+- Trường: Tên cửa hàng, Chủ sở hữu, SĐT, Ngày bắt đầu, Khóa kỳ, switches Active (cửa hàng) và Active (partner).
 - **Chỉ khi tạo**: UserName (email chủ cửa hàng) + Mật khẩu.
 - Điều hướng: Lưu → về danh sách; Cancel → danh sách.
 

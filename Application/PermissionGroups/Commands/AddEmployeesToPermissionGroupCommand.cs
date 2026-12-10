@@ -33,14 +33,14 @@ namespace Application.PermissionGroups.Commands
             if (permissionGroup == null)
                 throw new UserFriendlyException("Không tìm thấy nhóm quyền");
 
-            // Kiểm tra nhân viên có thuộc cùng công ty không (nếu không phải SuperAdmin)
+            // Kiểm tra nhân viên có thuộc cùng cửa hàng không (nếu không phải SuperAdmin)
             if (!_workContext.IsSuperAdmin && permissionGroup.CompanyId.HasValue)
             {
                 var employees = await _permissionGroupService.ValidateEmployeesBelongToCompanyAsync(request.EmployeeIds, permissionGroup.CompanyId.Value);
 
                 var invalidEmployees = employees.Where(e => e.CompanyId != permissionGroup.CompanyId).ToList();
                 if (invalidEmployees.Any())
-                    throw new UserFriendlyException($"Các nhân viên không thuộc công ty này: {string.Join(", ", invalidEmployees.Select(e => e.UserName))}");
+                    throw new UserFriendlyException($"Các nhân viên không thuộc cửa hàng này: {string.Join(", ", invalidEmployees.Select(e => e.UserName))}");
             }
 
             // Thêm các nhân viên vào nhóm quyền

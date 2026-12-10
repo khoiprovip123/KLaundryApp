@@ -1,7 +1,8 @@
-using Application.Dashboard.Queries;
+﻿using Application.Dashboard.Queries;
 using Domain.Constants;
 using LaundryAPI.Attributes;
 using LaundryAPI.Extensions;
+using LHK.Share.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,14 +18,10 @@ public class DashboardController : BaseApiController
     public async Task<IActionResult> GetDashboardStats([FromQuery] GetDashboardStatsQuery query)
     {
         // CRITICAL: Get CompanyId from JWT
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Enforce CompanyId filter
-        query.CompanyId = companyId.Value;
+        query.CompanyId = companyId;
 
         var res = await Mediator.Send(query);
         return Ok(res);
@@ -34,14 +31,10 @@ public class DashboardController : BaseApiController
     public async Task<IActionResult> GetCountOrdersToday([FromQuery] GetCountOrdersTodayByStatusQuery query)
     {
         // CRITICAL: Get CompanyId from JWT
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Enforce CompanyId filter
-        query.CompanyId = companyId.Value;
+        query.CompanyId = companyId;
 
         var res = await Mediator.Send(query);
         return Ok(res);
@@ -51,14 +44,10 @@ public class DashboardController : BaseApiController
     public async Task<IActionResult> GetRevenueForTheDay([FromQuery] GetRevenueForTheDayQuery query)
     {
         // CRITICAL: Get CompanyId from JWT
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Enforce CompanyId filter
-        query.CompanyId = companyId.Value;
+        query.CompanyId = companyId;
 
         var res = await Mediator.Send(query);
         return Ok(res);

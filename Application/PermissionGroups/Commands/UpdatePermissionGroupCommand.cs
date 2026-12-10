@@ -33,7 +33,7 @@ namespace Application.PermissionGroups.Commands
             // Kiểm tra tên nhóm quyền đã tồn tại chưa (trừ chính nó)
             var isExists = await _permissionGroupService.IsNameExistsAsync(request.Name, permissionGroup.CompanyId, request.Id);
             if (isExists)
-                throw new UserFriendlyException("Tên nhóm quyền đã tồn tại trong công ty này");
+                throw new UserFriendlyException("Tên nhóm quyền đã tồn tại trong cửa hàng này");
 
             // Cập nhật thông tin
             permissionGroup.UpdateDetails(request.Name, request.Description, request.Permissions, request.Active);

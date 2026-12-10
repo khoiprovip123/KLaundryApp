@@ -1,5 +1,5 @@
-import { FiBriefcase } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
+import { FiBriefcase } from 'react-icons/fi';
 
 export type AdminNavItem = {
 	label: string;
@@ -9,7 +9,7 @@ export type AdminNavItem = {
 
 export const adminNavConfig: AdminNavItem[] = [
 	{
-		label: 'Công ty',
+		label: 'Cửa hàng',
 		path: '/admin/companies',
 		icon: FiBriefcase,
 	},

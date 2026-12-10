@@ -1,7 +1,8 @@
-using Application.PrintTemplates.Commands;
+﻿using Application.PrintTemplates.Commands;
 using Application.PrintTemplates.Queries;
 using Domain.Constants;
 using LaundryAPI.Attributes;
+using LHK.Share.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -43,7 +44,7 @@ namespace LaundryAPI.Controllers
         public async Task<IActionResult> UpdatePrintTemplate(Guid id, [FromBody] UpdatePrintTemplateCommand command)
         {
             if (id != command.Id)
-                return BadRequest("Id không khớp");
+                throw new UserFriendlyException("Id không khớp", "ID_MISMATCH");
             await Mediator.Send(command);
             return Ok(new { message = "Cập nhật template thành công." });
         }

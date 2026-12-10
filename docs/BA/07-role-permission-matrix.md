@@ -10,10 +10,10 @@
 
 | Mã quyền | Mô tả |
 |---|---|
-| `Companies.View` | Xem công ty/cửa hàng (và dùng cho xem Nhân viên, Nhóm quyền) |
-| `Companies.Create` | Tạo công ty / nhân viên / nhóm quyền |
-| `Companies.Update` | Sửa công ty / nhân viên / nhóm quyền / gán thành viên |
-| `Companies.Delete` | Xóa công ty / nhân viên / nhóm quyền |
+| `Companies.View` | Xem cửa hàng/cửa hàng (và dùng cho xem Nhân viên, Nhóm quyền) |
+| `Companies.Create` | Tạo cửa hàng / nhân viên / nhóm quyền |
+| `Companies.Update` | Sửa cửa hàng / nhân viên / nhóm quyền / gán thành viên |
+| `Companies.Delete` | Xóa cửa hàng / nhân viên / nhóm quyền |
 | `Partners.View` | Xem khách hàng |
 | `Partners.Create` | Tạo khách |
 | `Partners.Update` | Sửa khách |
@@ -70,7 +70,7 @@ Endpoint nào yêu cầu quyền nào: xem [02 · Module Map](02-module-map.md).
 | Dịch vụ | `Services.View` | `Services.Create` | `Services.Update` | `Services.Delete` | — |
 | Nhân viên | `Companies.View` | `Companies.Create` | `Companies.Update` | `Companies.Delete` ⚠️ chặn SA/UserRoot | — |
 | Nhóm quyền | `Companies.View` | `Companies.Create` | `Companies.Update` (gồm gán thành viên) | `Companies.Delete` | — |
-| Công ty (Admin) | `Companies.View` | `Companies.Create` | `Companies.Update` | `Companies.Delete` (soft) + xóa dữ liệu | Chỉ SuperAdmin, token admin |
+| Cửa hàng (Admin) | `Companies.View` | `Companies.Create` | `Companies.Update` | `Companies.Delete` (soft) + xóa dữ liệu | Chỉ SuperAdmin, token admin |
 | Dashboard/Báo cáo | `Orders.View` | — | — | — | — |
 | Template in | `Orders.View` | `Orders.Update` | `Orders.Update` | `Orders.Update` | — |
 | Chuỗi mã | đăng nhập | đăng nhập ⚠️ | đăng nhập ⚠️ | đăng nhập ⚠️ | Chưa gate permission |
@@ -88,4 +88,4 @@ Endpoint nào yêu cầu quyền nào: xem [02 · Module Map](02-module-map.md).
 | Tài khoản | Đặc điểm |
 |---|---|
 | **SuperAdmin** (`IsSuperAdmin`, role `SuperAdmin`) | Đăng nhập Admin portal; quản lý vòng đời cửa hàng; chỉ chạm dữ liệu nghiệp vụ qua chức năng "Xóa dữ liệu cửa hàng"; bị chặn đăng nhập app |
-| **UserRoot** (`IsUserRoot`, role `UserRoot`) | Chủ cửa hàng — toàn quyền 20 quyền **trong đúng cửa hàng của mình**; được tạo tự động khi SuperAdmin tạo công ty; không thể bị xóa qua module nhân viên |
+| **UserRoot** (`IsUserRoot`, role `UserRoot`) | Chủ cửa hàng — toàn quyền 20 quyền **trong đúng cửa hàng của mình**; được tạo tự động khi SuperAdmin tạo cửa hàng; không thể bị xóa qua module nhân viên |

@@ -1,7 +1,8 @@
-using Application.Reports.Queries;
+﻿using Application.Reports.Queries;
 using Domain.Constants;
 using LaundryAPI.Attributes;
 using LaundryAPI.Extensions;
+using LHK.Share.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,14 +18,10 @@ public class ReportsController : BaseApiController
     public async Task<IActionResult> GetRevenueReport([FromQuery] GetRevenueReportQuery query)
     {
         // CRITICAL: Get CompanyId from JWT
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Enforce CompanyId filter (handler phải lọc theo CompanyId này)
-        query.CompanyId = companyId.Value;
+        query.CompanyId = companyId;
 
         var res = await Mediator.Send(query);
         return Ok(res);
@@ -34,13 +31,9 @@ public class ReportsController : BaseApiController
     [CheckAccess(Actions = Permissions.Finance_View)]
     public async Task<IActionResult> GetDailyCashflow([FromQuery] GetDailyCashflowQuery query)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
-        query.CompanyId = companyId.Value;
+        query.CompanyId = companyId;
 
         return Ok(await Mediator.Send(query));
     }

@@ -1,32 +1,32 @@
-import React, { useEffect, useMemo, useState } from "react";
 import {
-  AlertDialog,
-  AlertDialogBody,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogOverlay,
-  Box,
-  Button,
-  ButtonGroup,
-  Flex,
-  IconButton,
-  Badge,
-  Select,
-  Text,
-  useToast,
+    AlertDialog,
+    AlertDialogBody,
+    AlertDialogContent,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogOverlay,
+    Badge,
+    Box,
+    Button,
+    ButtonGroup,
+    Flex,
+    IconButton,
+    Select,
+    Text,
+    useToast,
 } from "@chakra-ui/react";
+import React, { useEffect, useMemo, useState } from "react";
+import { FiChevronLeft, FiChevronRight, FiPlus } from 'react-icons/fi';
 import { useNavigate } from "react-router-dom";
 import type { CompanyDto } from "../../api/companies";
 import { deleteCompany, getCompanies } from "../../api/companies";
-import { FiChevronLeft, FiChevronRight, FiPlus } from 'react-icons/fi';
 import CompanyEditModal from "../../components/CompanyEditModal";
-import PageHeader from "../../components/ui/PageHeader";
+import { ProtectedButton } from "../../components/ProtectedButton";
 import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
-import { ProtectedButton } from "../../components/ProtectedButton";
-import { useAuth } from "../../hooks/useAuth";
+import PageHeader from "../../components/ui/PageHeader";
 import { Permissions } from "../../constants/permissions";
+import { useAuth } from "../../hooks/useAuth";
 
 const CompaniesList: React.FC = () => {
   const [items, setItems] = useState<CompanyDto[]>([]);
@@ -152,7 +152,7 @@ const CompaniesList: React.FC = () => {
                 loading={loading}
                 skeletonRows={6}
                 columns={[
-                  { key: 'name', header: 'Tên công ty', render: (c) => <Text fontSize="sm" fontWeight={500}>{c.companyName}</Text> },
+                  { key: 'name', header: 'Tên cửa hàng', render: (c) => <Text fontSize="sm" fontWeight={500}>{c.companyName}</Text> },
                   { key: 'owner', header: 'Chủ sở hữu', render: (c) => <Text fontSize="sm">{c.ownerName}</Text> },
                   { key: 'phone', header: 'Điện thoại', render: (c) => <Text fontSize="sm" color="gray.600">{c.phone}</Text> },
                   { key: 'active', header: 'Hoạt động', render: (c) => <Badge colorScheme={c.active ? 'green' : 'gray'}>{c.active ? 'Đang hoạt động' : 'Ngừng'}</Badge> },
@@ -288,7 +288,7 @@ const CompaniesList: React.FC = () => {
           <AlertDialogContent>
             <AlertDialogHeader>Xác nhận xóa</AlertDialogHeader>
             <AlertDialogBody>
-              Bạn có chắc muốn xóa công ty này?
+              Bạn có chắc muốn xóa cửa hàng này?
             </AlertDialogBody>
             <AlertDialogFooter>
               <Button 

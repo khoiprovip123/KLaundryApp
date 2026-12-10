@@ -349,7 +349,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <div class="font-medium text-on-surface">Hóa chất &amp; nguyên liệu</div>
                     <div class="text-on-surface-variant">Mua 2 thùng nước giặt công nghiệp</div>
                   </td>
-                  <td class="py-2.5 px-gutter-md text-on-surface-variant whitespace-nowrap">Công ty ABC</td>
+                  <td class="py-2.5 px-gutter-md text-on-surface-variant whitespace-nowrap">Cửa hàng ABC</td>
                   <td class="py-2.5 px-gutter-md whitespace-nowrap">Chuyển khoản</td>
                   <td class="py-2.5 px-gutter-md text-right font-bold text-warning tabular-nums whitespace-nowrap">−1.200.000 ₫</td>
                   <td class="py-2.5 px-gutter-lg text-on-surface-variant whitespace-nowrap">Nguyễn Văn Nam</td>
@@ -428,7 +428,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="px-gutter-md py-gutter-sm flex items-start justify-between gap-gutter-sm">
               <div class="min-w-0">
                 <div class="font-label text-label-sm text-on-surface truncate">Hóa chất &amp; nguyên liệu — PC-2026-0342</div>
-                <div class="font-body text-body-sm text-on-surface-variant mt-0.5">03/12 10:12 · Chuyển khoản · Công ty ABC</div>
+                <div class="font-body text-body-sm text-on-surface-variant mt-0.5">03/12 10:12 · Chuyển khoản · Cửa hàng ABC</div>
               </div>
               <span class="shrink-0 font-label text-label-sm text-warning tabular-nums">−1.200.000 ₫</span>
             </div>
@@ -504,7 +504,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <td class="py-2.5 px-gutter-xl whitespace-nowrap text-on-surface-variant">03/12/2026</td>
                 <td class="py-2.5 px-gutter-md font-medium">PC-2026-0342</td>
                 <td class="py-2.5 px-gutter-md">Hóa chất &amp; nguyên liệu</td>
-                <td class="py-2.5 px-gutter-md text-on-surface-variant">Công ty ABC</td>
+                <td class="py-2.5 px-gutter-md text-on-surface-variant">Cửa hàng ABC</td>
                 <td class="py-2.5 px-gutter-md whitespace-nowrap">Chuyển khoản</td>
                 <td class="py-2.5 px-gutter-md text-right font-bold tabular-nums whitespace-nowrap">1.200.000 ₫</td>
                 <td class="py-2.5 px-gutter-md">
@@ -652,7 +652,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span class="font-label text-label-sm text-on-surface truncate">Hóa chất &amp; nguyên liệu — 1.200.000 ₫</span>
               <span class="shrink-0 inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-[11px]">Hiệu lực</span>
             </div>
-            <div class="font-body text-body-sm text-on-surface-variant mt-0.5">03/12 · PC-2026-0342 · Chuyển khoản · Công ty ABC</div>
+            <div class="font-body text-body-sm text-on-surface-variant mt-0.5">03/12 · PC-2026-0342 · Chuyển khoản · Cửa hàng ABC</div>
             <div class="flex gap-2 mt-2">
               <button type="button" class="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded border border-outline-variant font-label text-label-sm text-on-surface"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">edit</span>Sửa</button>
               <button type="button" class="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded border border-error/40 text-error font-label text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">cancel</span>Hủy</button>

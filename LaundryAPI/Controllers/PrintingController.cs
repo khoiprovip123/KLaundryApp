@@ -170,7 +170,9 @@ public class PrintingController : BaseApiController
     {
         var all = await Mediator.Send(new GetPrintDocumentDefinitionsQuery());
         var found = all.Find(d => string.Equals(d.Code, code, StringComparison.OrdinalIgnoreCase));
-        return found == null ? NotFound(new { message = "Không tìm thấy định nghĩa tài liệu." }) : Ok(found);
+        if (found == null)
+            throw new KeyNotFoundException("Không tìm thấy định nghĩa tài liệu.");
+        return Ok(found);
     }
 
     // ── Render ───────────────────────────────────────────────────────────────

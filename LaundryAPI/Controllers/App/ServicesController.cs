@@ -1,8 +1,9 @@
-using Application.Services.Queries;
+﻿using Application.Services.Queries;
 using Application.Services.Commands;
 using Domain.Constants;
 using LaundryAPI.Attributes;
 using LaundryAPI.Extensions;
+using LHK.Share.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,11 +19,7 @@ public class ServicesController : BaseApiController
     public async Task<IActionResult> GetServices([FromQuery] GetPageServiceQuery query)
     {
         // CRITICAL: Get CompanyId from JWT
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Note: CompanyId filtering is handled in the query handler via WorkContext
         // which gets it from the HTTP context claims
@@ -35,11 +32,7 @@ public class ServicesController : BaseApiController
     [CheckAccess(Actions = Permissions.Services_View)]
     public async Task<IActionResult> GetServiceById(Guid id)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         var res = await Mediator.Send(new GetServiceByIdQuery { Id = id });
 
@@ -55,11 +48,7 @@ public class ServicesController : BaseApiController
     [CheckAccess(Actions = Permissions.Services_Create)]
     public async Task<IActionResult> CreateService([FromBody] CreateServiceCommand command)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Note: CompanyId is automatically set in the command handler via WorkContext
         // which gets it from the HTTP context claims
@@ -73,13 +62,9 @@ public class ServicesController : BaseApiController
     [CheckAccess(Actions = Permissions.Services_Update)]
     public async Task<IActionResult> UpdateService(Guid id, [FromBody] UpdateServiceCommand command)
     {
-        if (id != command.Id) return BadRequest("Id không khớp");
+        if (id != command.Id) throw new UserFriendlyException("Id không khớp", "ID_MISMATCH");
 
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Verify service belongs to user's company before updating
         // Note: The command handler should include CompanyId validation
@@ -92,11 +77,7 @@ public class ServicesController : BaseApiController
     [CheckAccess(Actions = Permissions.Services_Delete)]
     public async Task<IActionResult> DeleteService(Guid id)
     {
-        var companyId = User.GetCompanyIdAsGuid();
-        if (companyId == null)
-        {
-            return BadRequest("Invalid token: missing companyId");
-        }
+        var companyId = User.GetCompanyIdAsGuidOrThrow();
 
         // Verify service belongs to user's company before deleting
         // Note: The command handler should include CompanyId validation

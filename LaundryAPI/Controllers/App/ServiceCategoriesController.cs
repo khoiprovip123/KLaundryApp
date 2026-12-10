@@ -25,6 +25,7 @@ public class ServiceCategoriesController : BaseApiController
         return Ok(res);
     }
 
+    [Uow]
     [HttpPost]
     [CheckAccess(Actions = Permissions.Services_Create)]
     public async Task<IActionResult> Create([FromBody] CreateServiceCategoryCommand command)
@@ -33,6 +34,7 @@ public class ServiceCategoriesController : BaseApiController
         return Ok(category);
     }
 
+    [Uow]
     [HttpPut("{id}")]
     [CheckAccess(Actions = Permissions.Services_Update)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateServiceCategoryCommand command)
@@ -42,6 +44,7 @@ public class ServiceCategoriesController : BaseApiController
         return Ok();
     }
 
+    [Uow]
     [HttpDelete("{id}")]
     [CheckAccess(Actions = Permissions.Services_Delete)]
     public async Task<IActionResult> Delete(Guid id)

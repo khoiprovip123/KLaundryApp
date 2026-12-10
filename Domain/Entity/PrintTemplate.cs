@@ -44,7 +44,7 @@ namespace Domain.Entity
         public string Description { get; set; }
 
         /// <summary>
-        /// Thuộc về công ty nào
+        /// Thuộc về cửa hàng nào
         /// </summary>
         public Guid? CompanyId { get; set; }
         public Company Company { get; set; }
