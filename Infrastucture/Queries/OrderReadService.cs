@@ -143,6 +143,8 @@ namespace Infrastucture.Queries
                         UnitOfMeasure = oi.UnitOfMeasure,
                         WeightInKg = oi.WeightInKg,
                         IsWeightBased = oi.IsWeightBased,
+                        MinimumWeight = oi.Service.MinimumWeight,
+                        MinimumPrice = oi.Service.MinimumPrice,
                     }).ToList(),
                 })
                 .FirstOrDefaultAsync(cancellationToken);

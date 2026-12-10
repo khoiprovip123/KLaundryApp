@@ -13,6 +13,7 @@ export type ServiceDto = {
 	imageName?: string | null;
 	categoryId?: string | null;
 	categoryName?: string | null;
+	isPinned: boolean;
 	active: boolean;
 };
 
@@ -72,5 +73,9 @@ export const updateService = async (id: string, payload: UpdateServiceRequest) =
 
 export const deleteService = async (id: string) => {
 	await http.delete(`/app/services/${id}`);
+};
+
+export const setServicePinned = async (id: string, isPinned: boolean) => {
+	await http.put(`/app/services/${id}/pin`, { id, isPinned });
 };
 

@@ -18,8 +18,7 @@ namespace Application.Orders.Commands
         public List<CreateOrderItemRequest> OrderItems { get; set; } = new List<CreateOrderItemRequest>();
         public string? Notes { get; set; }
 
-        /// <summary>Voucher/phần thưởng của khách muốn dùng cho đơn này (tùy chọn).</summary>
-        public Guid? CustomerRewardId { get; set; }
+        // Voucher/phần thưởng KHÔNG nhận ở tạo đơn — chỉ áp ở bước thanh toán (CreatePaymentCommand.CustomerRewardIds).
     }
 
     public class CreateOrderItemRequest
@@ -40,22 +39,19 @@ namespace Application.Orders.Commands
         private readonly IAsyncRepository<Service> _serviceRepository;
         private readonly IIRSequenceService _sequenceService;
         private readonly Promotions.OrderPromotionService _promotionService;
-        private readonly IWorkContext _workContext;
 
         public CreateOrderCommandHandler(
             IOrderService orderService,
             IPartnerService partnerService,
             IAsyncRepository<Service> serviceRepository,
             IIRSequenceService sequenceService,
-            Promotions.OrderPromotionService promotionService,
-            IWorkContext workContext)
+            Promotions.OrderPromotionService promotionService)
         {
             _orderService = orderService;
             _partnerService = partnerService;
             _serviceRepository = serviceRepository;
             _sequenceService = sequenceService;
             _promotionService = promotionService;
-            _workContext = workContext;
         }
 
         public async Task<Guid> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -108,6 +104,8 @@ namespace Application.Orders.Commands
                     itemRequest.WeightInKg
                 );
 
+                // Tạo đơn tự do (không chặn tiền tối thiểu) — rule chặn ở bước thanh toán (CreatePaymentCommand.EnsureMinimumCharges).
+
                 order.AddItem(orderItem);
             }
 
@@ -116,10 +114,6 @@ namespace Application.Orders.Commands
 
             // Áp promotion giảm giá tức thời (tự động, chọn discount tốt nhất) — backend tự tính.
             await _promotionService.ApplyInstantPromotionsAsync(order);
-
-            // Dùng voucher/phần thưởng của khách nếu chọn (một lần, unique index chống trùng).
-            if (request.CustomerRewardId.HasValue)
-                await _promotionService.RedeemRewardAsync(order, request.CustomerRewardId.Value, _workContext.UserId);
 
             await _orderService.UpdateAsync(order);
 

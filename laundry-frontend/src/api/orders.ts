@@ -34,6 +34,8 @@ export type OrderItemDto = {
 	unitOfMeasure: string;
 	weightInKg: number;
 	isWeightBased: boolean;
+	minimumWeight?: number | null;
+	minimumPrice?: number | null;
 };
 
 export type PagedResult<T> = {

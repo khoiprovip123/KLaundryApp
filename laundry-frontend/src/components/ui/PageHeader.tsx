@@ -32,7 +32,13 @@ const PageHeader: React.FC<PageHeaderProps> = ({ title, description, actions, br
 				)}
 			</Box>
 			{actions && (
-				<HStack spacing={2} flexWrap="wrap" flexShrink={0}>
+				<HStack
+					spacing={2}
+					flexWrap="wrap"
+					justifyContent="flex-end"
+					alignSelf={{ base: 'flex-end', md: 'auto' }}
+					flexShrink={0}
+				>
 					{actions}
 				</HStack>
 			)}

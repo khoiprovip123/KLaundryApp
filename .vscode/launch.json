@@ -1,0 +1,24 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "LaundryAPI",
+			"type": "coreclr",
+			"request": "launch",
+			"preLaunchTask": "build",
+			"program": "${workspaceFolder}/LaundryAPI/bin/Debug/net9.0/LaundryAPI.dll",
+			"cwd": "${workspaceFolder}/LaundryAPI",
+			"env": {
+				"ASPNETCORE_ENVIRONMENT": "Development"
+			},
+			// Dùng profile "http" trong Properties/launchSettings.json → http://localhost:5207
+			"launchSettingsProfile": "http",
+			"stopAtEntry": false,
+			"serverReadyAction": {
+				"action": "openExternally",
+				"pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+				"uriFormat": "%s/swagger"
+			}
+		}
+	]
+}

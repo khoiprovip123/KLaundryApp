@@ -43,6 +43,25 @@ namespace Application.Payments.Commands
 
             return requestPartnerId ?? orderPartnerId;
         }
+
+        /// <summary>
+        /// Check tiền tối thiểu của dịch vụ theo kg — chặn ở bước thanh toán (tạo đơn vẫn tự do để tạo nhanh).
+        /// Chỉ check dòng đã cân (kg &gt; 0); dòng chưa cân bỏ qua. Static để test được rule tiền không phụ thuộc handler/DI.
+        /// </summary>
+        public static void EnsureMinimumCharges(Order order)
+        {
+            var violations = (order.OrderItems ?? new List<OrderItem>())
+                .Where(oi => oi.IsWeightBased && (oi.WeightInKg ?? 0) > 0 && oi.Service != null)
+                .Select(oi => new { Item = oi, Min = OrderItem.MinimumChargeFor(oi.Service, oi.UnitPrice) })
+                .Where(x => x.Min > 0 && x.Item.TotalPrice < x.Min)
+                .ToList();
+
+            if (violations.Count > 0)
+                throw new UserFriendlyException(
+                    string.Join(" ", violations.Select(x =>
+                        $"Dịch vụ \"{x.Item.ServiceName}\": thành tiền {x.Item.TotalPrice:N0}₫ nhỏ hơn tiền tối thiểu {x.Min:N0}₫, vui lòng xem lại cấu hình dịch vụ.")),
+                    "ORDER_ITEM_BELOW_MINIMUM_CHARGE");
+        }
     }
 
     public class CreatePaymentCommandHandler : IRequestHandler<CreatePaymentCommand, Guid?>
@@ -80,6 +99,9 @@ namespace Application.Payments.Commands
 
             if (order == null)
                 throw new UserFriendlyException("Đơn hàng không tồn tại.", "ORDER_NOT_FOUND");
+
+            // Check tiền tối thiểu của dịch vụ theo kg — nơi duy nhất áp rule (tạo đơn/sửa dòng tự do).
+            CreatePaymentCommand.EnsureMinimumCharges(order);
 
             // Partner: ưu tiên nguồn từ đơn; client chỉ được gửi nếu khớp.
             var partnerId = CreatePaymentCommand.ResolvePartnerId(request.PartnerId, order.PartnerId);

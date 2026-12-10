@@ -109,8 +109,8 @@ const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, pref
 									<FormLabel>Tên khách hàng</FormLabel>
 									<Input value={form.name} onChange={(e) => update('name', e.target.value)} />
 								</FormControl>
-								<FormControl isRequired w="110px" flexShrink={0}>
-									<FormLabel>3 số cuối SĐT</FormLabel>
+								<FormControl isRequired w="130px" flexShrink={0}>
+									<FormLabel whiteSpace="nowrap">3 số cuối SĐT</FormLabel>
 									<Input
 										value={form.phoneLastThreeDigits ?? ''}
 										onChange={(e) => {

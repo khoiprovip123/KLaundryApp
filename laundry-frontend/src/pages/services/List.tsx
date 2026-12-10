@@ -25,8 +25,8 @@ import {
 	Badge,
 	Card,
 } from '@chakra-ui/react';
-import { FiEdit2, FiInbox, FiPlus, FiTag, FiTrash2 } from 'react-icons/fi';
-import { deleteService, getServices } from '../../api/services';
+import { FiEdit2, FiInbox, FiPlus, FiStar, FiTag, FiTrash2 } from 'react-icons/fi';
+import { deleteService, getServices, setServicePinned } from '../../api/services';
 import type { ServiceDto } from '../../api/services';
 import { deleteServiceCategory, getServiceCategories, updateServiceCategory, createServiceCategory } from '../../api/serviceCategories';
 import type { ServiceCategoryDto } from '../../api/serviceCategories';
@@ -71,6 +71,16 @@ const ServicesList: React.FC = () => {
 		void load();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [offset, pageSize, keyword]);
+
+	const handleTogglePin = async (service: ServiceDto) => {
+		try {
+			await setServicePinned(service.id, !service.isPinned);
+			toast({ status: 'success', title: service.isPinned ? 'Đã bỏ ghim dịch vụ' : 'Đã ghim dịch vụ' });
+			void load();
+		} catch (err: any) {
+			// Toast error đã được xử lý tự động bởi http wrapper
+		}
+	};
 
 	const handleDelete = async (service: ServiceDto) => {
 		try {
@@ -328,6 +338,15 @@ const ServicesList: React.FC = () => {
 													onClick={() => setEditingId(s.id)}
 												/>
 												<IconButton
+													aria-label={s.isPinned ? 'Bỏ ghim dịch vụ' : 'Ghim dịch vụ'}
+													title={s.isPinned ? 'Bỏ ghim' : 'Ghim'}
+													icon={<FiStar fill={s.isPinned ? 'currentColor' : 'none'} />}
+													size="sm"
+													variant="ghost"
+													colorScheme={s.isPinned ? 'yellow' : 'gray'}
+													onClick={() => handleTogglePin(s)}
+												/>
+												<IconButton
 													aria-label="Xóa dịch vụ"
 													title="Xóa"
 													icon={<FiTrash2 />}
@@ -370,6 +389,14 @@ const ServicesList: React.FC = () => {
 											<Button size="sm" variant="outline" flex={1} leftIcon={<FiEdit2 />} onClick={() => setEditingId(s.id)}>
 												Sửa
 											</Button>
+											<IconButton
+												aria-label={s.isPinned ? 'Bỏ ghim dịch vụ' : 'Ghim dịch vụ'}
+												icon={<FiStar fill={s.isPinned ? 'currentColor' : 'none'} />}
+												size="sm"
+												variant="outline"
+												colorScheme={s.isPinned ? 'yellow' : 'gray'}
+												onClick={() => handleTogglePin(s)}
+											/>
 											<IconButton
 												aria-label="Xóa dịch vụ"
 												icon={<FiTrash2 />}

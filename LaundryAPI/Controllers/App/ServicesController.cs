@@ -73,6 +73,17 @@ public class ServicesController : BaseApiController
     }
 
     [Uow]
+    [HttpPut("{id}/pin")]
+    [CheckAccess(Actions = Permissions.Services_Update)]
+    public async Task<IActionResult> SetServicePinned(Guid id, [FromBody] SetServicePinnedCommand command)
+    {
+        if (id != command.Id) throw new UserFriendlyException("Id không khớp", "ID_MISMATCH");
+
+        await Mediator.Send(command);
+        return Ok(new { message = command.IsPinned ? "Đã ghim dịch vụ." : "Đã bỏ ghim dịch vụ." });
+    }
+
+    [Uow]
     [HttpDelete("{id}")]
     [CheckAccess(Actions = Permissions.Services_Delete)]
     public async Task<IActionResult> DeleteService(Guid id)

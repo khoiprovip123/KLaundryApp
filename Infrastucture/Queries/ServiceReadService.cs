@@ -58,6 +58,7 @@ namespace Infrastucture.Queries
                     ImageName = s.ImageName,
                     CategoryId = s.CategoryId,
                     CategoryName = s.Category != null ? s.Category.Name : null,
+                    IsPinned = s.IsPinned,
                     Active = s.Active,
                 })
                 .ToListAsync(cancellationToken);
@@ -90,6 +91,7 @@ namespace Infrastucture.Queries
                     ImageName = s.ImageName,
                     CategoryId = s.CategoryId,
                     CategoryName = s.Category != null ? s.Category.Name : null,
+                    IsPinned = s.IsPinned,
                     Active = s.Active,
                 })
                 .FirstOrDefaultAsync(cancellationToken);

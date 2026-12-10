@@ -1767,6 +1767,9 @@ namespace Infrastucture.Migrations
                     b.Property<string>("ImageName")
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsWeightBased")
                         .HasColumnType("boolean");
 

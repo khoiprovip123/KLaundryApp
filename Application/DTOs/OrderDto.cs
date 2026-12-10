@@ -47,6 +47,8 @@ namespace Application.DTOs
         public string UnitOfMeasure { get; set; }
         public float? WeightInKg { get; set; }
         public bool IsWeightBased { get; set; }
+        public decimal? MinimumWeight { get; set; }
+        public decimal? MinimumPrice { get; set; }
     }
 }
 

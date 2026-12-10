@@ -27,7 +27,7 @@ namespace Infrastucture.Persistence.Services
         public async Task<Order?> GetWithDetailsAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await SearchQuery(x => x.Id == id)
-                .Include(x => x.OrderItems)
+                .Include(x => x.OrderItems).ThenInclude(x => x.Service)
                 .Include(x => x.PaymentOrders)
                 .FirstOrDefaultAsync(cancellationToken);
         }

@@ -27,6 +27,12 @@ namespace Domain.Entity
         public Guid? CategoryId { get; set; }
         public ServiceCategory? Category { get; set; }
 
+        /// <summary>Ghim dịch vụ hay dùng — hiển thị đầu trang tạo đơn.</summary>
+        public bool IsPinned { get; set; }
+
+        /// <summary>Đặt/ bỏ ghim dịch vụ.</summary>
+        public void SetPinned(bool pinned) => IsPinned = pinned;
+
         /// <summary>
         /// Cập nhật thông tin dịch vụ (không đổi DefaultCode).
         /// </summary>

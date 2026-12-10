@@ -45,6 +45,7 @@ namespace Application.Services.Queries
 		public string? ImageName { get; set; }
 		public Guid? CategoryId { get; set; }
 		public string? CategoryName { get; set; }
+		public bool IsPinned { get; set; }
 		public bool Active { get; set; }
 	}
 }

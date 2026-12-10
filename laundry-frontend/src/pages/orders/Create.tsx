@@ -1,54 +1,50 @@
-import React, { useEffect, useState, useMemo } from 'react';
 import {
-	Box,
-	Button,
-	Flex,
-	Heading,
-	Spinner,
-	useToast,
-	Card,
-	CardBody,
-	VStack,
-	HStack,
-	Text,
-	IconButton,
 	Avatar,
 	Badge,
-	Textarea,
-	SimpleGrid,
-	Input,
-	Modal,
-	ModalOverlay,
-	ModalContent,
-	ModalHeader,
-	ModalFooter,
-	ModalBody,
-	ModalCloseButton,
+	Box,
+	Button,
+	Card,
+	CardBody,
+	Flex,
 	FormControl,
 	FormLabel,
-	Select,
+	Heading,
+	HStack,
+	IconButton,
+	Input,
+	Modal,
+	ModalBody,
+	ModalCloseButton,
+	ModalContent,
+	ModalFooter,
+	ModalHeader,
+	ModalOverlay,
+	SimpleGrid,
+	Spinner,
 	Stack,
+	Text,
+	Textarea,
 	useDisclosure,
+	useToast,
+	VStack,
 } from '@chakra-ui/react';
-import { FiCheck, FiEdit3, FiGrid, FiMoreHorizontal, FiPlus, FiShoppingCart, FiTag, FiTrash2, FiX } from 'react-icons/fi';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FiCheck, FiEdit3, FiGrid, FiMoreHorizontal, FiPlus, FiShoppingCart, FiStar, FiTag, FiTrash2, FiX } from 'react-icons/fi';
 // @ts-ignore
-import { FaUser, FaList, FaFilter, FaPlus, FaChevronDown, FaExchangeAlt } from 'react-icons/fa';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import Breadcrumb from '../../components/Breadcrumb';
+import { FaChevronDown, FaExchangeAlt, FaPlus, FaUser } from 'react-icons/fa';
 import { FiArrowLeft, FiPackage } from 'react-icons/fi';
-import { palette } from '../../constants/colors';
-import PageHeader from '../../components/ui/PageHeader';
-import { getServices } from '../../api/services';
-import { getCustomers, getCustomerById, createCustomer } from '../../api/customers';
-import type { CreateCustomerRequest } from '../../api/customers';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import type { CreateCustomerRequest, CustomerDto } from '../../api/customers';
+import { createCustomer, getCustomerById, getCustomers } from '../../api/customers';
 import { createOrder } from '../../api/orders';
-import { getAvailableRewards } from '../../api/promotions';
-import { getServiceCategories } from '../../api/serviceCategories';
 import type { ServiceCategoryDto } from '../../api/serviceCategories';
-import type { CustomerRewardDto } from '../../api/promotions';
+import { getServiceCategories } from '../../api/serviceCategories';
 import type { ServiceDto } from '../../api/services';
-import type { CustomerDto } from '../../api/customers';
+import { getServices, setServicePinned } from '../../api/services';
+import Breadcrumb from '../../components/Breadcrumb';
 import SearchInput from '../../components/SearchInput';
+import PageHeader from '../../components/ui/PageHeader';
+import { palette } from '../../constants/colors';
 import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
 
 type SelectedService = {
@@ -67,8 +63,6 @@ type OrderTab = {
 	selectedCustomer: CustomerDto | null;
 	orderNotes: string;
 	customerSearch: string;
-	availableRewards: CustomerRewardDto[];
-	selectedRewardId: string | null;
 };
 
 // Lấy giá của dịch vụ (ưu tiên customPrice nếu có)
@@ -76,20 +70,24 @@ const getServicePrice = (item: SelectedService): number => {
 	return item.customPrice !== undefined ? item.customPrice : item.service.unitPrice;
 };
 
+// Dòng dịch vụ theo kg chưa nhập cân → tiền chưa xác định (0), cân sau ở trang chi tiết đơn
+const isUnweighed = (item: SelectedService): boolean =>
+	item.service.isWeightBased && !item.weightInKg;
+
 // Tính tổng tiền cho một dịch vụ
 const getServiceTotal = (item: SelectedService): number => {
 	// Nếu có tổng tiền tùy chỉnh, dùng giá đó
 	if (item.customTotalPrice !== undefined) {
 		return item.customTotalPrice;
 	}
-	
+
 	const price = getServicePrice(item);
 	// Nếu dịch vụ có tính theo kg và có weightInKg, tính theo số kg
 	if (item.service.isWeightBased && item.weightInKg !== undefined && item.weightInKg > 0) {
 		return price * item.weightInKg;
 	}
-	// Ngược lại, tính theo số lượng bình thường
-	return price * item.quantity;
+	// Chưa cân → 0 (tạo đơn nhanh, cân sau); còn lại tính theo số lượng bình thường
+	return item.service.isWeightBased ? 0 : price * item.quantity;
 };
 
 // Phân loại theo Loại dịch vụ (CRUD bởi người dùng); cat = category id hoặc 'none' (chưa phân loại)
@@ -113,8 +111,6 @@ const OrderCreate: React.FC = () => {
 			selectedCustomer: null,
 			orderNotes: '',
 			customerSearch: '',
-			availableRewards: [],
-			selectedRewardId: null,
 		},
 	]);
 	const [activeTabId, setActiveTabId] = useState<string>('1');
@@ -292,8 +288,6 @@ const OrderCreate: React.FC = () => {
 			selectedCustomer: null,
 			orderNotes: '',
 			customerSearch: '',
-			availableRewards: [],
-			selectedRewardId: null,
 		};
 		setTabs([...tabs, newTab]);
 		setActiveTabId(newTab.id);
@@ -324,6 +318,18 @@ const OrderCreate: React.FC = () => {
 		}
 
 		setTabs(newTabs);
+	};
+
+	// Ghim/bỏ ghim ngay trên card dịch vụ — update local state, không cần load lại
+	const handleTogglePin = async (service: ServiceDto) => {
+		const next = !service.isPinned;
+		try {
+			await setServicePinned(service.id, next);
+			setServices((prev) => prev.map((s) => (s.id === service.id ? { ...s, isPinned: next } : s)));
+			toast({ status: 'success', title: next ? 'Đã ghim dịch vụ' : 'Đã bỏ ghim dịch vụ' });
+		} catch (err: any) {
+			// Toast error đã được xử lý tự động bởi http wrapper
+		}
 	};
 
 	// Thêm dịch vụ vào tab hiện tại - luôn thêm dòng mới
@@ -408,43 +414,10 @@ const OrderCreate: React.FC = () => {
 		updateTab(activeTabId, {
 			selectedCustomer: customer,
 			customerSearch: customer.displayName || customer.name,
-			selectedRewardId: null,
 		});
 		setCustomers([]);
 		setShowCustomerDropdown(false);
 	};
-
-	// Nhãn hiển thị cho voucher/reward
-	const rewardLabel = (r: CustomerRewardDto): string => {
-		const kind =
-			r.rewardType === 'free_service'
-				? `Miễn phí ${r.freeServiceName || 'dịch vụ'}${r.freeMaxWeight ? ` (tối đa ${r.freeMaxWeight}kg)` : ''}`
-				: r.rewardType === 'percent_off'
-					? `Giảm ${r.rewardValue}%${r.rewardMaxAmount ? ` (tối đa ${r.rewardMaxAmount.toLocaleString('vi-VN')}đ)` : ''}`
-					: r.rewardType === 'voucher' || r.rewardType === 'fixed_amount_off'
-						? `Giảm ${r.rewardValue.toLocaleString('vi-VN')}đ`
-						: r.rewardType;
-		return `${kind} — ${r.promotionName ? r.promotionName + ' ' : ''}${r.code}`;
-	};
-
-	// Tải voucher/reward khả dụng khi chọn khách
-	useEffect(() => {
-		const customerId = activeTab?.selectedCustomer?.id;
-		if (!customerId) return;
-		let cancelled = false;
-		void (async () => {
-			try {
-				const rewards = await getAvailableRewards(customerId);
-				if (!cancelled) updateTab(activeTabId, { availableRewards: rewards });
-			} catch {
-				// Toast error đã được xử lý tự động bởi http wrapper
-			}
-		})();
-		return () => {
-			cancelled = true;
-		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [activeTabId, activeTab?.selectedCustomer?.id]);
 
 	// Hàm tự động lấy 3 số cuối từ số điện thoại
 	const extractLastThreeDigits = (phone: string): string => {
@@ -577,9 +550,12 @@ const OrderCreate: React.FC = () => {
 		}, 0);
 	}, [activeTab.selectedServices]);
 
-	// Phân trang cho services (sau khi lọc theo chip phân loại)
+	// Phân trang cho services (sau khi lọc theo chip phân loại); sort ổn định nên dịch vụ ghim lên đầu, phần còn giữ thứ tự cũ
 	const filteredServices = useMemo(
-		() => services.filter((s) => serviceMatchesCategory(s, serviceCategory)),
+		() =>
+			services
+				.filter((s) => serviceMatchesCategory(s, serviceCategory))
+				.sort((a, b) => Number(b.isPinned) - Number(a.isPinned)),
 		[services, serviceCategory]
 	);
 	const totalPages = Math.ceil(filteredServices.length / servicesPerPage);
@@ -615,11 +591,13 @@ const OrderCreate: React.FC = () => {
 					totalPrice: item.customTotalPrice ?? getServiceTotal(item),
 				};
 			});
+
+			// Tạo đơn tự do (không chặn tiền tối thiểu) — rule chặn ở bước thanh toán.
+
 			await createOrder({
 				partnerId: activeTab.selectedCustomer.id,
 				orderItems,
 				notes: activeTab.orderNotes || null,
-				customerRewardId: activeTab.selectedRewardId,
 			});
 
 			toast({
@@ -639,8 +617,6 @@ const OrderCreate: React.FC = () => {
 					selectedCustomer: null,
 					orderNotes: '',
 					customerSearch: '',
-					availableRewards: [],
-					selectedRewardId: null,
 				});
 			}
 		} catch (err: any) {
@@ -719,14 +695,13 @@ const OrderCreate: React.FC = () => {
 
 	return (
 		// Height cụ thể (không dùng h-full/% — parent chỉ có min-height nên % không resolve).
-		// Trừ padding của <main> trong AppShell: md 24*2 + topbar ~64, xl 32*2.
+		// Trừ padding của <main> trong AppShell (8*2) + topbar ~64 (chỉ có ở md→lg).
 		<Box
 			className="flex flex-col w-full bg-gray-50"
-			h={{ base: 'auto', md: 'calc(100vh - 112px)', xl: 'calc(100vh - 64px)' }}
+			h={{ base: 'auto', md: 'calc(100vh - 80px)', lg: 'calc(100vh - 16px)' }}
 		>
 			<PageHeader
 				title="Tạo đơn hàng"
-				description="Chọn khách hàng, dịch vụ và số lượng để lên đơn"
 				breadcrumb={<Breadcrumb items={[{ label: 'Đơn hàng', to: '/app/orders' }, { label: 'Tạo đơn' }]} />}
 				actions={
 					<Button variant="ghost" leftIcon={<FiArrowLeft />} onClick={() => navigate('/app/orders')}>
@@ -900,8 +875,7 @@ const OrderCreate: React.FC = () => {
 																<VStack spacing={1} align="start" w={{ base: 'full', sm: 'auto' }}>
 																	<Text fontSize="xs" color="gray.500">
 																		Số kg:
-																	</Text>
-																	<Input
+																	</Text>																	<Input
 																		type="number"
 																		size="md"
 																		value={item.weightInKg !== undefined ? item.weightInKg : ''}
@@ -926,6 +900,9 @@ const OrderCreate: React.FC = () => {
 																		fontSize="sm"
 																		_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
 																	/>
+																	<Text fontSize="xs" color="orange.400">
+																		Để trống nếu cân sau
+																	</Text>
 																</VStack>
 															) : (
 																<HStack spacing={1} align="center">
@@ -1008,7 +985,8 @@ const OrderCreate: React.FC = () => {
 																<Input
 																	type="text"
 																	size="md"
-																	value={formatPriceInput(getServiceTotal(item))}
+																	value={isUnweighed(item) ? '' : formatPriceInput(getServiceTotal(item))}
+																	placeholder="Chưa cân"
 																	onChange={(e) => {
 																		const newTotal = parsePriceInput(e.target.value);
 																		if (!isNaN(newTotal) && newTotal >= 0) {
@@ -1122,7 +1100,7 @@ const OrderCreate: React.FC = () => {
 								Khách hàng
 							</Text>
 						</HStack>
-						<Flex direction={{ base: 'column', md: 'row' }} gap={{ base: 2, md: 3 }} align={{ base: 'stretch', md: 'center' }}>
+						<Flex direction="row" gap={{ base: 2, md: 3 }} align="center">
 							{!activeTab.selectedCustomer ? (
 								<Box position="relative" ref={customerDropdownRef} flex="1">
 									<SearchInput
@@ -1233,8 +1211,6 @@ const OrderCreate: React.FC = () => {
 											updateTab(activeTabId, {
 												selectedCustomer: null,
 												customerSearch: '',
-												availableRewards: [],
-												selectedRewardId: null,
 											});
 										}}
 										_focus={{ boxShadow: 'none', outline: 'none' }}
@@ -1243,6 +1219,8 @@ const OrderCreate: React.FC = () => {
 							)}
 							<Button
 								leftIcon={<FiPlus />}
+								aria-label="Thêm khách hàng mới"
+								iconSpacing={{ base: 0, md: 2 }}
 								colorScheme="blue"
 								size={{ base: "md", md: "sm" }}
 								variant="outline"
@@ -1250,34 +1228,10 @@ const OrderCreate: React.FC = () => {
 								_focus={{ boxShadow: 'none', outline: 'none' }}
 								flexShrink={0}
 								whiteSpace="nowrap"
-								w={{ base: "100%", md: "auto" }}
 							>
-								Thêm khách hàng mới
+								<Text as="span" display={{ base: 'none', md: 'inline' }}>Thêm khách hàng mới</Text>
 							</Button>
 						</Flex>
-						{/* Chọn voucher/phần thưởng khả dụng của khách */}
-						{activeTab.selectedCustomer && activeTab.availableRewards.length > 0 && (
-							<FormControl mt={2}>
-								<FormLabel fontSize="xs" color="gray.500" mb={1}>
-									Voucher/phần thưởng
-								</FormLabel>
-								<Select
-									size="sm"
-									value={activeTab.selectedRewardId ?? ''}
-									onChange={(e) =>
-										updateTab(activeTabId, { selectedRewardId: e.target.value || null })
-									}
-									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
-								>
-									<option value="">Không dùng voucher</option>
-									{activeTab.availableRewards.map((r) => (
-										<option key={r.id} value={r.id}>
-											{rewardLabel(r)}
-										</option>
-									))}
-								</Select>
-							</FormControl>
-						)}
 					</Box>
 
 					{/* Services Grid Section */}
@@ -1326,6 +1280,13 @@ const OrderCreate: React.FC = () => {
 										<SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} spacing={3}>
 											{paginatedServices.map((service) => {
 												const isSelected = selectedServiceIds.has(service.id);
+												// Chú thích cấu hình tối thiểu (kg/tiền) — chỉ hiện khi dịch vụ theo kg có cấu hình
+												const minParts: string[] = [];
+												if (service.isWeightBased) {
+													if (service.minimumWeight && service.minimumWeight > 0) minParts.push(`tối thiểu ${service.minimumWeight}kg`);
+													if (service.minimumPrice != null) minParts.push(formatCurrency(service.minimumPrice));
+												}
+												const minNote = minParts.join(' / ');
 												return (
 													<Card
 														key={service.id}
@@ -1352,16 +1313,26 @@ const OrderCreate: React.FC = () => {
 																			{' '}/ {service.unitOfMeasure}
 																		</Text>
 																	</Text>
+																	{minNote && (
+																		<Text fontSize="xs" color="orange.500" noOfLines={1} w="full" title={minNote}>
+																			{minNote}
+																		</Text>
+																	)}
 																</VStack>
-																{isSelected ? (
-																	<Flex w="24px" h="24px" borderRadius="full" bg="green.500" align="center" justify="center" flexShrink={0}>
-																		<FiCheck size={14} color="white" />
-																	</Flex>
-																) : (
-																	<Flex w="24px" h="24px" borderRadius="full" border="1px solid" borderColor="blue.200" align="center" justify="center" flexShrink={0}>
-																		<FiPlus size={14} color={palette.blue[500]} />
-																	</Flex>
-																)}
+																<IconButton
+																	aria-label={service.isPinned ? 'Bỏ ghim dịch vụ' : 'Ghim dịch vụ'}
+																	icon={<FiStar fill={service.isPinned ? 'currentColor' : 'none'} />}
+																	size="sm"
+																	variant="ghost"
+																	colorScheme={service.isPinned ? 'yellow' : 'gray'}
+																	onClick={(e) => {
+																		e.stopPropagation();
+																		void handleTogglePin(service);
+																	}}
+																	_focus={{ boxShadow: 'none', outline: 'none' }}
+																	alignSelf="flex-start"
+																	flexShrink={0}
+																/>
 															</Flex>
 														</CardBody>
 													</Card>
@@ -1413,16 +1384,18 @@ const OrderCreate: React.FC = () => {
 								</Text>
 							</Flex>
 							<Button
-								w={{ base: '100%', md: '40%' }}
+								w={{ base: 'auto', md: '40%' }}
 								colorScheme="blue"
 								size={{ base: "md", md: "lg" }}
 								leftIcon={<FiCheck />}
+								aria-label="Tạo đơn hàng"
+								iconSpacing={{ base: 0, md: 2 }}
 								isDisabled={activeTab.selectedServices.length === 0 || !activeTab.selectedCustomer || isCreating}
 								isLoading={isCreating}
 								onClick={handleCreateOrder}
 								_focus={{ boxShadow: 'none', outline: 'none' }}
 							>
-								Tạo đơn hàng (Ctrl + Enter)
+								<Text as="span" display={{ base: 'none', md: 'inline' }}>Tạo đơn hàng (Ctrl + Enter)</Text>
 							</Button>
 						</Flex>
 					</Box>
@@ -1447,8 +1420,8 @@ const OrderCreate: React.FC = () => {
 										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
 									/>
 								</FormControl>
-								<FormControl isRequired w="110px" flexShrink={0}>
-									<FormLabel>3 số cuối SĐT</FormLabel>
+								<FormControl isRequired w="130px" flexShrink={0}>
+									<FormLabel whiteSpace="nowrap">3 số cuối SĐT</FormLabel>
 									<Input
 										value={newCustomerForm.phoneLastThreeDigits ?? ''}
 										onChange={(e) => {
@@ -1462,7 +1435,7 @@ const OrderCreate: React.FC = () => {
 								</FormControl>
 							</Flex>
 							<FormControl>
-								<FormLabel>SĐT (tùy chọn)</FormLabel>
+								<FormLabel>SĐT</FormLabel>
 								<Input
 									value={newCustomerForm.phone}
 									onChange={(e) => handleNewCustomerPhoneChange(e.target.value)}
@@ -1475,7 +1448,7 @@ const OrderCreate: React.FC = () => {
 								<Input
 									value={newCustomerForm.address ?? ''}
 									onChange={(e) => setNewCustomerForm({ ...newCustomerForm, address: e.target.value })}
-									placeholder="Nhập địa chỉ (tùy chọn)"
+									placeholder="Nhập địa chỉ"
 									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
 								/>
 							</FormControl>

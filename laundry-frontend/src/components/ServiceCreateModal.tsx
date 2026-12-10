@@ -1,35 +1,35 @@
-import React, { useState } from 'react';
 import {
-	Modal,
-	ModalOverlay,
-	ModalContent,
-	ModalFooter,
-	ModalBody,
-	ModalCloseButton,
+	Box,
 	Button,
+	Divider,
 	Flex,
 	FormControl,
 	FormLabel,
+	Heading,
 	Icon,
 	Input,
 	InputGroup,
 	InputLeftElement,
 	InputRightElement,
+	Modal,
+	ModalBody,
+	ModalCloseButton,
+	ModalContent,
+	ModalFooter,
+	ModalOverlay,
 	Stack,
 	Switch,
 	Text,
 	Textarea,
-	Box,
-	Divider,
-	Heading,
 } from '@chakra-ui/react';
+import React, { useState } from 'react';
 import { FiDollarSign, FiInfo, FiSave, FiSettings } from 'react-icons/fi';
-import { useToast } from '../hooks/useToast';
+import type { CreateServiceRequest } from '../api/services';
 import { createService } from '../api/services';
+import { useToast } from '../hooks/useToast';
+import { formatPriceInput, parsePriceInput } from '../utils/currencyFormat';
 import ServiceCategorySelect from './ServiceCategorySelect';
 import ServiceImagePicker from './ServiceImagePicker';
-import type { CreateServiceRequest } from '../api/services';
-import { formatPriceInput, parsePriceInput } from '../utils/currencyFormat';
 
 type Props = {
 	isOpen: boolean;
@@ -256,9 +256,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 											type="text"
 											inputMode="numeric"
 										/>
-										<Box mt={1} fontSize="xs" color="gray.500">
-											Tự động điền trên FE, có thể tùy chỉnh khi tạo đơn hàng
-										</Box>
+										
 									</FormControl>
 								</Stack>
 							)}

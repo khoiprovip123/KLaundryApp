@@ -118,4 +118,53 @@ public class OrderFinanceDomainTests
         Assert.Throws<ArgumentException>(() => income.MarkCancelled("", DateTime.UtcNow));
         Assert.Throws<ArgumentException>(() => income.UpdateDetails(0, Guid.NewGuid(), DateTime.UtcNow, "Cash", null, null));
     }
+
+    [Fact]
+    public void MinimumCharge_PrefersConfiguredMinimumPrice()
+    {
+        var service = new Service { Name = "Giặt khô", UnitPrice = 20000, IsWeightBased = true, MinimumWeight = 3, MinimumPrice = 60000 };
+        Assert.Equal(60000, OrderItem.MinimumChargeFor(service, 20000));
+    }
+
+    [Fact]
+    public void MinimumCharge_WithoutMinimumPrice_FallsBackToMinimumWeightTimesUnitPrice()
+    {
+        var service = new Service { Name = "Giặt ướt", UnitPrice = 15000, IsWeightBased = true, MinimumWeight = 2, MinimumPrice = null };
+        Assert.Equal(30000, OrderItem.MinimumChargeFor(service, 15000));
+    }
+
+    [Fact]
+    public void MinimumCharge_NotWeightBased_Or_NoConfig_ReturnsZero()
+    {
+        var pieceService = new Service { Name = "Giặt đồ cái", UnitPrice = 20000, IsWeightBased = false, MinimumWeight = 3, MinimumPrice = 60000 };
+        Assert.Equal(0, OrderItem.MinimumChargeFor(pieceService, 20000));
+
+        var noConfig = new Service { Name = "Chưa cấu hình", UnitPrice = 20000, IsWeightBased = true, MinimumWeight = null, MinimumPrice = null };
+        Assert.Equal(0, OrderItem.MinimumChargeFor(noConfig, 20000));
+    }
+
+    [Fact]
+    public void Payment_MinimumCharge_WeighedItem_BelowMinimum_Throws()
+    {
+        var service = new Service { Name = "Giặt khô", UnitPrice = 20000, IsWeightBased = true, MinimumWeight = 3, MinimumPrice = 60000 };
+        var order = new Order("ORD2", null, null, null, null, OrderStatus.Received, PaymentStatus.Unpaid, null);
+        var item = new OrderItem(service.Id, service.Name, 20000, 1, "kg", 40000, true, 2); // 2kg đã cân → 40k < 60k
+        item.Service = service; // navigation EF include gắn khi chạy thật
+        order.AddItem(item);
+
+        var ex = Assert.Throws<LHK.Share.Exceptions.UserFriendlyException>(
+            () => Application.Payments.Commands.CreatePaymentCommand.EnsureMinimumCharges(order));
+        Assert.Contains("nhỏ hơn tiền tối thiểu", ex.Message);
+    }
+
+    [Fact]
+    public void Payment_MinimumCharge_Unweighed_Or_AboveMinimum_Passes()
+    {
+        var service = new Service { Name = "Giặt khô", UnitPrice = 20000, IsWeightBased = true, MinimumWeight = 3, MinimumPrice = 60000 };
+        var order = new Order("ORD3", null, null, null, null, OrderStatus.Received, PaymentStatus.Unpaid, null);
+        order.AddItem(new OrderItem(service.Id, service.Name, 20000, 1, "kg", 0, true, 0)); // chưa cân → bỏ qua
+        order.AddItem(new OrderItem(service.Id, service.Name, 20000, 1, "kg", 60000, true, 3)); // đúng min
+
+        Application.Payments.Commands.CreatePaymentCommand.EnsureMinimumCharges(order); // không ném
+    }
 }

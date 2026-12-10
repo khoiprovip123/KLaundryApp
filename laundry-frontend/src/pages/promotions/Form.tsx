@@ -548,6 +548,7 @@ const PromotionForm: React.FC = () => {
 							size="sm"
 							variant="outline"
 							leftIcon={<FiChevronLeft />}
+							iconSpacing={{ base: 0, sm: 2 }}
 							isDisabled={step === 1}
 							onClick={() => setStep(step - 1)}
 							aria-label="Bước trước"
@@ -557,7 +558,7 @@ const PromotionForm: React.FC = () => {
 							</Text>
 						</Button>
 						{step < 5 ? (
-							<Button size="sm" colorScheme="blue" rightIcon={<FiChevronRight />} onClick={goNext} aria-label="Bước tiếp theo">
+							<Button size="sm" colorScheme="blue" rightIcon={<FiChevronRight />} iconSpacing={{ base: 0, sm: 2 }} onClick={goNext} aria-label="Bước tiếp theo">
 								<Text as="span" display={{ base: 'none', sm: 'inline' }}>
 									Tiếp
 								</Text>

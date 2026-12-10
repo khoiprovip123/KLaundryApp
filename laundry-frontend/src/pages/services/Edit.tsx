@@ -1,12 +1,12 @@
+import { Box, Button, Divider, FormControl, FormLabel, Heading, HStack, Input, Stack, Switch, Textarea } from '@chakra-ui/react';
 import React, { useEffect, useState } from 'react';
-import PageHeader from '../../components/ui/PageHeader';
-import { Box, Button, FormControl, FormLabel, Heading, HStack, Input, Stack, Switch, Textarea, Divider } from '@chakra-ui/react';
-import { useToast } from '../../hooks/useToast';
-import { getServiceById, updateService } from '../../api/services';
-import ServiceCategorySelect from '../../components/ServiceCategorySelect';
-import type { UpdateServiceRequest } from '../../api/services';
 import { useNavigate, useParams } from 'react-router-dom';
+import type { UpdateServiceRequest } from '../../api/services';
+import { getServiceById, updateService } from '../../api/services';
 import Breadcrumb from '../../components/Breadcrumb';
+import ServiceCategorySelect from '../../components/ServiceCategorySelect';
+import PageHeader from '../../components/ui/PageHeader';
+import { useToast } from '../../hooks/useToast';
 import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
 
 const ServiceEdit: React.FC = () => {
@@ -193,9 +193,7 @@ const ServiceEdit: React.FC = () => {
 													type="text"
 													inputMode="numeric"
 												/>
-												<Box mt={1} fontSize="xs" color="gray.500">
-													Tự động điền trên FE, có thể tùy chỉnh khi tạo đơn hàng
-												</Box>
+												
 											</FormControl>
 										</>
 									)}

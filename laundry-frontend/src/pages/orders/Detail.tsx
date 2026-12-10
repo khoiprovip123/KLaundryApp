@@ -56,6 +56,13 @@ import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
 import { computePayable, offerKey } from '../../utils/paymentOffers';
 import ConfirmModal from '../../components/ConfirmModal';
 
+// Tiền tối thiểu của dịch vụ theo kg (check FE trước khi gọi API — BE cũng chặn)
+const getMinimumCharge = (item: OrderItemDto, unitPrice: number): number => {
+	if (!item.isWeightBased) return 0;
+	if (item.minimumPrice != null) return item.minimumPrice;
+	return item.minimumWeight && item.minimumWeight > 0 ? item.minimumWeight * unitPrice : 0;
+};
+
 const OrderDetail: React.FC = () => {
 	const params = useParams<{ id: string }>();
 	const id = params.id!;
@@ -226,6 +233,21 @@ const OrderDetail: React.FC = () => {
 
 	const handleCreatePayment = async () => {
 		if (!order) return;
+
+		// FE check: chặn thu tiền nếu dòng đã cân có thành tiền nhỏ hơn tiền tối thiểu của dịch vụ (BE cũng chặn).
+		// Tạo đơn/cân sau vẫn tự do — rule chỉ chặn ở bước thanh toán. Dòng chưa cân bỏ qua.
+		for (const item of order.orderItems) {
+			const minCharge = getMinimumCharge(item, item.unitPrice);
+			if (minCharge > 0 && (item.weightInKg ?? 0) > 0 && item.totalPrice < minCharge) {
+				toast({
+					status: 'error',
+					title: `Dịch vụ "${item.serviceName}": thành tiền ${formatCurrency(item.totalPrice)} nhỏ hơn tiền tối thiểu ${formatCurrency(minCharge)}, vui lòng xem lại cấu hình dịch vụ.`,
+					duration: 5000,
+					isClosable: true,
+				});
+				return;
+			}
+		}
 
 		if (payableAfterOffers <= 0 && selectedOffers.length === 0) {
 			toast({ status: 'error', title: 'Đơn hàng đã được thanh toán đủ', duration: 2500, isClosable: true });
@@ -653,6 +675,10 @@ const OrderDetail: React.FC = () => {
 																			step="0.1"
 																			textAlign="right"
 																		/>
+																	) : item.isWeightBased && !item.weightInKg ? (
+																		<Text fontSize="xs" color="orange.500" fontWeight="semibold">
+																			Chưa cân
+																		</Text>
 																	) : (
 																		item.weightInKg || 0
 																	)

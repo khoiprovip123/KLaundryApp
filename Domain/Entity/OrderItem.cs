@@ -48,5 +48,19 @@ namespace Domain.Entity
                 WeightInKg = weightInKg;
             }
         }
+
+        /// <summary>
+        /// Tiền tối thiểu của dịch vụ (mốc cảnh báo khi thành tiền nhỏ hơn — mỗi nhân viên giặt chỉ chạy 1 máy, rất tốn kém).
+        /// Ưu tiên MinimumPrice; nếu null thì sàn = MinimumWeight × đơn giá item.
+        /// Trả 0 nếu dịch vụ không tính theo kg hoặc chưa cấu hình sàn.
+        /// </summary>
+        public static decimal MinimumChargeFor(Service service, decimal unitPrice)
+        {
+            if (service == null || !service.IsWeightBased)
+                return 0;
+            if (service.MinimumPrice.HasValue)
+                return service.MinimumPrice.Value;
+            return service.MinimumWeight is > 0 ? service.MinimumWeight.Value * unitPrice : 0;
+        }
     }
 }
