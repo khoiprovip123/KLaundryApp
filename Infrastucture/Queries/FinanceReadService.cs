@@ -328,12 +328,24 @@ namespace Infrastucture.Queries
             return new PagedResult<OtherIncomeDto>(totalItems, safeOffset, safeLimit) { Items = items };
         }
 
-        public async Task<(List<CustomerDebtDto>, int)> GetDebtorsAsync(int limit, int offset, CancellationToken cancellationToken)
+        public async Task<(List<CustomerDebtDto>, int)> GetDebtorsAsync(int limit, int offset, string? search, CancellationToken cancellationToken)
         {
             // Công nợ sống trên Order (Residual đã gồm giảm giá + hoàn tiền) — GROUP BY ở SQL,
             // chỉ kéo về danh sách khách còn nợ (bounded theo số khách, không theo số đơn).
-            var grouped = await _dbContext.Orders.AsNoTracking()
-                .Where(o => o.Residual > 0 && o.PartnerId != null)
+            var query = _dbContext.Orders.AsNoTracking()
+                .Where(o => o.Residual > 0 && o.PartnerId != null);
+
+            // Server search theo tên/mã/SĐT khách — lọc trước GROUP BY để tổng trang cũng đúng.
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var keyword = search.Trim().ToLower();
+                query = query.Where(o =>
+                    (o.Partner!.Name != null && o.Partner.Name.ToLower().Contains(keyword)) ||
+                    (o.Partner!.Ref != null && o.Partner.Ref.ToLower().Contains(keyword)) ||
+                    (o.Partner!.Phone != null && o.Partner.Phone.ToLower().Contains(keyword)));
+            }
+
+            var grouped = await query
                 .GroupBy(o => o.PartnerId!.Value)
                 .Select(g => new CustomerDebtDto
                 {

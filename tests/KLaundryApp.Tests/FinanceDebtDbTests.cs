@@ -74,7 +74,7 @@ public class FinanceDebtDbTests
             await using var readDb = NewContext(testConnectionString, tenantContext);
             var service = new FinanceReadService(readDb);
 
-            var (rows, total) = await service.GetDebtorsAsync(50, 0, CancellationToken.None);
+            var (rows, total) = await service.GetDebtorsAsync(50, 0, null, CancellationToken.None);
             Assert.Equal(2, total);
             Assert.Equal(2, rows.Count);
 

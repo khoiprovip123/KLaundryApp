@@ -4,6 +4,8 @@ import { AppLayout } from './AppLayout';
 
 // Lazy load pages
 const AppDashboard = lazy(() => import('../../pages/dashboard/Dashboard'));
+const HomeMobile = lazy(() => import('../../pages/home/HomeMobile'));
+const SalesPos = lazy(() => import('../../pages/sales/Pos'));
 const OrdersList = lazy(() => import('../../pages/orders/List'));
 const OrderCreate = lazy(() => import('../../pages/orders/Create'));
 const OrderDetail = lazy(() => import('../../pages/orders/Detail'));
@@ -48,8 +50,16 @@ export const appRoutes = [
         element: <Navigate to="/app/dashboard" replace />,
       },
       {
+        path: 'sales',
+        element: <SalesPos />,
+      },
+      {
         path: 'dashboard',
         element: <AppDashboard />,
+      },
+      {
+        path: 'home',
+        element: <HomeMobile />,
       },
       {
         path: 'orders',

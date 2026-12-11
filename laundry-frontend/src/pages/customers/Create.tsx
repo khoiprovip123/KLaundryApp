@@ -1,4 +1,4 @@
-import { Box, Button, FormControl, FormLabel, HStack, Input, Stack, Switch } from '@chakra-ui/react';
+import { Box, Button, FormControl, FormLabel, HStack, Input, Stack } from '@chakra-ui/react';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CreateCustomerRequest } from '../../api/customers';
@@ -16,7 +16,6 @@ const CustomerCreate: React.FC = () => {
 		address: '',
 		isCompany: false,
 	});
-	const [active, setActive] = useState(true);
 	const [loading, setLoading] = useState(false);
 	const toast = useToast();
 	const navigate = useNavigate();
@@ -81,15 +80,15 @@ const CustomerCreate: React.FC = () => {
 								<FormLabel>Tên khách hàng</FormLabel>
 								<Input placeholder="Nhập tên khách hàng" value={form.name} onChange={(e) => update('name', e.target.value)} />
 							</FormControl>
-							<FormControl isRequired>
-								<FormLabel>SĐT</FormLabel>
-								<Input 
-									value={form.phone} 
-									onChange={(e) => handlePhoneChange(e.target.value)} 
+							<FormControl>
+								<FormLabel>SĐT (tùy chọn)</FormLabel>
+								<Input
+									value={form.phone}
+									onChange={(e) => handlePhoneChange(e.target.value)}
 									placeholder="Nhập SĐT"
 								/>
 							</FormControl>
-							<FormControl>
+							<FormControl isRequired>
 								<FormLabel>3 số cuối SĐT (để tìm kiếm nhanh)</FormLabel>
 								<Input 
 									value={form.phoneLastThreeDigits ?? ''} 
@@ -118,10 +117,6 @@ const CustomerCreate: React.FC = () => {
 									value={form.dateOfBirth ?? ''}
 									onChange={(e) => update('dateOfBirth', e.target.value || null)}
 								/>
-							</FormControl>
-							<FormControl display="flex" alignItems="center">
-								<FormLabel mb="0">Active</FormLabel>
-								<Switch isChecked={active} onChange={(e) => setActive(e.target.checked)} />
 							</FormControl>
 							<HStack mt="auto" pt={4}>
 								<Button variant="ghost" onClick={() => navigate('/customers')}

@@ -3,6 +3,7 @@ import { Box, Button, Card, Flex, Text } from '@chakra-ui/react';
 import { FiUsers } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
+import SearchInput from '../../components/SearchInput';
 import FinanceTabs from './FinanceTabs';
 import EmptyState from '../../components/ui/EmptyState';
 import DataTable from '../../components/ui/DataTable';
@@ -18,12 +19,13 @@ const Debts: React.FC = () => {
 	const [total, setTotal] = useState(0);
 	const [offset, setOffset] = useState(0);
 	const [pageSize, setPageSize] = useState(20);
+	const [search, setSearch] = useState('');
 	const [loading, setLoading] = useState(false);
 
 	const load = async () => {
 		setLoading(true);
 		try {
-			const [rows, totalCount] = await getDebtors({ limit: pageSize, offset });
+			const [rows, totalCount] = await getDebtors({ limit: pageSize, offset, search: search || undefined });
 			setItems(rows);
 			setTotal(totalCount);
 		} catch {
@@ -36,11 +38,25 @@ const Debts: React.FC = () => {
 	useEffect(() => {
 		void load();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [offset, pageSize]);
+	}, [offset, pageSize, search]);
 
 	return (
 		<Box w="100%" display="flex" flexDirection="column">
-			<PageHeader title="Công nợ khách hàng" description="Khách còn phải thu (đơn chưa trả đủ, sau giảm giá và hoàn tiền)" />
+			<PageHeader
+				title="Công nợ khách hàng"
+				description="Khách còn phải thu (đơn chưa trả đủ, sau giảm giá và hoàn tiền)"
+				actions={
+					<SearchInput
+						value={search}
+						onChange={(v) => {
+							setOffset(0);
+							setSearch(v);
+						}}
+						placeholder="Tên, mã hoặc SĐT khách..."
+						debounceMs={300}
+					/>
+				}
+			/>
 
 			<FinanceTabs />
 			<Card overflow="hidden" display="flex" flexDirection="column" flex={{ md: '1' }} minH="0">

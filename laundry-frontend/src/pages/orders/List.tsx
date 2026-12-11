@@ -87,7 +87,8 @@ const OrdersList: React.FC = () => {
 	const [totalItems, setTotalItems] = useState(0);
 	const [offset, setOffset] = useState(0);
 	const [pageSize, setPageSize] = useState(10);
-	const [searchKeyword, setSearchKeyword] = useState<string>('');
+	// ?search= từ tìm kiếm toàn cục (Trang chủ) — đọc lúc mount
+	const [searchKeyword, setSearchKeyword] = useState<string>(() => searchParams.get('search') ?? '');
 	// Deep-linkable status filter (e.g. dashboard "đơn quá hạn" → ?status=Completed)
 	const [statusFilter, setStatusFilter] = useState<string>(() => searchParams.get('status') ?? '');
 	const [dateFrom, setDateFrom] = useState<string>(() => new Date().toISOString().split('T')[0]);

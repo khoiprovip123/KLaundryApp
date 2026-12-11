@@ -31,7 +31,7 @@ namespace Application.Finance.Abstractions
             CancellationToken cancellationToken);
 
         /// <summary>Danh sách khách còn công nợ (Outstanding &gt; 0), sắp giảm dần.</summary>
-        Task<(List<CustomerDebtDto> Debtors, int Total)> GetDebtorsAsync(int limit, int offset, CancellationToken cancellationToken);
+        Task<(List<CustomerDebtDto> Debtors, int Total)> GetDebtorsAsync(int limit, int offset, string? search, CancellationToken cancellationToken);
 
         Task<CustomerDebtDto?> GetCustomerDebtAsync(Guid partnerId, CancellationToken cancellationToken);
     }

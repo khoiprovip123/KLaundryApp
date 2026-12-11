@@ -5,6 +5,7 @@ import {
 	Card,
 	CardBody,
 	Flex,
+	Icon,
 	Spinner,
 	Text,
 	Badge,
@@ -12,6 +13,7 @@ import {
 	HStack,
 	Avatar,
 	SimpleGrid,
+	StackDivider,
 	Table,
 	TableContainer,
 	Tbody,
@@ -35,9 +37,371 @@ import Breadcrumb from '../../components/Breadcrumb';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
-import { FiAlertCircle, FiEdit2, FiMapPin, FiPlus, FiSearch, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowLeft, FiCalendar, FiChevronRight, FiEdit2, FiGift, FiMapPin, FiPhone, FiPlus, FiSearch, FiShoppingBag, FiTrendingUp, FiUser } from 'react-icons/fi';
 import { getOrderStatusLabel, getOrderStatusColor } from '../../constants/orderStatus';
 import { DebtTab, LoyaltyTab } from './CustomerFinanceTabs';
+import useIsMobile from '../../hooks/useIsMobile';
+
+const formatCurrency = (amount: number) =>
+	new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+
+const fullAddressOf = (customer: CustomerDto) =>
+	[customer.address, customer.wardName, customer.districtName, customer.cityName].filter(Boolean).join(', ');
+
+/** Tuổi từ dateOfBirth, null nếu chưa có ngày sinh. */
+const ageOf = (customer: CustomerDto) => {
+	if (!customer.dateOfBirth) return null;
+	const dob = new Date(customer.dateOfBirth);
+	if (isNaN(dob.getTime())) return null;
+	return Math.floor((Date.now() - dob.getTime()) / 31_557_600_000);
+};
+
+// ==== Layout mobile (tham khảo UI CRM: header dính + tabs + card hồ sơ + thống kê + chips + info) ====
+const MobileInfoRow: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) => (
+	<Flex justify="space-between" align="flex-start" gap={3} py={2} borderBottom="1px solid" borderColor="gray.100" _last={{ borderBottom: 'none' }}>
+		<Text fontSize="sm" color="gray.500" flexShrink={0}>
+			{label}
+		</Text>
+		<Text fontSize="sm" color="gray.800" fontWeight={500} textAlign="right">
+			{value ?? '—'}
+		</Text>
+	</Flex>
+);
+
+const MobileLinkRow: React.FC<{ icon: React.ReactNode; label: string; onClick: () => void }> = ({ icon, label, onClick }) => (
+	<Box
+		as="button"
+		w="full"
+		display="flex"
+		alignItems="center"
+		gap={3}
+		py={3}
+		textAlign="left"
+		onClick={onClick}
+		_focus={{ boxShadow: 'none', outline: 'none' }}
+	>
+		<Flex align="center" justify="center" w={8} h={8} borderRadius="md" bg="blue.50" color="blue.600" flexShrink={0}>
+			{icon}
+		</Flex>
+		<Text fontSize="sm" fontWeight={500} color="gray.800" flex="1">
+			{label}
+		</Text>
+		<Icon as={FiChevronRight} color="gray.300" />
+	</Box>
+);
+
+const CustomerDetailMobile: React.FC<{
+	customer: CustomerDto;
+	orders: OrderDto[];
+	loadingOrders: boolean;
+}> = ({ customer, orders, loadingOrders }) => {
+	const navigate = useNavigate();
+	const [tab, setTab] = useState(0);
+
+	const totalRevenue = orders.reduce((sum, o) => sum + (o.totalAmount ?? 0), 0);
+	const totalDebt = orders.reduce((sum, o) => sum + (o.remainingAmount ?? 0), 0);
+	const age = ageOf(customer);
+	const shortAddress = customer.wardName || customer.districtName || customer.cityName || '';
+
+	return (
+		<Box minH="100vh" bg="gray.50">
+			<Tabs index={tab} onChange={setTab} colorScheme="blue" isLazy lazyBehavior="keepMounted">
+				{/* Header dính: quay lại + tên + sửa, kèm tab — TabList phải nằm trong <Tabs> (context) */}
+				<Box position="sticky" top={0} zIndex={20} bg="white" borderBottom="1px solid" borderColor="gray.200">
+					<Flex align="center" gap={1} px={2} py={2}>
+						<IconButton
+							aria-label="Quay lại danh sách khách hàng"
+							icon={<FiArrowLeft />}
+							size="sm"
+							variant="ghost"
+							onClick={() => navigate('/app/customers')}
+							_focus={{ boxShadow: 'none', outline: 'none' }}
+						/>
+						<Text flex="1" minW={0} fontWeight={600} fontSize="sm" color="gray.900" noOfLines={1}>
+							[{customer.ref}] {customer.displayName || customer.name}
+						</Text>
+						<IconButton
+							aria-label="Chỉnh sửa khách hàng"
+							icon={<FiEdit2 />}
+							size="sm"
+							variant="ghost"
+							color="blue.600"
+							onClick={() => navigate(`/app/customers/${customer.id}/edit`)}
+							_focus={{ boxShadow: 'none', outline: 'none' }}
+						/>
+					</Flex>
+					<TabList borderBottom="0" px={1} mb={0} overflowX="auto">
+						<Tab fontSize="sm">Hồ sơ</Tab>
+						<Tab fontSize="sm">Đơn hàng</Tab>
+						<Tab fontSize="sm">Công nợ</Tab>
+						<Tab fontSize="sm">Ưu đãi</Tab>
+					</TabList>
+				</Box>
+
+				<TabPanels>
+					{/* ===== Tab Hồ sơ ===== */}
+					<TabPanel px={3} py={4}>
+						{/* Card hồ sơ */}
+						<Box bg="white" borderRadius="lg" border="1px solid" borderColor="gray.100" p={4} boxShadow="sm">
+							<Flex gap={3} align="flex-start">
+								<Avatar size="lg" name={customer.name} bg="blue.500" flexShrink={0} />
+								<Box minW={0} flex="1">
+									<Text fontWeight={700} fontSize="md" color="gray.900" noOfLines={2}>
+										{customer.displayName || customer.name}
+									</Text>
+									<Badge
+										ml={0}
+										mt={1}
+										px={2}
+										py={0.5}
+										borderRadius="full"
+										bg={customer.active ? 'green.50' : 'red.50'}
+										color={customer.active ? 'green.600' : 'red.600'}
+										fontSize="xs"
+									>
+										{customer.ref}
+									</Badge>
+									<Flex wrap="wrap" columnGap={3} rowGap={1} mt={2} align="center" fontSize="xs" color="gray.500">
+										{shortAddress && (
+											<HStack spacing={1}>
+												<FiMapPin size={12} />
+												<Text noOfLines={1}>{shortAddress}</Text>
+											</HStack>
+										)}
+										<Box as="a" href={`tel:${customer.phone}`} color="blue.600" fontWeight={600}>
+											<HStack spacing={1}>
+												<FiPhone size={12} />
+												<Text>{customer.phone}</Text>
+											</HStack>
+										</Box>
+										{age !== null && (
+											<HStack spacing={1}>
+												<FiCalendar size={12} />
+												<Text>{age} tuổi</Text>
+											</HStack>
+										)}
+									</Flex>
+								</Box>
+							</Flex>
+						</Box>
+
+						{/* Thống kê */}
+						<SimpleGrid columns={3} spacing={2} mt={3}>
+							{[
+								{ label: 'Đơn hàng', value: String(orders.length), color: 'gray.800' },
+								{ label: 'Chi tiêu', value: formatCurrency(totalRevenue), color: 'gray.800' },
+								{ label: 'Công nợ', value: formatCurrency(totalDebt), color: totalDebt > 0 ? 'red.600' : 'gray.800' },
+							].map((s) => (
+								<Box key={s.label} bg="white" border="1px solid" borderColor="gray.100" borderRadius="md" py={2.5} px={1} textAlign="center">
+									<Text fontSize="xs" color="gray.400" noOfLines={1}>
+										{s.label}
+									</Text>
+									<Text fontSize="sm" fontWeight={700} color={s.color} className="tabular-nums" noOfLines={1}>
+										{s.value}
+									</Text>
+								</Box>
+							))}
+						</SimpleGrid>
+
+						{/* Chips thao tác nhanh */}
+						<Flex gap={2} mt={3}>
+							<Box
+								as="button"
+								flex="1"
+								display="flex"
+								alignItems="center"
+								justifyContent="center"
+								gap={1.5}
+								py={2}
+								bg="white"
+								border="1px solid"
+								borderColor="gray.200"
+								borderRadius="full"
+								fontSize="xs"
+								fontWeight={500}
+								color="gray.700"
+								onClick={() => navigate(`/app/orders/new?customerId=${customer.id}`)}
+								_focus={{ boxShadow: 'none', outline: 'none' }}
+							>
+								<FiPlus size={14} color="blue.600" />
+								Tạo đơn
+							</Box>
+							<Box
+								flex="1"
+								display="flex"
+								alignItems="center"
+								justifyContent="center"
+								gap={1.5}
+								py={2}
+								bg="white"
+								border="1px solid"
+								borderColor="gray.200"
+								borderRadius="full"
+								fontSize="xs"
+								fontWeight={500}
+								color="gray.700"
+								as="a"
+								href={`tel:${customer.phone}`}
+								_focus={{ boxShadow: 'none', outline: 'none' }}
+							>
+								<FiPhone size={14} color="green.600" />
+								Gọi điện
+							</Box>
+							<Box
+								as="button"
+								flex="1"
+								display="flex"
+								alignItems="center"
+								justifyContent="center"
+								gap={1.5}
+								py={2}
+								bg="white"
+								border="1px solid"
+								borderColor="gray.200"
+								borderRadius="full"
+								fontSize="xs"
+								fontWeight={500}
+								color="gray.700"
+								onClick={() => setTab(1)}
+								_focus={{ boxShadow: 'none', outline: 'none' }}
+							>
+								<FiShoppingBag size={14} color="orange.500" />
+								Đơn hàng
+							</Box>
+						</Flex>
+
+						{/* Thông tin liên lạc */}
+						<Box bg="white" borderRadius="lg" border="1px solid" borderColor="gray.100" p={4} mt={3} boxShadow="sm">
+							<HStack spacing={2} mb={1}>
+								<FiUser size={16} color="blue.600" />
+								<Text fontWeight={600} fontSize="sm" color="gray.800">
+									Thông tin liên lạc
+								</Text>
+							</HStack>
+							<MobileInfoRow
+								label="Điện thoại"
+								value={
+									<Box as="a" href={`tel:${customer.phone}`} color="blue.600" fontWeight={600}>
+										{customer.phone}
+									</Box>
+								}
+							/>
+							<MobileInfoRow
+								label="Địa chỉ"
+								value={
+									fullAddressOf(customer) ? (
+										<Box
+											as="a"
+											href={customer.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddressOf(customer))}` : undefined}
+											target="_blank"
+											rel="noopener noreferrer"
+											color={customer.address ? 'blue.600' : undefined}
+										>
+											{fullAddressOf(customer) || '—'}
+										</Box>
+									) : (
+										'—'
+									)
+								}
+							/>
+							{customer.dateOfBirth && (
+								<MobileInfoRow label="Ngày sinh" value={new Date(customer.dateOfBirth).toLocaleDateString('vi-VN')} />
+							)}
+							<MobileInfoRow
+								label="Trạng thái"
+								value={
+									<Text as="span" color={customer.active ? 'green.600' : 'red.600'} fontWeight={600}>
+										{customer.active ? 'Hoạt động' : 'Không hoạt động'}
+									</Text>
+								}
+							/>
+						</Box>
+
+						{/* Link nhanh các mục khác */}
+						<Box bg="white" borderRadius="lg" border="1px solid" borderColor="gray.100" p={4} mt={3} boxShadow="sm">
+							<VStack align="stretch" spacing={0} divider={<StackDivider borderColor="gray.100" />}>
+								<MobileLinkRow icon={<FiShoppingBag size={16} />} label="Lịch sử đơn hàng" onClick={() => setTab(1)} />
+								<MobileLinkRow icon={<FiAlertCircle size={16} />} label="Công nợ" onClick={() => setTab(2)} />
+								<MobileLinkRow icon={<FiGift size={16} />} label="Ưu đãi & tích lũy" onClick={() => setTab(3)} />
+							</VStack>
+						</Box>
+					</TabPanel>
+
+					{/* ===== Tab Đơn hàng — card gọn thay table ===== */}
+					<TabPanel px={3} py={4}>
+						<Button
+							leftIcon={<FiPlus />}
+							colorScheme="blue"
+							size="sm"
+							w="full"
+							mb={3}
+							onClick={() => navigate(`/app/orders/new?customerId=${customer.id}`)}
+						>
+							Tạo đơn hàng
+						</Button>
+						{loadingOrders ? (
+							<Flex justify="center" py={10}>
+								<Spinner />
+							</Flex>
+						) : orders.length === 0 ? (
+							<EmptyState icon={<FiShoppingBag />} title="Chưa có đơn hàng nào" description="Đơn hàng của khách sẽ hiện tại đây." />
+						) : (
+							<VStack align="stretch" spacing={2}>
+								{orders.map((o) => (
+									<Box
+										key={o.id}
+										as="button"
+										textAlign="left"
+										bg="white"
+										borderRadius="lg"
+										border="1px solid"
+										borderColor="gray.100"
+										p={3}
+										boxShadow="sm"
+										onClick={() => navigate(`/app/orders/${o.id}`)}
+										_focus={{ boxShadow: 'outline' }}
+									>
+										<Flex justify="space-between" align="center" mb={1}>
+											<Text fontWeight={600} fontSize="sm" color="blue.600">
+												{o.code}
+											</Text>
+											<Text fontSize="xs" color="gray.400">
+												{new Date(o.dateCreated).toLocaleDateString('vi-VN')}
+											</Text>
+										</Flex>
+										<Flex justify="space-between" align="center">
+											<HStack spacing={2}>
+												<Badge colorScheme={getOrderStatusColor(o.status)} fontSize="xs">
+													{getOrderStatusLabel(o.status)}
+												</Badge>
+												{o.remainingAmount > 0 && (
+													<Text fontSize="xs" color="red.500" fontWeight={600}>
+														Còn nợ {formatCurrency(o.remainingAmount)}
+													</Text>
+												)}
+											</HStack>
+											<Text fontSize="sm" fontWeight={700} className="tabular-nums">
+												{formatCurrency(o.totalAmount)}
+											</Text>
+										</Flex>
+									</Box>
+								))}
+							</VStack>
+						)}
+					</TabPanel>
+
+					{/* ===== Tab Công nợ / Ưu đãi — tái sử dụng component desktop ===== */}
+					<TabPanel px={3} py={4}>
+						<DebtTab partnerId={customer.id} />
+					</TabPanel>
+					<TabPanel px={3} py={4}>
+						<LoyaltyTab partnerId={customer.id} />
+					</TabPanel>
+				</TabPanels>
+			</Tabs>
+		</Box>
+	);
+};
 
 const CustomerDetail: React.FC = () => {
 	const params = useParams<{ id: string }>();
@@ -47,6 +411,8 @@ const CustomerDetail: React.FC = () => {
 	const [loading, setLoading] = useState(true);
 	const [loadingOrders, setLoadingOrders] = useState(false);
 	const navigate = useNavigate();
+	// Layout mobile render độc lập theo UI tham khảo; desktop giữ nguyên.
+	const isMobile = useIsMobile();
 
 	useEffect(() => {
 		const loadCustomer = async () => {
@@ -128,12 +494,10 @@ const CustomerDetail: React.FC = () => {
 	const totalRevenue = orders.reduce((sum, order) => sum + (order.totalAmount ?? 0), 0);
 	const totalDebt = orders.reduce((sum, order) => sum + (order.remainingAmount ?? 0), 0);
 
-	const formatCurrency = (amount: number) => {
-		return new Intl.NumberFormat('vi-VN', {
-			style: 'currency',
-			currency: 'VND',
-		}).format(amount);
-	};
+	// ==== Mobile: layout riêng theo UI tham khảo (CRM) — render độc lập với desktop ====
+	if (isMobile) {
+		return <CustomerDetailMobile customer={customer} orders={orders} loadingOrders={loadingOrders} />;
+	}
 
 	return (
 		<Box className="flex flex-col h-full w-full bg-gray-50">

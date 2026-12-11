@@ -167,6 +167,11 @@ const CustomersList: React.FC = () => {
 							render: (c) => (
 								<Text fontSize="sm" fontWeight={500}>
 									{c.name}
+									{c.phoneLastThreeDigits && (
+										<Text as="span" fontSize="xs" fontWeight={400} color="gray.400" ml={1.5}>
+											· {c.phoneLastThreeDigits}
+										</Text>
+									)}
 								</Text>
 							),
 						},
@@ -239,6 +244,11 @@ const CustomersList: React.FC = () => {
 							<Flex justify="space-between" align="center" mb={1}>
 								<Text fontSize="sm" fontWeight={700} color="gray.900">
 									{c.name}
+									{c.phoneLastThreeDigits && (
+										<Text as="span" fontSize="xs" fontWeight={400} color="gray.400" ml={1.5}>
+											· {c.phoneLastThreeDigits}
+										</Text>
+									)}
 								</Text>
 								<ActiveBadge active={c.active} />
 							</Flex>

@@ -235,7 +235,7 @@ export const cancelOtherIncome = async (id: string, reason: string) => {
 };
 
 // ─── Công nợ ───
-export const getDebtors = async (query?: { limit?: number; offset?: number }) => {
+export const getDebtors = async (query?: { limit?: number; offset?: number; search?: string }) => {
 	const { data } = await httpGet<[CustomerDebtDto[], number]>('/finance/debts', { params: query });
 	return data;
 };

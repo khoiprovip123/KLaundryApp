@@ -109,6 +109,7 @@ namespace Application.Finance.Queries
     {
         public int Limit { get; set; } = 50;
         public int Offset { get; set; }
+        public string? Search { get; set; }
     }
 
     public class GetDebtorsQueryHandler : IRequestHandler<GetDebtorsQuery, (List<CustomerDebtDto>, int)>
@@ -118,7 +119,7 @@ namespace Application.Finance.Queries
         public GetDebtorsQueryHandler(IFinanceReadService readService) => _readService = readService;
 
         public Task<(List<CustomerDebtDto>, int)> Handle(GetDebtorsQuery request, CancellationToken cancellationToken)
-            => _readService.GetDebtorsAsync(request.Limit, request.Offset, cancellationToken);
+            => _readService.GetDebtorsAsync(request.Limit, request.Offset, request.Search, cancellationToken);
     }
 
     public class GetCustomerDebtQuery : IRequest<CustomerDebtDto?>

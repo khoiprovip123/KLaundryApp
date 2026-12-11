@@ -106,15 +106,15 @@ const CustomerEdit: React.FC = () => {
 								<FormLabel>Tên khách hàng</FormLabel>
 								<Input value={form.name} onChange={(e) => update('name', e.target.value)} />
 							</FormControl>
-							<FormControl isRequired>
-								<FormLabel>SĐT</FormLabel>
-								<Input 
-									value={form.phone} 
-									onChange={(e) => handlePhoneChange(e.target.value)} 
+							<FormControl>
+								<FormLabel>SĐT (tùy chọn)</FormLabel>
+								<Input
+									value={form.phone}
+									onChange={(e) => handlePhoneChange(e.target.value)}
 									placeholder="Nhập SĐT"
 								/>
 							</FormControl>
-							<FormControl>
+							<FormControl isRequired>
 								<FormLabel>3 số cuối SĐT (để tìm kiếm nhanh)</FormLabel>
 								<Input 
 									value={form.phoneLastThreeDigits ?? ''} 

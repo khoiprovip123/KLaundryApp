@@ -5,10 +5,12 @@ import {
 	FiPrinter,
 	FiShield,
 	FiShoppingBag,
+	FiSmartphone,
 	FiTag,
 	FiUserCheck,
 	FiUsers,
 	FiDollarSign,
+	FiZap,
 } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
 import { Permissions, type Permission } from '../../constants/permissions';
@@ -32,6 +34,18 @@ export type AppNavItem = {
  * daily work first, administration last.
  */
 export const appNavConfig: AppNavItem[] = [
+	{
+		label: 'Bán hàng',
+		path: '/app/sales',
+		icon: FiZap,
+		permission: Permissions.Orders_Create,
+	},
+	{
+		label: 'Trang chủ',
+		path: '/app/home',
+		icon: FiSmartphone,
+		permission: Permissions.Orders_View,
+	},
 	{
 		label: 'Tổng quan',
 		path: '/app/dashboard',
