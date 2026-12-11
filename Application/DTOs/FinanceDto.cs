@@ -65,6 +65,8 @@ namespace Application.DTOs
         public string PaymentMethod { get; set; } = string.Empty;
         public decimal Amount { get; set; }
         public DateTime OccurredAt { get; set; }
+        /// <summary>Thời gian ghi nhận bản ghi — tiebreaker sắp xếp mới nhất khi OccurredAt trùng (dữ liệu cũ chỉ có ngày).</summary>
+        public DateTime DateCreated { get; set; }
         public string Status { get; set; } = string.Empty;
 
         /// <summary>Lý do hủy (chỉ khác null với dòng đã hủy — hiển thị mờ trong sổ để đối soát).</summary>

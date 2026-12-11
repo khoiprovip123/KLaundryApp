@@ -35,7 +35,7 @@ import Breadcrumb from '../../components/Breadcrumb';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
-import { FiAlertCircle, FiEdit2, FiPlus, FiSearch, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
+import { FiAlertCircle, FiEdit2, FiMapPin, FiPlus, FiSearch, FiShoppingBag, FiTrendingUp } from 'react-icons/fi';
 import { getOrderStatusLabel, getOrderStatusColor } from '../../constants/orderStatus';
 import { DebtTab, LoyaltyTab } from './CustomerFinanceTabs';
 
@@ -175,14 +175,36 @@ const CustomerDetail: React.FC = () => {
 									<Text color="gray.600" fontSize="sm">
 										📞 {customer.phone}
 									</Text>
-									{(customer.address || customer.cityName || customer.districtName || customer.wardName) && (
-										<Text color="gray.600" fontSize="sm">
-											📍{' '}
-											{[customer.address, customer.wardName, customer.districtName, customer.cityName]
-												.filter(Boolean)
-												.join(', ')}
-										</Text>
-									)}
+									{(() => {
+										const fullAddress = [customer.address, customer.wardName, customer.districtName, customer.cityName]
+											.filter(Boolean)
+											.join(', ');
+										return (
+											<HStack spacing={2} align="center">
+												<Text color="gray.600" fontSize="sm">
+													📍 {fullAddress}
+												</Text>
+												{/* Chỉ khách có địa chỉ lưu mới có nút — mở Google Maps với địa chỉ dán sẵn vào ô search */}
+												{customer.address && (
+													<IconButton
+														as="a"
+														href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`}
+														target="_blank"
+														rel="noopener noreferrer"
+														aria-label="Mở địa chỉ trong Google Maps"
+														title="Mở trong Google Maps"
+														icon={<FiMapPin />}
+														size="xs"
+														variant="ghost"
+														color="blue.600"
+														_hover={{ bg: 'blue.50' }}
+														flexShrink={0}
+														_focus={{ boxShadow: 'none', outline: 'none' }}
+													/>
+												)}
+											</HStack>
+										);
+									})()}
 								</VStack>
 							</Flex>
 						</CardBody>

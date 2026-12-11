@@ -6,6 +6,7 @@ import { getCustomerById, updateCustomer } from '../../api/customers';
 import type { UpdateCustomerRequest } from '../../api/customers';
 import { useNavigate, useParams } from 'react-router-dom';
 import Breadcrumb from '../../components/Breadcrumb';
+import AddressSuggest from '../../components/AddressSuggest';
 
 const CustomerEdit: React.FC = () => {
 	const params = useParams<{ id: string }>();
@@ -129,7 +130,11 @@ const CustomerEdit: React.FC = () => {
 							</FormControl>
 							<FormControl>
 								<FormLabel>Địa chỉ</FormLabel>
-								<Input value={form.address ?? ''} onChange={(e) => update('address', e.target.value)} />
+								<AddressSuggest
+									value={form.address ?? ''}
+									onChange={(v) => update('address', v)}
+									placeholder="Gõ tên phường/xã hoặc tỉnh để gợi ý — thêm số nhà, tên đường phía trước"
+								/>
 							</FormControl>
 							<FormControl>
 								<FormLabel>Ngày sinh (dùng cho khuyến mãi sinh nhật)</FormLabel>

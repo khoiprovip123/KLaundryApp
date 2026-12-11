@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatPriceInput, parsePriceInput } from '../../utils/currencyFormat';
 import {
 	Badge,
 	Box,
@@ -141,7 +142,7 @@ const Expenses: React.FC = () => {
 	};
 
 	const submit = async () => {
-		const amount = Number(form.amount.replace(/\D/g, ''));
+		const amount = parsePriceInput(form.amount);
 		if (!amount || amount <= 0) {
 			toast({ status: 'error', title: 'Số tiền phải lớn hơn 0' });
 			return;
@@ -152,10 +153,13 @@ const Expenses: React.FC = () => {
 		}
 		setSaving(true);
 		try {
+			// Gửi đủ giờ hiện tại (giờ VN) — chỉ gửi ngày thì BE lưu 00:00, sổ giao dịch hiển thị sai giờ.
+			const now = new Date();
+			const pad = (n: number) => String(n).padStart(2, '0');
 			const payload = {
 				amount,
 				categoryId: form.categoryId,
-				expenseDate: form.expenseDate,
+				expenseDate: `${form.expenseDate}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}+07:00`,
 				paymentMethod: form.paymentMethod,
 				payee: form.payee || null,
 				note: form.note || null,
@@ -382,8 +386,15 @@ const Expenses: React.FC = () => {
 								<Input
 									inputMode="numeric"
 									placeholder="vd 150000"
-									value={form.amount}
-									onChange={(e) => setForm((s) => ({ ...s, amount: e.target.value.replace(/[^\d]/g, '') }))}
+									value={form.amount ? formatPriceInput(form.amount) : ''}
+									onChange={(e) =>
+										setForm((s) => ({
+											...s,
+											amount: e.target.value === '' ? '' : String(parsePriceInput(e.target.value)),
+										}))
+									}
+									textAlign="right"
+									className="tabular-nums"
 								/>
 							</FormControl>
 							<FormControl isRequired>

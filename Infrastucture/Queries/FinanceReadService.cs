@@ -126,6 +126,7 @@ namespace Infrastucture.Queries
                     CategoryName = "Thu đơn hàng", Content = p.Note ?? "Thanh toán đơn",
                     PaymentMethod = p.PaymentMethod, Amount = p.Amount,
                     OccurredAt = p.PaymentDate ?? p.DateCreated, Status = p.Status,
+                    DateCreated = p.DateCreated,
                     CreatedByName = p.CreatedBy != null ? p.CreatedBy.UserName : null,
                     OrderId = p.PaymentOrders.Select(po => po.OrderId).FirstOrDefault(),
                     OrderCode = p.PaymentOrders.Select(po => po.Order.Code).FirstOrDefault(),
@@ -144,6 +145,7 @@ namespace Infrastucture.Queries
                     CategoryName = "Hoàn tiền", Content = r.Reason ?? "Hoàn tiền",
                     PaymentMethod = r.PaymentMethod, Amount = r.Amount,
                     OccurredAt = r.RefundDate ?? r.DateCreated, Status = r.Status,
+                    DateCreated = r.DateCreated,
                     CreatedByName = r.CreatedBy != null ? r.CreatedBy.UserName : null,
                     OrderId = r.OrderId, PartnerId = r.PartnerId,
                     PartnerName = r.Partner != null ? r.Partner.Name : null
@@ -155,6 +157,7 @@ namespace Infrastucture.Queries
             var expenseRows = await _dbContext.Expenses.AsNoTracking()
                 .Where(e => e.ExpenseDate >= from && e.ExpenseDate < to)
                 .OrderByDescending(e => e.ExpenseDate)
+                .ThenByDescending(e => e.DateCreated)
                 .Take(take)
                 .Select(e => new CashbookTransactionDto
                 {
@@ -163,6 +166,7 @@ namespace Infrastucture.Queries
                     CategoryName = e.Category.Name, Content = e.Note ?? e.Payee ?? "Khoản chi",
                     PaymentMethod = e.PaymentMethod, Amount = e.Amount,
                     OccurredAt = e.ExpenseDate, Status = e.Status, CancelReason = e.CancelReason,
+                    DateCreated = e.DateCreated,
                     CreatedByName = e.CreatedBy != null ? e.CreatedBy.UserName : null
                 })
                 .ToListAsync(cancellationToken);
@@ -170,6 +174,7 @@ namespace Infrastucture.Queries
             var incomeRows = await _dbContext.OtherIncomes.AsNoTracking()
                 .Where(i => i.IncomeDate >= from && i.IncomeDate < to)
                 .OrderByDescending(i => i.IncomeDate)
+                .ThenByDescending(i => i.DateCreated)
                 .Take(take)
                 .Select(i => new CashbookTransactionDto
                 {
@@ -178,6 +183,7 @@ namespace Infrastucture.Queries
                     CategoryName = i.Category.Name, Content = i.Note ?? i.Source ?? "Thu khác",
                     PaymentMethod = i.PaymentMethod, Amount = i.Amount,
                     OccurredAt = i.IncomeDate, Status = i.Status, CancelReason = i.CancelReason,
+                    DateCreated = i.DateCreated,
                     CreatedByName = i.CreatedBy != null ? i.CreatedBy.UserName : null
                 })
                 .ToListAsync(cancellationToken);
@@ -201,6 +207,7 @@ namespace Infrastucture.Queries
             var safeLimit = limit > 0 ? limit : 20;
             var items = all
                 .OrderByDescending(t => t.OccurredAt)
+                .ThenByDescending(t => t.DateCreated)
                 .Skip(safeOffset).Take(safeLimit)
                 .ToList();
 
@@ -265,6 +272,7 @@ namespace Infrastucture.Queries
             var safeLimit = limit > 0 ? limit : 20;
             var items = await query
                 .OrderByDescending(e => e.ExpenseDate)
+                .ThenByDescending(e => e.DateCreated)
                 .Skip(safeOffset).Take(safeLimit)
                 .Select(e => new ExpenseDto
                 {
@@ -303,6 +311,7 @@ namespace Infrastucture.Queries
             var safeLimit = limit > 0 ? limit : 20;
             var items = await query
                 .OrderByDescending(i => i.IncomeDate)
+                .ThenByDescending(i => i.DateCreated)
                 .Skip(safeOffset).Take(safeLimit)
                 .Select(i => new OtherIncomeDto
                 {
