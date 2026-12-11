@@ -309,6 +309,15 @@ namespace Application.Promotions
 
         private async Task IssueRewardAsync(Promotion promotion, Guid partnerId, string sourceKey, DateTime now)
         {
+            // Reward điểm: cộng thẳng vào ledger loyalty (idempotent theo sourceKey ở LoyaltyTransaction).
+            // CustomerReward kiểu points không bao giờ áp được lên đơn (CalcRewardDiscount = 0)
+            // → cấp dạng voucher chỉ ra row chết hiện trong "khả dụng" mà thanh toán không thấy.
+            if (promotion.RewardType == PromotionRewardType.Points)
+            {
+                await _loyaltyService.AwardPointsAsync(partnerId, (int)promotion.RewardValue, sourceKey, promotion.Name);
+                return;
+            }
+
             var reward = new CustomerReward
             {
                 PartnerId = partnerId,

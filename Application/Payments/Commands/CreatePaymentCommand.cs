@@ -27,6 +27,9 @@ namespace Application.Payments.Commands
         /// <summary>Promotion giảm giá tức thời chọn áp dụng khi thu tiền (tùy chọn).</summary>
         public List<Guid>? PromotionIds { get; set; }
 
+        /// <summary>"Thanh toán và giao": thu tiền kèm chuyển đơn sang Delivered (tùy chọn).</summary>
+        public bool MarkDelivered { get; set; }
+
         /// <summary>
         /// Quyết định khách của phiếu thu: client gửi thì phải khớp khách của đơn,
         /// không gửi thì lấy từ đơn (nguồn chuẩn cho công nợ theo khách).
@@ -122,12 +125,22 @@ namespace Application.Payments.Commands
 
             order.RecalculateAmounts();
 
+            // "Thanh toán và giao": chuyển Delivered TRƯỚC khi lưu để loyalty/milestone
+            // được đánh giá đúng trong cùng transaction như luồng đổi trạng thái riêng.
+            var wasDelivered = order.Status == Domain.Constants.OrderStatus.Delivered;
+            if (request.MarkDelivered && !wasDelivered)
+                order.ChangeStatus(Domain.Constants.OrderStatus.Delivered, DateTime.UtcNow, Domain.Constants.OrderStatus.Received);
+
             // Ưu đãi phủ hết công nợ → không phát sinh phiếu thu, đơn coi như đã thanh toán đủ.
             if (order.Residual <= 0)
             {
                 await _orderService.UpdateAsync(order);
                 if (order.Status == Domain.Constants.OrderStatus.Delivered)
+                {
                     await _loyaltyService.AwardOrderAsync(order);
+                    if (!wasDelivered)
+                        await _promotionService.EvaluateMilestonesAsync(order);
+                }
                 return null;
             }
 
@@ -167,6 +180,10 @@ namespace Application.Payments.Commands
             // Loyalty policy "cộng khi thu đủ": thu đủ lần này → cộng lượt/điểm (idempotent).
             if (order.Residual <= 0 && order.Status == Domain.Constants.OrderStatus.Delivered)
                 await _loyaltyService.AwardOrderAsync(order);
+
+            // Đơn vừa chuyển Delivered: đánh giá milestone promotions (như luồng đổi trạng thái).
+            if (!wasDelivered && order.Status == Domain.Constants.OrderStatus.Delivered)
+                await _promotionService.EvaluateMilestonesAsync(order);
 
             return payment.Id;
         }

@@ -97,6 +97,10 @@ namespace Application.DTOs
         public decimal? RewardMaxAmount { get; set; }
         /// <summary>Số tiền ưu đãi tính cho đơn này (server tính, client chỉ hiển thị).</summary>
         public decimal DiscountAmount { get; set; }
+        /// <summary>false → reward khách có nhưng không áp được lên đơn này (hiện mờ kèm lý do).</summary>
+        public bool Applicable { get; set; } = true;
+        /// <summary>Lý do không áp dụng khi Applicable = false.</summary>
+        public string? NotApplicableReason { get; set; }
         public DateTime? ExpiresAt { get; set; }
         /// <summary>Nhãn mô tả ngắn, vd "Giảm 10% (tối đa 50.000đ)".</summary>
         public string Description { get; set; } = string.Empty;

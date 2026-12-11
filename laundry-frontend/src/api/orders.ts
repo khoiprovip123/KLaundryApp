@@ -20,6 +20,7 @@ export type OrderDto = {
 	updatedBy?: string | null;
 	orderItems: OrderItemDto[];
 	orderItemCount?: number;
+	unweighedItemCount?: number;
 };
 
 export type OrderItemDto = {
@@ -156,6 +157,9 @@ export type ApplicableOfferDto = {
 	rewardValue: number;
 	rewardMaxAmount?: number | null;
 	discountAmount: number;
+	/** false → reward khách có nhưng không áp được lên đơn này (hiện mờ kèm lý do). */
+	applicable?: boolean;
+	notApplicableReason?: string | null;
 	expiresAt?: string | null;
 	description: string;
 };

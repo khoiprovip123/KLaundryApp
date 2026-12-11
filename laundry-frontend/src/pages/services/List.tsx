@@ -203,6 +203,8 @@ const ServicesList: React.FC = () => {
 				variant="unstyled"
 				index={tabIndex}
 				onChange={setTabIndex}
+				isLazy
+				lazyBehavior="keepMounted"
 				display="flex"
 				flexDirection="column"
 				flex={{ md: '1' }}

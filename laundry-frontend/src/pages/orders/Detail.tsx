@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
 	Box,
 	Button,
@@ -47,7 +47,7 @@ import Breadcrumb from '../../components/Breadcrumb';
 import PageHeader from '../../components/ui/PageHeader';
 import OrderStatusBadge from '../../components/ui/OrderStatusBadge';
 import EmptyState from '../../components/ui/EmptyState';
-import { FiCheck, FiChevronLeft, FiEdit2, FiPlus, FiTrash2, FiX } from 'react-icons/fi';
+import { FiCheck, FiChevronLeft, FiEdit2, FiPlus, FiTrash2, FiTruck, FiX } from 'react-icons/fi';
 import { getOrderStatusColor, OrderStatus, OrderStatusLabels } from '../../constants/orderStatus';
 import { getPaymentMethodLabel, paymentMethodOptions } from '../../constants/paymentMethod';
 import OrderPrint from '../../components/OrderPrint';
@@ -81,6 +81,9 @@ const OrderDetail: React.FC = () => {
 		weightInKg?: number;
 	} | null>(null);
 	const [updatingItem, setUpdatingItem] = useState(false);
+	// Cân nhanh trong modal thanh toán: draft số kg cho các dòng chưa cân, lưu theo orderItemId
+	const [weighDrafts, setWeighDrafts] = useState<Record<string, string>>({});
+	const [savingWeights, setSavingWeights] = useState(false);
 	const toast = useToast();
 	const navigate = useNavigate();
 	const { isOpen, onOpen, onClose } = useDisclosure();
@@ -199,6 +202,7 @@ const OrderDetail: React.FC = () => {
 		if (!order) return;
 		setSelectedOfferKeys([]);
 		setOffers([]);
+		setWeighDrafts({});
 		setPaymentForm({
 			amount: order.remainingAmount,
 			partnerId: order.partnerId ?? null,
@@ -231,7 +235,52 @@ const OrderDetail: React.FC = () => {
 		setPaymentForm((prev) => ({ ...prev, amount: nextPayable }));
 	};
 
-	const handleCreatePayment = async () => {
+	// Dòng theo kg chưa cân — cho nhập kg ngay trong modal thanh toán rồi cập nhật trước khi thu tiền
+	const unweighedItems = useMemo(
+		() => (order?.orderItems ?? []).filter((i) => i.isWeightBased && !(i.weightInKg && i.weightInKg > 0)),
+		[order]
+	);
+	const pendingWeighCount = unweighedItems.filter((i) => !(parseFloat(weighDrafts[i.id]) > 0)).length;
+
+	// Lưu cân: updateOrderItem (BE tự tính lại tổng đơn), sau đó nạp lại đơn + ưu đãi theo số tiền mới
+	const handleSaveWeights = async () => {
+		if (!order || pendingWeighCount > 0) return;
+		setSavingWeights(true);
+		try {
+			for (const item of unweighedItems) {
+				const kg = parseFloat(weighDrafts[item.id]);
+				await updateOrderItem(item.id, {
+					orderItemId: item.id,
+					quantity: item.quantity,
+					unitPrice: item.unitPrice,
+					totalPrice: Math.round(kg * item.unitPrice * 100) / 100,
+					weightInKg: kg,
+				});
+			}
+			toast({ status: 'success', title: 'Đã cập nhật cân, tiếp tục thanh toán' });
+			setWeighDrafts({});
+			setSelectedOfferKeys([]); // ưu đãi tính lại trên số tiền mới
+			const full = await getOrderById(order.id);
+			setOrder(full ? { ...full, orderItems: full.orderItems ?? [] } : null);
+			setPaymentForm((prev) => ({ ...prev, amount: full && full.remainingAmount > 0 ? full.remainingAmount : 0 }));
+			const requestId = ++offersRequestId.current;
+			setLoadingOffers(true);
+			try {
+				const loaded = await getApplicableOffers(order.id);
+				if (offersRequestId.current === requestId) setOffers(loaded);
+			} catch (err: any) {
+				// Toast error đã được xử lý tự động bởi http wrapper
+			} finally {
+				if (offersRequestId.current === requestId) setLoadingOffers(false);
+			}
+		} catch (err: any) {
+			// Toast error đã được xử lý tự động bởi http wrapper
+		} finally {
+			setSavingWeights(false);
+		}
+	};
+
+	const handleCreatePayment = async (markDelivered = false) => {
 		if (!order) return;
 
 		// FE check: chặn thu tiền nếu dòng đã cân có thành tiền nhỏ hơn tiền tối thiểu của dịch vụ (BE cũng chặn).
@@ -300,11 +349,12 @@ const OrderDetail: React.FC = () => {
 				partnerId: order?.partnerId ?? null,
 				customerRewardIds: selectedOffers.filter((o) => o.kind === 'reward').map((o) => o.id),
 				promotionIds: selectedOffers.filter((o) => o.kind === 'promotion').map((o) => o.id),
+				markDelivered,
 			});
 			toast({
 				status: 'success',
 				title: res?.id ? 'Tạo thanh toán thành công' : 'Đã áp dụng ưu đãi',
-				description: res?.id ? undefined : 'Ưu đãi đã phủ hết số tiền phải trả',
+				description: markDelivered ? 'Đã thanh toán và giao hàng cho khách' : res?.id ? undefined : 'Ưu đãi đã phủ hết số tiền phải trả',
 				duration: 2000,
 				isClosable: true,
 			});
@@ -1071,6 +1121,66 @@ const OrderDetail: React.FC = () => {
 								</Box>
 							</SimpleGrid>
 
+							{/* Dòng theo kg chưa cân — nhập kg ngay để tính tiền rồi thanh toán luôn */}
+							{unweighedItems.length > 0 && (
+								<Box p={4} bg="orange.50" borderRadius="md" border="1px solid" borderColor="orange.200">
+									<Text fontSize="sm" fontWeight={600} color="orange.700">
+										{unweighedItems.length} dịch vụ chưa cân — nhập kg để thanh toán luôn
+									</Text>
+									<VStack align="stretch" spacing={2} mt={3}>
+										{unweighedItems.map((item) => {
+											const kg = parseFloat(weighDrafts[item.id]);
+											const lineTotal = kg > 0 ? kg * item.unitPrice : 0;
+											return (
+												<Flex key={item.id} align="center" gap={2}>
+													<Text fontSize="sm" color="gray.700" flex="1" minW={0} noOfLines={1} title={item.serviceName}>
+														{item.serviceName}
+													</Text>
+													<Input
+														type="number"
+														size="sm"
+														w="90px"
+														min={0}
+														step={0.1}
+														placeholder="kg"
+														value={weighDrafts[item.id] ?? ''}
+														onChange={(e) =>
+															setWeighDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+														}
+														_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'orange.400' }}
+													/>
+													<Text
+														fontSize="sm"
+														fontWeight={600}
+														color="gray.700"
+														w="120px"
+														textAlign="right"
+														className="tabular-nums"
+													>
+														{lineTotal > 0 ? formatCurrency(lineTotal) : '—'}
+													</Text>
+												</Flex>
+											);
+										})}
+										<Button
+											size="sm"
+											colorScheme="orange"
+											isLoading={savingWeights}
+											isDisabled={pendingWeighCount > 0}
+											onClick={handleSaveWeights}
+											_focus={{ boxShadow: 'none', outline: 'none' }}
+										>
+											Cập nhật cân &amp; tính lại tiền
+										</Button>
+										{pendingWeighCount > 0 && (
+											<Text fontSize="xs" color="orange.500">
+												Nhập kg cho cả {unweighedItems.length} dịch vụ rồi bấm cập nhật.
+											</Text>
+										)}
+									</VStack>
+								</Box>
+							)}
+
 							<Flex direction={{ base: 'column', lg: 'row' }} gap={6} align="start">
 							{/* Ưu đãi khách đang đáp ứng được */}
 							<Box flex="1" minW={0}>
@@ -1091,6 +1201,7 @@ const OrderDetail: React.FC = () => {
 										{offers.map((offer) => {
 											const key = offerKey(offer);
 											const isSelected = selectedOfferKeys.includes(key);
+											const notApplicable = offer.applicable === false;
 											return (
 												<Box
 													key={key}
@@ -1100,12 +1211,14 @@ const OrderDetail: React.FC = () => {
 													borderRadius="md"
 													px={3}
 													py={2}
+													opacity={notApplicable ? 0.6 : 1}
 												>
 													<Checkbox
 														isChecked={isSelected}
 														onChange={() => toggleOffer(offer)}
 														alignItems="flex-start"
 														w="full"
+														isDisabled={notApplicable}
 													>
 														<Flex justify="space-between" align="center" gap={2} w="full">
 															<Box minW={0}>
@@ -1113,8 +1226,8 @@ const OrderDetail: React.FC = () => {
 																	{offer.kind === 'reward' ? 'Voucher' : 'Khuyến mãi'} · {offer.name}
 																	{offer.code ? ` (${offer.code})` : ''}
 																</Text>
-																<Text fontSize="xs" color="gray.500">
-																	{offer.description}
+																<Text fontSize="xs" color={notApplicable ? 'orange.600' : 'gray.500'}>
+																	{notApplicable ? `Không áp dụng được: ${offer.notApplicableReason ?? ''}` : offer.description}
 																	{offer.expiresAt
 																		? ` · HSD ${new Date(offer.expiresAt).toLocaleDateString('vi-VN')}`
 																		: ''}
@@ -1233,12 +1346,26 @@ const OrderDetail: React.FC = () => {
 						</Button>
 						<Button
 							colorScheme="blue"
-							onClick={handleCreatePayment}
+							onClick={() => handleCreatePayment()}
 							isLoading={creatingPayment}
 							loadingText="Đang xử lý…"
 							_focus={{ boxShadow: 'none', outline: 'none' }}
 						>
-							{payableAfterOffers <= 0 && selectedOffers.length > 0 ? 'Áp dụng ưu đãi' : 'Xác nhận thanh toán'}
+							Thanh toán
+						</Button>
+						<Button
+							colorScheme="green"
+							leftIcon={<FiTruck />}
+							iconSpacing={{ base: 0, md: 2 }}
+							aria-label="Thanh toán và giao"
+							onClick={() => handleCreatePayment(true)}
+							isLoading={creatingPayment}
+							loadingText="Đang xử lý…"
+							_focus={{ boxShadow: 'none', outline: 'none' }}
+						>
+							<Text as="span" display={{ base: 'none', md: 'inline' }}>
+								Thanh toán và giao
+							</Text>
 						</Button>
 					</ModalFooter>
 				</ModalContent>

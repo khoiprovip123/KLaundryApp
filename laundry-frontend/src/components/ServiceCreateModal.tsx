@@ -9,7 +9,6 @@ import {
 	Icon,
 	Input,
 	InputGroup,
-	InputLeftElement,
 	InputRightElement,
 	Modal,
 	ModalBody,
@@ -20,10 +19,10 @@ import {
 	Stack,
 	Switch,
 	Text,
-	Textarea,
+	Textarea
 } from '@chakra-ui/react';
 import React, { useState } from 'react';
-import { FiDollarSign, FiInfo, FiSave, FiSettings } from 'react-icons/fi';
+import { FiInfo, FiSave, FiSettings } from 'react-icons/fi';
 import type { CreateServiceRequest } from '../api/services';
 import { createService } from '../api/services';
 import { useToast } from '../hooks/useToast';
@@ -198,16 +197,12 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 							<FormControl isRequired>
 								<FormLabel>Giá theo đơn vị (VND)</FormLabel>
 								<InputGroup>
-									<InputLeftElement pointerEvents="none" h="full">
-										<Icon as={FiDollarSign} color="gray.400" />
-									</InputLeftElement>
 									<Input
 										value={unitPriceDisplay}
 										onChange={(e) => handleUnitPriceChange(e.target.value)}
 										placeholder="1.000.000"
 										type="text"
 										inputMode="numeric"
-										pl={9}
 									/>
 									<InputRightElement h="full" width="14" pointerEvents="none">
 										<Text fontSize="sm" fontWeight={600} color="gray.500">

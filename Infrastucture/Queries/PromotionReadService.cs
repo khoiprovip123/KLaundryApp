@@ -187,7 +187,20 @@ namespace Infrastucture.Queries
                 foreach (var reward in rewards)
                 {
                     var discount = Application.Promotions.OrderPromotionService.CalcRewardDiscount(reward, order);
-                    if (discount <= 0) continue;
+
+                    // Luôn trả reward của khách kèm trạng thái áp dụng — nhân viên cần thấy
+                    // "voucher có mà thanh toán không thấy" để không tưởng nó mất.
+                    var applicable = discount > 0;
+                    string? reason = null;
+                    if (!applicable)
+                    {
+                        if (order.Residual <= 0)
+                            reason = "Đơn đã thanh toán đủ / ưu đãi đã phủ hết";
+                        else if (reward.RewardType == PromotionRewardType.FreeService && order.OrderItems?.Any(i => i.ServiceId == reward.FreeServiceId) != true)
+                            reason = $"Đơn không có dịch vụ \"{reward.FreeService?.Name ?? "miễn phí"}\" để áp dụng";
+                        else
+                            reason = "Không áp dụng được cho đơn này";
+                    }
 
                     offers.Add(new ApplicableOfferDto
                     {
@@ -199,6 +212,8 @@ namespace Infrastucture.Queries
                         RewardValue = reward.RewardValue,
                         RewardMaxAmount = reward.RewardMaxAmount,
                         DiscountAmount = discount,
+                        Applicable = applicable,
+                        NotApplicableReason = reason,
                         ExpiresAt = reward.ExpiresAt,
                         Description = DescribeOffer(reward.RewardType, reward.RewardValue, reward.RewardMaxAmount, reward.FreeService?.Name)
                     });

@@ -210,7 +210,7 @@ const CustomerDetail: React.FC = () => {
 					{/* Order History Table */}
 					<Card>
 						<CardBody>
-							<Tabs>
+							<Tabs isLazy lazyBehavior="keepMounted">
 								<Flex justify="space-between" align="center" mb={4} gap={2} flexWrap="wrap">
 									<TabList>
 										<Tab>Lịch sử đơn hàng</Tab>

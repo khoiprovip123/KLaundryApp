@@ -49,6 +49,8 @@ export type CreatePaymentRequest = {
 	customerRewardIds?: string[];
 	/** Promotion giảm giá tức thời chọn áp dụng khi thu tiền. */
 	promotionIds?: string[];
+	/** "Thanh toán và giao": thu tiền kèm chuyển đơn sang Delivered. */
+	markDelivered?: boolean;
 };
 
 export const getPayments = async (query: GetPaymentsQuery) => {

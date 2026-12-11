@@ -2,7 +2,16 @@ import React, { Suspense, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import { ChakraProvider, useToast } from '@chakra-ui/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Spinner, Box } from '@chakra-ui/react';
+import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
+  AlertTitle,
+  Box,
+  CloseButton,
+  Spinner,
+  type UseToastOptions,
+} from '@chakra-ui/react';
 import './style.css';
 import theme from './theme';
 import { AdminRoutes } from './routes/admin';
@@ -30,16 +39,42 @@ const LoadingFallback = () => (
   </Box>
 );
 
+// Toast mặc định của Chakra căn lề top (`alignItems: "start"`) và ghim nút X bằng
+// position:absolute top:1 → icon/X "cao hơn" text. Render lại: mọi element căn
+// giữa dọc, nút X nằm trong flow ngang hàng với nội dung.
+const renderToast = (props: UseToastOptions & { onClose?: () => void }) => (
+  <Alert
+    status={props.status}
+    variant={props.variant}
+    colorScheme={props.colorScheme}
+    alignItems="center"
+    width="auto"
+    borderRadius="md"
+    boxShadow="lg"
+    px={4}
+    py={3}
+    gap={1}
+  >
+    <AlertIcon />
+    <Box flex="1" minW={0}>
+      {props.title && <AlertTitle>{props.title}</AlertTitle>}
+      {props.description && <AlertDescription display="block">{props.description}</AlertDescription>}
+    </Box>
+    {props.isClosable && <CloseButton size="sm" onClick={props.onClose} flexShrink={0} />}
+  </Alert>
+);
+
 const RootApp: React.FC = () => {
   return (
     <ChakraProvider
       theme={theme}
       toastOptions={{
         defaultOptions: {
-          position: 'top-right',
+          position: 'top',
           duration: 4000,
           isClosable: true,
           variant: 'subtle',
+          render: renderToast,
         },
       }}
     >

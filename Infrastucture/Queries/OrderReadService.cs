@@ -93,6 +93,7 @@ namespace Infrastucture.Queries
                     Notes = o.Notes ?? string.Empty,
                     DateCreated = o.DateCreated,
                     OrderItemCount = o.OrderItems!.Count,
+                    UnweighedItemCount = o.OrderItems!.Count(oi => oi.IsWeightBased && (oi.WeightInKg ?? 0) <= 0),
                 })
                 .ToListAsync(cancellationToken);
 

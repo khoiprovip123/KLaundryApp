@@ -16,7 +16,7 @@ import {
 	useDisclosure,
 	VStack,
 } from '@chakra-ui/react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { FiChevronDown, FiDroplet, FiLogOut, FiMenu } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
 import ProfileModal from '../ProfileModal';
@@ -155,12 +155,11 @@ const UserBlock: React.FC<{
 );
 
 /**
- * Nhóm menu có sổ xuống. Bấm vào header: điều hướng tới trang gốc + mở sổ;
- * bấm lần nữa khi đang mở thì thu gọn. Mặc định mở nếu đang đứng ở trang con.
+ * Nhóm menu có sổ xuống. Bấm vào header chỉ mở/thu sổ, không điều hướng;
+ * điều hướng qua các item con. Mặc định mở nếu đang đứng ở trang con.
  */
 const NavItemGroup: React.FC<{ item: NavItem; onNavigate?: () => void }> = ({ item, onNavigate }) => {
 	const { pathname } = useLocation();
-	const navigate = useNavigate();
 	const [open, setOpen] = useState(() => isActivePath(pathname, item.path));
 
 	const active = isActivePath(pathname, item.path);
@@ -170,10 +169,7 @@ const NavItemGroup: React.FC<{ item: NavItem; onNavigate?: () => void }> = ({ it
 		<Box>
 			<Box
 				as="button"
-				onClick={() => {
-					setOpen((o) => !o);
-					if (!active) navigate(item.path);
-				}}
+				onClick={() => setOpen((o) => !o)}
 				w="100%"
 				textAlign="left"
 				display="flex"

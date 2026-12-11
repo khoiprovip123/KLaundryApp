@@ -35,6 +35,22 @@ namespace Application.Loyalty
             _orderRepository = orderRepository;
         }
 
+        /// <summary>
+        /// Cộng điểm thưởng từ milestone promotion vào ledger (idempotent theo idempotencyKey).
+        /// Reward kiểu "points" không áp được lên đơn nên không cấp dạng CustomerReward.
+        /// </summary>
+        public async Task AwardPointsAsync(Guid partnerId, int points, string idempotencyKey, string reason)
+        {
+            if (points <= 0) return;
+            if (await HasTransactionAsync(idempotencyKey)) return; // retry/event chạy lại không cấp trùng
+
+            var account = await GetOrCreateAccountAsync(partnerId);
+            await AppendTransactionAsync(account, partnerId,
+                type: LoyaltyTransactionType.EarnPoints, pointsDelta: points, washDelta: 0,
+                amountEligible: null, sourceType: "promotion", sourceId: null,
+                idempotencyKey: idempotencyKey, reason: reason);
+        }
+
         /// <summary>Gọi khi đơn chuyển Delivered (và cả khi payment xong nếu policy paid_full). Idempotent.</summary>
         public async Task AwardOrderAsync(Order order)
         {

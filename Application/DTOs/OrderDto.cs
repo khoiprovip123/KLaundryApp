@@ -32,6 +32,9 @@ namespace Application.DTOs
 
         /// <summary>Số dịch vụ trong đơn — cho list query (không load cả OrderItems).</summary>
         public int OrderItemCount { get; set; }
+
+        /// <summary>Số dòng tính theo kg chưa nhập cân — list dùng để vẫn cho mở thanh toán (cân nhanh) khi tổng = 0.</summary>
+        public int UnweighedItemCount { get; set; }
     }
 
     public class OrderItemDto
