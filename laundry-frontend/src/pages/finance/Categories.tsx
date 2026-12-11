@@ -203,7 +203,7 @@ const Categories: React.FC = () => {
 							)}
 							<FormControl isRequired>
 								<FormLabel>Tên danh mục</FormLabel>
-								<Input value={name} onChange={(e) => setName(e.target.value)} placeholder="vd: Tiền điện" />
+								<Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nhập tên danh mục" />
 							</FormControl>
 						</VStack>
 					</ModalBody>

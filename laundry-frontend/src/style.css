@@ -36,3 +36,14 @@ body {
 .no-scrollbar::-webkit-scrollbar {
 	display: none;
 }
+
+/* Lỗi validation native (thay bubble browser) */
+.kv-invalid-msg {
+	font-size: 12px;
+	color: #e53e3e;
+	margin-top: 4px;
+	line-height: 1.4;
+}
+.kv-invalid-field {
+	border-color: #e53e3e !important;
+}

@@ -111,7 +111,7 @@ const CustomerEdit: React.FC = () => {
 								<Input 
 									value={form.phone} 
 									onChange={(e) => handlePhoneChange(e.target.value)} 
-									placeholder="VD: 0123456789"
+									placeholder="Nhập SĐT"
 								/>
 							</FormControl>
 							<FormControl>
@@ -124,7 +124,7 @@ const CustomerEdit: React.FC = () => {
 										update('phoneLastThreeDigits', value);
 									}}
 									maxLength={3}
-									placeholder="Tự động điền từ SĐT hoặc nhập thủ công"
+									placeholder="Nhập 3 số cuối SĐT"
 									disabled={!!form.phone && extractLastThreeDigits(form.phone) === form.phoneLastThreeDigits}
 								/>
 							</FormControl>
@@ -133,7 +133,7 @@ const CustomerEdit: React.FC = () => {
 								<AddressSuggest
 									value={form.address ?? ''}
 									onChange={(v) => update('address', v)}
-									placeholder="Gõ tên phường/xã hoặc tỉnh để gợi ý — thêm số nhà, tên đường phía trước"
+									placeholder="Nhập địa chỉ"
 								/>
 							</FormControl>
 							<FormControl>

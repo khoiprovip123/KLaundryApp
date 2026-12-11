@@ -1,23 +1,23 @@
-import React, { useEffect, useState } from 'react';
 import {
-	Modal,
-	ModalOverlay,
-	ModalContent,
-	ModalHeader,
-	ModalFooter,
-	ModalBody,
-	ModalCloseButton,
+	Box,
 	Button,
+	Flex,
 	FormControl,
 	FormLabel,
 	Input,
-	Flex,
+	Modal,
+	ModalBody,
+	ModalCloseButton,
+	ModalContent,
+	ModalFooter,
+	ModalHeader,
+	ModalOverlay,
 	Stack,
-	Box,
 } from '@chakra-ui/react';
-import { useToast } from '../hooks/useToast';
-import { createCustomer } from '../api/customers';
+import React, { useEffect, useState } from 'react';
 import type { CreateCustomerRequest } from '../api/customers';
+import { createCustomer } from '../api/customers';
+import { useToast } from '../hooks/useToast';
 import AddressAutocomplete, { type AddressSuggestion } from './AddressAutocomplete';
 
 type Props = {
@@ -107,9 +107,9 @@ const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, pref
 							<Flex gap={3} align="flex-end">
 								<FormControl isRequired flex={1}>
 									<FormLabel>Tên khách hàng</FormLabel>
-									<Input value={form.name} onChange={(e) => update('name', e.target.value)} />
+									<Input placeholder="Nhập tên khách hàng" value={form.name} onChange={(e) => update('name', e.target.value)} />
 								</FormControl>
-								<FormControl isRequired w="130px" flexShrink={0}>
+								<FormControl isRequired w="160px" flexShrink={0}>
 									<FormLabel whiteSpace="nowrap">3 số cuối SĐT</FormLabel>
 									<Input
 										value={form.phoneLastThreeDigits ?? ''}
@@ -119,7 +119,7 @@ const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, pref
 											update('phoneLastThreeDigits', value);
 										}}
 										maxLength={3}
-										placeholder="678"
+										placeholder="Ví dụ: 123"
 									/>
 								</FormControl>
 							</Flex>
@@ -133,7 +133,7 @@ const CustomerCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, pref
 									value={form.address ?? ''}
 									onChange={(value) => update('address', value)}
 									onSelect={handleAddressSelect}
-									placeholder="Nhập địa chỉ để tìm kiếm..."
+									placeholder="Nhập địa chỉ"
 								/>
 							</FormControl>
 						</Stack>

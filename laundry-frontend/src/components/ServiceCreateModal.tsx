@@ -173,7 +173,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 								<Input
 									value={form.name}
 									onChange={(e) => update('name', e.target.value)}
-									placeholder="Ví dụ: Giặt áo sơ mi"
+									placeholder="Nhập tên dịch vụ"
 								/>
 							</FormControl>
 
@@ -184,7 +184,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 								<Textarea
 									value={form.description}
 									onChange={(e) => update('description', e.target.value)}
-									placeholder="Nhập mô tả dịch vụ (nếu có)..."
+									placeholder="Nhập mô tả"
 									rows={4}
 								/>
 							</FormControl>
@@ -200,7 +200,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 									<Input
 										value={unitPriceDisplay}
 										onChange={(e) => handleUnitPriceChange(e.target.value)}
-										placeholder="1.000.000"
+										placeholder="Nhập giá theo đơn vị"
 										type="text"
 										inputMode="numeric"
 									/>
@@ -237,7 +237,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 											type="number"
 											value={form.minimumWeight ?? ''}
 											onChange={(e) => update('minimumWeight', e.target.value ? parseFloat(e.target.value) : null)}
-											placeholder="VD: 2.5"
+											placeholder="Nhập số kg tối thiểu"
 											step="0.1"
 											min="0"
 										/>
@@ -247,7 +247,7 @@ const ServiceCreateModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => 
 										<Input
 											value={minimumPriceDisplay}
 											onChange={(e) => handleMinimumPriceChange(e.target.value)}
-											placeholder="VD: 50.000"
+											placeholder="Nhập số tiền tối thiểu"
 											type="text"
 											inputMode="numeric"
 										/>

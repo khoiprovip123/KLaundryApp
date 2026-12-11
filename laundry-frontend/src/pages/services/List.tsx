@@ -162,7 +162,7 @@ const ServicesList: React.FC = () => {
 				<Input
 					value={catForm.name}
 					onChange={(e) => setCatForm((s) => ({ ...s, name: e.target.value }))}
-					placeholder="VD: Giặt hấp cao cấp"
+					placeholder="Nhập tên loại"
 					onKeyDown={(e) => e.key === 'Enter' && handleSaveCat()}
 				/>
 			</FormControl>

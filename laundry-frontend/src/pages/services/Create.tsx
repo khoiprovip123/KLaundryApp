@@ -127,7 +127,7 @@ const ServiceCreate: React.FC = () => {
 										<Input
 											value={unitPriceDisplay}
 											onChange={handleUnitPriceChange}
-											placeholder="VD: 1.000.000"
+											placeholder="Nhập giá theo đơn vị"
 											type="text"
 											inputMode="numeric"
 										/>
@@ -158,7 +158,7 @@ const ServiceCreate: React.FC = () => {
 													type="number"
 													value={form.minimumWeight ?? ''}
 													onChange={(e) => update('minimumWeight', e.target.value ? parseFloat(e.target.value) : null)}
-													placeholder="VD: 2.5"
+													placeholder="Nhập số kg tối thiểu"
 													step="0.1"
 													min="0"
 												/>
@@ -168,7 +168,7 @@ const ServiceCreate: React.FC = () => {
 												<Input
 													value={minimumPriceDisplay}
 													onChange={handleMinimumPriceChange}
-													placeholder="VD: 50.000"
+													placeholder="Nhập số tiền tối thiểu"
 													type="text"
 													inputMode="numeric"
 												/>

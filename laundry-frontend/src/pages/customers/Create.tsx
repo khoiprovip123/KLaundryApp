@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import PageHeader from '../../components/ui/PageHeader';
 import { Box, Button, FormControl, FormLabel, HStack, Input, Stack, Switch } from '@chakra-ui/react';
-import { useToast } from '../../hooks/useToast';
-import { createCustomer } from '../../api/customers';
-import type { CreateCustomerRequest } from '../../api/customers';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Breadcrumb from '../../components/Breadcrumb';
+import type { CreateCustomerRequest } from '../../api/customers';
+import { createCustomer } from '../../api/customers';
 import AddressSuggest from '../../components/AddressSuggest';
+import Breadcrumb from '../../components/Breadcrumb';
+import PageHeader from '../../components/ui/PageHeader';
+import { useToast } from '../../hooks/useToast';
 
 const CustomerCreate: React.FC = () => {
 	const [form, setForm] = useState<CreateCustomerRequest>({
@@ -79,14 +79,14 @@ const CustomerCreate: React.FC = () => {
 						<Stack spacing={4} className="flex-1">
 							<FormControl isRequired>
 								<FormLabel>Tên khách hàng</FormLabel>
-								<Input value={form.name} onChange={(e) => update('name', e.target.value)} />
+								<Input placeholder="Nhập tên khách hàng" value={form.name} onChange={(e) => update('name', e.target.value)} />
 							</FormControl>
 							<FormControl isRequired>
 								<FormLabel>SĐT</FormLabel>
 								<Input 
 									value={form.phone} 
 									onChange={(e) => handlePhoneChange(e.target.value)} 
-									placeholder="VD: 0123456789"
+									placeholder="Nhập SĐT"
 								/>
 							</FormControl>
 							<FormControl>
@@ -99,7 +99,7 @@ const CustomerCreate: React.FC = () => {
 										update('phoneLastThreeDigits', value);
 									}}
 									maxLength={3}
-									placeholder="Tự động điền từ SĐT hoặc nhập thủ công"
+									placeholder="Nhập 3 số cuối SĐT"
 									disabled={!!form.phone && extractLastThreeDigits(form.phone) === form.phoneLastThreeDigits}
 								/>
 							</FormControl>
@@ -108,7 +108,7 @@ const CustomerCreate: React.FC = () => {
 								<AddressSuggest
 									value={form.address ?? ''}
 									onChange={(v) => update('address', v)}
-									placeholder="Gõ tên phường/xã hoặc tỉnh để gợi ý — thêm số nhà, tên đường phía trước"
+									placeholder="Nhập địa chỉ"
 								/>
 							</FormControl>
 							<FormControl>

@@ -184,7 +184,7 @@ const PermissionGroupCreate: React.FC = () => {
 								<Input
 									value={form.name}
 									onChange={(e: React.ChangeEvent<HTMLInputElement>) => update('name', e.target.value)}
-									placeholder="Nhập tên nhóm quyền..."
+									placeholder="Nhập tên nhóm quyền"
 									size="md"
 								/>
 							</FormControl>
@@ -194,7 +194,7 @@ const PermissionGroupCreate: React.FC = () => {
 								<Textarea
 									value={form.description}
 									onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => update('description', e.target.value)}
-									placeholder="Nhập mô tả cho nhóm quyền..."
+									placeholder="Nhập mô tả"
 									rows={4}
 									resize="vertical"
 								/>

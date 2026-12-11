@@ -148,7 +148,7 @@ const ServiceEdit: React.FC = () => {
 										<Input
 											value={unitPriceDisplay}
 											onChange={(e) => handleUnitPriceChange(e.target.value)}
-											placeholder="VD: 1.000.000"
+											placeholder="Nhập giá theo đơn vị"
 											type="text"
 											inputMode="numeric"
 										/>
@@ -179,7 +179,7 @@ const ServiceEdit: React.FC = () => {
 													type="number"
 													value={form.minimumWeight ?? ''}
 													onChange={(e) => update('minimumWeight', e.target.value ? parseFloat(e.target.value) : null)}
-													placeholder="VD: 2.5"
+													placeholder="Nhập số kg tối thiểu"
 													step="0.1"
 													min="0"
 												/>
@@ -189,7 +189,7 @@ const ServiceEdit: React.FC = () => {
 												<Input
 													value={minimumPriceDisplay}
 													onChange={(e) => handleMinimumPriceChange(e.target.value)}
-													placeholder="VD: 50.000"
+													placeholder="Nhập số tiền tối thiểu"
 													type="text"
 													inputMode="numeric"
 												/>

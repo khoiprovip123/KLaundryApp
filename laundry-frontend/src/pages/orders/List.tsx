@@ -732,7 +732,7 @@ const OrdersList: React.FC = () => {
 														w="90px"
 														min={0}
 														step={0.1}
-														placeholder="kg"
+														placeholder="Nhập kg"
 														value={weighDrafts[item.id] ?? ''}
 														onChange={(e) =>
 															setWeighDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
@@ -840,7 +840,7 @@ const OrdersList: React.FC = () => {
 													amount: value === '' ? '' : numValue.toString(),
 												});
 											}}
-											placeholder="Nhập số tiền"
+											placeholder="Nhập số tiền thanh toán"
 											size="lg"
 											textAlign="right"
 											className="tabular-nums"
@@ -878,7 +878,7 @@ const OrdersList: React.FC = () => {
 										<Textarea
 											value={paymentForm.note}
 											onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })}
-											placeholder="Nhập ghi chú (tùy chọn)"
+											placeholder="Nhập ghi chú"
 											size="lg"
 											rows={3}
 										/>

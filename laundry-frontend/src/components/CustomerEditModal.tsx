@@ -103,7 +103,7 @@ const CustomerEditModal: React.FC<Props> = ({ isOpen, onClose, customerId, onSuc
 										update('phoneLastThreeDigits', value);
 									}}
 									maxLength={3}
-									placeholder="VD: 678"
+									placeholder="Nhập 3 số cuối SĐT"
 								/>
 							</FormControl>
 							<FormControl>

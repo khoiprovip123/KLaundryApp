@@ -1030,7 +1030,7 @@ const OrderCreate: React.FC = () => {
 										<Textarea
 											value={activeTab.orderNotes}
 											onChange={(e) => updateTab(activeTabId, { orderNotes: e.target.value })}
-											placeholder="Nhập ghi chú..."
+											placeholder="Nhập ghi chú"
 											size="sm"
 											rows={2}
 											maxLength={200}
@@ -1429,7 +1429,7 @@ const OrderCreate: React.FC = () => {
 											setNewCustomerForm({ ...newCustomerForm, phoneLastThreeDigits: value });
 										}}
 										maxLength={3}
-										placeholder="678"
+										placeholder="Nhập 3 số cuối SĐT"
 										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
 									/>
 								</FormControl>
@@ -1439,7 +1439,7 @@ const OrderCreate: React.FC = () => {
 								<Input
 									value={newCustomerForm.phone}
 									onChange={(e) => handleNewCustomerPhoneChange(e.target.value)}
-									placeholder="VD: 0123456789"
+									placeholder="Nhập SĐT"
 									_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
 								/>
 							</FormControl>

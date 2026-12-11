@@ -21,6 +21,9 @@ import { AdminLogin } from './pages/admin/Login';
 import { AppLogin } from './pages/app/Login';
 import { useAuthStore } from './store/auth';
 import { useToastStore } from './store/toast';
+import { installNativeValidationMessages } from './utils/nativeValidation';
+
+installNativeValidationMessages();
 
 const ToastInitializer: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const toast = useToast();

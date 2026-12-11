@@ -383,7 +383,7 @@ const OtherIncomePage: React.FC = () => {
 								<FormLabel>Số tiền (VND)</FormLabel>
 								<Input
 									inputMode="numeric"
-									placeholder="vd 200000"
+									placeholder="Nhập khoản thu khác"
 									value={form.amount ? formatPriceInput(form.amount) : ''}
 									onChange={(e) =>
 										setForm((s) => ({
@@ -421,11 +421,11 @@ const OtherIncomePage: React.FC = () => {
 							</FormControl>
 							<FormControl>
 								<FormLabel>Người nộp / nguồn thu</FormLabel>
-								<Input value={form.source} onChange={(e) => setForm((s) => ({ ...s, source: e.target.value }))} placeholder="Tùy chọn" />
+								<Input value={form.source} onChange={(e) => setForm((s) => ({ ...s, source: e.target.value }))} placeholder="Nhập người nộp / nguồn thu" />
 							</FormControl>
 							<FormControl>
 								<FormLabel>Ghi chú</FormLabel>
-								<Textarea rows={2} value={form.note} onChange={(e) => setForm((s) => ({ ...s, note: e.target.value }))} placeholder="Tùy chọn" />
+								<Textarea rows={2} value={form.note} onChange={(e) => setForm((s) => ({ ...s, note: e.target.value }))} placeholder="Nhập ghi chú" />
 							</FormControl>
 						</VStack>
 					</ModalBody>
@@ -452,7 +452,7 @@ const OtherIncomePage: React.FC = () => {
 						</Text>
 						<FormControl isRequired>
 							<FormLabel>Lý do hủy</FormLabel>
-							<Input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="vd: Ghi nhầm" />
+							<Input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Nhập lý do hủy" />
 						</FormControl>
 					</VStack>
 				}

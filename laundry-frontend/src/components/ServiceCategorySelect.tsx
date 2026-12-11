@@ -82,7 +82,7 @@ const ServiceCategorySelect: React.FC<Props> = ({ value, onChange, onListChanged
 						flex="1"
 						value={value ?? ''}
 						onChange={(e) => onChange(e.target.value || null)}
-						placeholder="Chưa phân loại"
+						placeholder="Chọn loại dịch vụ"
 					>
 						{categories.map((c) => (
 							<option key={c.id} value={c.id}>
@@ -120,7 +120,7 @@ const ServiceCategorySelect: React.FC<Props> = ({ value, onChange, onListChanged
 							<Input
 								value={newName}
 								onChange={(e) => setNewName(e.target.value)}
-								placeholder="VD: Giặt hấp cao cấp"
+								placeholder="Nhập tên loại"
 								autoFocus
 								onKeyDown={(e) => e.key === 'Enter' && handleQuickCreate()}
 							/>

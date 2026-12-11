@@ -599,12 +599,12 @@ const PromotionForm: React.FC = () => {
 								<SectionBanner icon={FiGift} title="Thông tin chương trình" />
 								<FormControl isRequired>
 									<FormLabel fontSize="sm">Tên chương trình</FormLabel>
-									<Input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="vd: Giặt 10 lần tặng 1 lần" />
+									<Input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Nhập tên chương trình" />
 									<FormHelperText>Tên ngắn dễ nhớ — hiện ở danh sách và khi áp dụng cho đơn.</FormHelperText>
 								</FormControl>
 								<FormControl>
 									<FormLabel fontSize="sm">Mô tả</FormLabel>
-									<Textarea rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Tuỳ chọn" />
+									<Textarea rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Nhập mô tả" />
 								</FormControl>
 								<Grid templateColumns={{ base: '1fr', sm: '1fr 1fr' }} gap={4}>
 									<FormControl>
@@ -717,7 +717,7 @@ const PromotionForm: React.FC = () => {
 									<FormControl maxW="320px">
 										<FormLabel fontSize="sm">Khối lượng đơn tối thiểu (kg, tuỳ chọn)</FormLabel>
 										<NumberInput value={form.minWeight ?? 0} min={0} onChange={(_, v) => set('minWeight', v > 0 ? v : null)}>
-											<NumberInputField bg="white" placeholder="Bỏ trống nếu không giới hạn" />
+											<NumberInputField bg="white" placeholder="Nhập khối lượng tối thiểu" />
 										</NumberInput>
 										<FormHelperText>Để 0 = không giới hạn khối lượng.</FormHelperText>
 									</FormControl>

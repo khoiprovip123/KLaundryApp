@@ -212,7 +212,7 @@ const List: React.FC = () => {
 						<FormControl isRequired>
 							<FormLabel>Loại tài liệu</FormLabel>
 							<Select
-								placeholder="Chọn loại tài liệu…"
+								placeholder="Chọn loại tài liệu"
 								value={form.definitionCode}
 								onChange={(e) => setForm({ ...form, definitionCode: e.target.value })}
 							>
@@ -228,7 +228,7 @@ const List: React.FC = () => {
 							<Input
 								value={form.name}
 								onChange={(e) => setForm({ ...form, name: e.target.value })}
-								placeholder="VD: Hóa đơn giặt ủi"
+								placeholder="Nhập tên mẫu in"
 							/>
 						</FormControl>
 						<FormControl>

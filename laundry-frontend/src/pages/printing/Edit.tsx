@@ -199,7 +199,7 @@ const BuilderPanel: React.FC<{
 					size="sm"
 					value={options.titleOverride}
 					isDisabled={disabled}
-					placeholder="VD: HÓA ĐƠN GIẶT ỦI"
+					placeholder="Nhập tiêu đề phiếu"
 					onChange={(e) => onChange({ titleOverride: e.target.value })}
 				/>
 			</FormControl>
@@ -1153,7 +1153,7 @@ const Edit: React.FC = () => {
 									size="sm"
 									value={paperForm?.code ?? ''}
 									isReadOnly={!!paperForm?.id}
-									placeholder="VD: K58"
+									placeholder="Nhập mã"
 									onChange={(e) => setPaperForm({ ...paperForm, code: e.target.value })}
 								/>
 							</FormControl>

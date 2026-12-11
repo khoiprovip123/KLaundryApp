@@ -180,7 +180,7 @@ const LoginScreen: React.FC<{ area: Area }> = ({ area }) => {
 									type="text"
 									value={email}
 									onChange={(e) => setEmail(e.target.value)}
-									placeholder="ten@cuahang.vn hoặc 0901234567"
+									placeholder="Nhập email hoặc SĐT"
 									autoComplete="username"
 									autoFocus
 									pl={10}

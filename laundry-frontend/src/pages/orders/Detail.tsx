@@ -1142,7 +1142,7 @@ const OrderDetail: React.FC = () => {
 														w="90px"
 														min={0}
 														step={0.1}
-														placeholder="kg"
+														placeholder="Nhập kg"
 														value={weighDrafts[item.id] ?? ''}
 														onChange={(e) =>
 															setWeighDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
@@ -1269,7 +1269,7 @@ const OrderDetail: React.FC = () => {
 													setPaymentForm({ ...paymentForm, amount: value === '' ? 0 : (clamped as number) });
 												}
 											}}
-											placeholder="Nhập số tiền"
+											placeholder="Nhập số tiền thanh toán"
 											textAlign="right"
 											className="tabular-nums"
 											_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
@@ -1326,7 +1326,7 @@ const OrderDetail: React.FC = () => {
 									<Textarea
 										value={paymentForm.note ?? ''}
 										onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })}
-										placeholder="Nhập ghi chú (tùy chọn)"
+										placeholder="Nhập ghi chú"
 										rows={2}
 										_focus={{ boxShadow: 'none', outline: 'none', borderColor: 'blue.500' }}
 									/>
@@ -1386,7 +1386,7 @@ const OrderDetail: React.FC = () => {
 							</Text>
 							<FormControl isRequired>
 								<FormLabel fontSize="sm">Lý do hủy (bắt buộc)</FormLabel>
-								<Input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="vd: Ghi nhầm số tiền" />
+								<Input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Nhập lý do hủy" />
 							</FormControl>
 						</VStack>
 					</>
@@ -1411,7 +1411,7 @@ const OrderDetail: React.FC = () => {
 									inputMode="numeric"
 									value={refundForm.amount}
 									onChange={(e) => setRefundForm((s) => ({ ...s, amount: e.target.value.replace(/[^\d]/g, '') }))}
-									placeholder="vd 50000"
+									placeholder="Nhập số tiền hoàn"
 								/>
 							</FormControl>
 							<FormControl isRequired>
@@ -1429,7 +1429,7 @@ const OrderDetail: React.FC = () => {
 							</FormControl>
 							<FormControl isRequired>
 								<FormLabel>Lý do hoàn tiền</FormLabel>
-								<Input value={refundForm.reason} onChange={(e) => setRefundForm((s) => ({ ...s, reason: e.target.value }))} placeholder="vd: Khách trả lại đồ" />
+								<Input value={refundForm.reason} onChange={(e) => setRefundForm((s) => ({ ...s, reason: e.target.value }))} placeholder="Nhập lý do hoàn tiền" />
 							</FormControl>
 						</VStack>
 					</ModalBody>

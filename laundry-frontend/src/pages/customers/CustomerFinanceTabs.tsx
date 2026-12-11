@@ -369,15 +369,15 @@ export const LoyaltyTab: React.FC<{ partnerId: string }> = ({ partnerId }) => {
 						<VStack spacing={3} align="stretch">
 							<FormControl>
 								<FormLabel>Điểm (âm để trừ)</FormLabel>
-								<Input value={adjustForm.pointsDelta} onChange={(e) => setAdjustForm((s) => ({ ...s, pointsDelta: e.target.value.replace(/[^\d-]/g, '') }))} placeholder="vd 5 hoặc -3" />
+								<Input value={adjustForm.pointsDelta} onChange={(e) => setAdjustForm((s) => ({ ...s, pointsDelta: e.target.value.replace(/[^\d-]/g, '') }))} placeholder="Nhập điểm" />
 							</FormControl>
 							<FormControl>
 								<FormLabel>Lượt giặt (âm để trừ)</FormLabel>
-								<Input value={adjustForm.washDelta} onChange={(e) => setAdjustForm((s) => ({ ...s, washDelta: e.target.value.replace(/[^\d-]/g, '') }))} placeholder="vd 1 hoặc -1" />
+								<Input value={adjustForm.washDelta} onChange={(e) => setAdjustForm((s) => ({ ...s, washDelta: e.target.value.replace(/[^\d-]/g, '') }))} placeholder="Nhập lượt giặt" />
 							</FormControl>
 							<FormControl isRequired>
 								<FormLabel>Lý do</FormLabel>
-								<Input value={adjustForm.reason} onChange={(e) => setAdjustForm((s) => ({ ...s, reason: e.target.value }))} placeholder="Bắt buộc" />
+								<Input value={adjustForm.reason} onChange={(e) => setAdjustForm((s) => ({ ...s, reason: e.target.value }))} placeholder="Nhập lý do" />
 							</FormControl>
 						</VStack>
 					</ModalBody>
